@@ -10,6 +10,7 @@ export const savinexaAPI = {
   getSettings: () => api.get("/api/savinexa/settings"),
   getPage: (slug) => api.get(`/api/savinexa/pages/${encodeURIComponent(slug)}`),
   getJobs: () => api.get("/api/savinexa/jobs"),
+  createEnquiry: (data) => api.post("/api/savinexa/enquiries", data),
   track: (event) => api.post("/api/savinexa/events", event),
 };
 

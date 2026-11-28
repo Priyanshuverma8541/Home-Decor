@@ -46,6 +46,8 @@ import Transport from "./components/pages/Transport.jsx";
 import ModuleProductRoute from "./components/pages/ModuleProductRoute.jsx";
 import DeveloperDashboard from "./components/pages/DeveloperDashboard.jsx";
 import BuildHub from "./components/pages/BuildHub.jsx";
+import LivingProperties from "./components/pages/LivingProperties.jsx";
+import SavitriSavinexa from "./components/pages/SavitriSavinexa.jsx";
 const MediaDownloader = lazy(() => import("./components/pages/MediaDownloader.jsx"));
 
 function AppShell() {
@@ -73,6 +75,8 @@ function AppShell() {
         <Route element={<Layout onOpenPermissions={() => setPermissionOpen(true)} />}>
           <Route index element={<Home />} />
           <Route path="mall" element={<MallExperience />} />
+          <Route path="living" element={<LivingProperties />} />
+          <Route path="savitri-savinexa" element={<SavitriSavinexa />} />
           <Route path="shop" element={<Shop />} />
           <Route path="product/:id" element={<ProductDetail />} />
           <Route path="cart" element={<Cart />} />
