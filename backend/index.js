@@ -19,6 +19,7 @@ const PORT       = process.env.PORT || 8081;
 const ALLOWED = [
   "https://home-decor-n2z6.vercel.app/",
   "https://home-decor-inky.vercel.app/",
+  "https://savitrilivings.vercel.app",
   "https://online-delivery-wxjr.vercel.app/",
   "https://thikana-marketplace.vercel.app/",
   // Maa Vindhwashni production apps. Keep these exact-origin entries so the
