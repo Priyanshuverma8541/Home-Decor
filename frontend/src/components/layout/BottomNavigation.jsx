@@ -1,10 +1,10 @@
 import { NavLink } from "react-router-dom";
-import { BriefcaseBusiness, Home, Store, UserRound, Wrench } from "lucide-react";
+import { Compass, Home, Clapperboard, UserRound, Wrench } from "lucide-react";
 
 const destinations = [
   { label: "Home", to: "/", Icon: Home, end: true },
-  { label: "Thikana", to: "/marketplace", Icon: Store },
-  { label: "SL Business", to: "/ecosystem", Icon: BriefcaseBusiness },
+  { label: "Reels", to: "/reels", Icon: Clapperboard },
+  { label: "SL Explorer", to: "/explorer", Icon: Compass },
   { label: "Tools", to: "/tools", Icon: Wrench },
   { label: "Account", to: "/account", Icon: UserRound },
 ];

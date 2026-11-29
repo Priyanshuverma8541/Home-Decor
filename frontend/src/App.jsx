@@ -48,6 +48,7 @@ import DeveloperDashboard from "./components/pages/DeveloperDashboard.jsx";
 import BuildHub from "./components/pages/BuildHub.jsx";
 import LivingProperties from "./components/pages/LivingProperties.jsx";
 import SavitriSavinexa from "./components/pages/SavitriSavinexa.jsx";
+import SavitriReels from "./components/pages/SavitriReels.jsx";
 const MediaDownloader = lazy(() => import("./components/pages/MediaDownloader.jsx"));
 
 function AppShell() {
@@ -96,6 +97,7 @@ function AppShell() {
           <Route path="development" element={<Development />} />
           <Route path="buildhub" element={<BuildHub />} />
           <Route path="games" element={<Games />} />
+          <Route path="reels" element={<SavitriReels />} />
           <Route path="media-downloader" element={<Suspense fallback={<main className="sl-check-app"><div className="sl-check-loading">Opening Media Downloader…</div></main>}><MediaDownloader /></Suspense>} />
           <Route path="developer" element={<DeveloperDashboard />} />
           <Route path="livings-ai" element={<LivingsAI />} />
