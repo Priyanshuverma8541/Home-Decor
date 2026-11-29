@@ -13,16 +13,21 @@ const safeUrl = (value, max = 1000) => { const candidate = text(value, max); if 
 const safeProfile = (input) => {
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
   const sections = Array.isArray(input.sections) ? input.sections.slice(0, 30) : [];
-  if ((input.sections || []).length > 30 || !sections.every((section) => section && typeof section === "object" && typeof section.title === "string" && typeof section.body === "string" && Array.isArray(section.items) && section.items.length <= 30)) return null;
+  const codeChars = sections.reduce((total, section) => total + (section?.type === "code" ? [section.html, section.css, section.js].reduce((sum, value) => sum + (typeof value === "string" ? value.length : 0), 0) : 0), 0);
+  if ((input.sections || []).length > 30 || codeChars > 100_000 || !sections.every((section) => section && typeof section === "object" && typeof section.title === "string" && typeof section.body === "string" && Array.isArray(section.items) && section.items.length <= 30)) return null;
   return {
+    siteKind: ["portfolio", "business", "landing", "student"].includes(input.siteKind) ? input.siteKind : "portfolio",
     name: text(input.name, 100), role: text(input.role, 140), location: text(input.location, 100), email: text(input.email, 254),
     intro: text(input.intro, 1200), template: ["editorial", "orbit", "atelier", "architect"].includes(input.template) ? input.template : "editorial",
     accent: /^#[0-9a-f]{6}$/i.test(input.accent || "") ? input.accent : "#bb8b55",
+    websiteSettings: (() => { const value = input.websiteSettings && typeof input.websiteSettings === "object" ? input.websiteSettings : {}; const color = (candidate, fallback) => /^#[0-9a-f]{6}$/i.test(candidate || "") ? candidate : fallback; return { showNavbar:value.showNavbar === true, showFooter:value.showFooter === true, fullWidth:value.fullWidth !== false, background:color(value.background, "#faf7f0"), primaryColor:color(value.primaryColor, "#bb8b55"), secondaryColor:color(value.secondaryColor, "#253345"), fontFamily:["DM Sans", "Cormorant Garamond", "Georgia", "Arial"].includes(value.fontFamily) ? value.fontFamily : "DM Sans", productCategory:text(value.productCategory, 80), productId:/^[a-f\d]{24}$/i.test(String(value.productId || "")) ? String(value.productId) : "" }; })(),
+    seo: (() => { const value = input.seo && typeof input.seo === "object" ? input.seo : {}; return { title:text(value.title, 70), description:text(value.description, 180), keywords:text(value.keywords, 300), ogImage:safeUrl(value.ogImage), canonicalUrl:safeUrl(value.canonicalUrl), robots:["index,follow", "noindex,nofollow"].includes(value.robots) ? value.robots : "index,follow" }; })(),
     sections: sections.map((section, index) => ({
       id: text(section.id, 80) || `section-${index + 1}`,
-      type: ["hero", "heading", "text", "about", "work", "skills", "services", "experience", "education", "image", "imageText", "video", "button", "products", "productCarousel", "categoryGrid", "collection", "faq", "form", "countdown", "testimonials", "socialLinks", "whatsapp", "referral", "custom", "portfolioGrid", "skillCloud", "contact"].includes(section.type) ? section.type : "custom",
+      type: ["hero", "heading", "text", "about", "work", "skills", "services", "experience", "education", "image", "imageText", "video", "button", "products", "productCarousel", "categoryGrid", "collection", "faq", "form", "countdown", "testimonials", "socialLinks", "whatsapp", "referral", "custom", "portfolioGrid", "skillCloud", "contact", "code"].includes(section.type) ? section.type : "custom",
       title: text(section.title, 120), body: text(section.body, 1500), items: section.items.slice(0, 30).map((item) => text(item, 500)),
       image: safeUrl(section.image), alt: text(section.alt, 240), ctaText: text(section.ctaText, 80), ctaUrl: safeUrl(section.ctaUrl),
+      ...(section.type === "code" ? { html: text(section.html, 30_000), css: text(section.css, 30_000), js: text(section.js, 30_000) } : {}),
     })),
   };
 };
@@ -42,14 +47,18 @@ const publicSite = (site) => ({ id: site._id, slug: site.slug, email: site.email
 
 const toSavitriPage = (project) => {
   const profile = project.profile || {};
+  const siteKind = ["portfolio", "business", "landing", "student"].includes(profile.siteKind) ? profile.siteKind : "portfolio";
+  const websiteSettings = profile.websiteSettings || {};
+  const seo = profile.seo || {};
   const accent = /^#[0-9a-f]{6}$/i.test(profile.accent || "") ? profile.accent : "#bb8b55";
   const sections = (profile.sections || []).map((section, index) => {
-    const sectionType = ["hero", "heading", "text", "image", "imageText", "video", "button", "products", "productCarousel", "categoryGrid", "collection", "faq", "form", "countdown", "testimonials", "socialLinks", "whatsapp", "referral", "custom", "portfolioGrid", "skillCloud"].includes(section.type) ? section.type
+    const sectionType = ["hero", "heading", "text", "image", "imageText", "video", "button", "products", "productCarousel", "categoryGrid", "collection", "faq", "form", "countdown", "testimonials", "socialLinks", "whatsapp", "referral", "custom", "portfolioGrid", "skillCloud", "code"].includes(section.type) ? section.type
       : section.type === "about" ? "imageText"
         : section.type === "skills" ? "skillCloud"
           : ["work", "services", "experience", "education"].includes(section.type) ? "portfolioGrid"
             : section.type === "contact" ? "form" : "text";
     const mapped = { id: section.id || `portfolio-${index + 1}`, type: sectionType, title: section.title, text: section.body, items: section.items || [], image: section.image || "", alt: section.alt || "", ctaText: section.ctaText || "", ctaUrl: section.ctaUrl || "", visible: true };
+    if (sectionType === "code") { mapped.html = section.html || ""; mapped.css = section.css || ""; mapped.js = section.js || ""; }
     if (sectionType === "hero") { mapped.title = profile.name || section.title; mapped.text = `${profile.role || ""}${profile.role && profile.intro ? "\n\n" : ""}${profile.intro || section.body || ""}`; mapped.ctaText = section.ctaText || "Explore my work"; mapped.ctaUrl = section.ctaUrl || "#portfolio-work"; mapped.fullBleed = true; }
     if (sectionType === "skillCloud") mapped.items = section.items || [];
     if (sectionType === "portfolioGrid") mapped.items = (section.items || []).map((item) => { const [title, description = "", url = ""] = String(item).split("|").map((part) => part.trim()); return { title, description, url: safeUrl(url) }; });
@@ -63,11 +72,11 @@ const toSavitriPage = (project) => {
     return mapped;
   });
   return {
-    name: `${profile.name || "Portfolio"} — Portfolio`, slug: project.slug, description: text(profile.intro, 500), status: "published", sourceType: "builder", sections,
-    settings: { showNavbar: false, showFooter: false, fullWidth: true, background: profile.template === "orbit" ? "#10151d" : "#faf7f0", primaryColor: accent, secondaryColor: "#253345", fontFamily: "DM Sans" },
+    name: `${profile.name || "Website"} — ${siteKind === "portfolio" ? "Portfolio" : "Website"}`, slug: project.slug, description: text(profile.intro, 500), status: "published", sourceType: "builder", sections,
+    settings: { showNavbar: typeof websiteSettings.showNavbar === "boolean" ? websiteSettings.showNavbar : siteKind !== "portfolio", showFooter: typeof websiteSettings.showFooter === "boolean" ? websiteSettings.showFooter : siteKind !== "portfolio", fullWidth: websiteSettings.fullWidth !== false, background: websiteSettings.background || (profile.template === "orbit" ? "#10151d" : "#faf7f0"), primaryColor: websiteSettings.primaryColor || accent, secondaryColor: websiteSettings.secondaryColor || "#253345", fontFamily: websiteSettings.fontFamily || "DM Sans", productCategory:websiteSettings.productCategory || "", productId:websiteSettings.productId || "" },
     customizations: { title: profile.name || "Portfolio", description: text(profile.intro, 500) },
-    seo: { title: `${profile.name || "Portfolio"} | Portfolio`, description: text(profile.intro, 180), robots: "index,follow" },
-    campaignName: "Portfolio Builder",
+    seo: { title: seo.title || `${profile.name || "Portfolio"} | ${siteKind === "portfolio" ? "Portfolio" : "Website"}`, description: seo.description || text(profile.intro, 180), keywords:seo.keywords || "", ogTitle:seo.title || `${profile.name || "Portfolio"} | ${siteKind === "portfolio" ? "Portfolio" : "Website"}`, ogDescription:seo.description || text(profile.intro, 180), ogImage:safeUrl(seo.ogImage), canonicalUrl:safeUrl(seo.canonicalUrl), robots:seo.robots || "index,follow" },
+    campaignName: siteKind === "portfolio" ? "Portfolio Builder" : "Website Builder",
   };
 };
 

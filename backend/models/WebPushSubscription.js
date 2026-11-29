@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 // Encryption keys are intentionally excluded from normal queries and API output.
 const webPushSubscriptionSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", index: true },
+  audienceParticipantId: { type: String, trim: true, select: false, index: true },
   appIds: { type: [String], default: [], index: true },
   endpoint: { type: String, required: true, select: false },
   endpointHash: { type: String, required: true, unique: true, index: true },
@@ -17,5 +18,5 @@ const webPushSubscriptionSchema = new mongoose.Schema({
   lastClickedAt: Date,
 }, { timestamps: true });
 
-webPushSubscriptionSchema.set("toJSON", { transform: (_doc, value) => { delete value.endpoint; delete value.endpointHash; delete value.p256dh; delete value.auth; return value; } });
+webPushSubscriptionSchema.set("toJSON", { transform: (_doc, value) => { delete value.endpoint; delete value.endpointHash; delete value.p256dh; delete value.auth; delete value.audienceParticipantId; return value; } });
 module.exports = mongoose.model("WebPushSubscription", webPushSubscriptionSchema);

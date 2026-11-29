@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowRight, ExternalLink, ImageOff } from "lucide-react";
 import { pagesAPI, productAPI } from "../../services/api.js";
@@ -32,6 +32,27 @@ const safeHref = (value) => {
 
 function safeDocument(html) {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: http:; media-src https: http:; style-src 'unsafe-inline'; font-src https:; base-uri 'none'; form-action 'none'"><style>html{font-family:system-ui,sans-serif}body{margin:0}img,video{max-width:100%;height:auto}*{box-sizing:border-box}</style></head><body>${html}</body></html>`;
+}
+
+function codeDocument(section) {
+  const css = String(section.css || "").replace(/<\/style/gi, "<\\/style");
+  const js = String(section.js || "").replace(/<\/script/gi, "<\\/script");
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https:; style-src 'unsafe-inline' https:; img-src https: data: blob:; font-src https: data:; media-src https: blob:; connect-src https:; frame-src https:; form-action 'none'; base-uri 'none'; object-src 'none'"><style>html{font-family:system-ui,sans-serif}body{margin:0}*,*:before,*:after{box-sizing:border-box}img,video{max-width:100%;height:auto}${css}</style></head><body>${section.html || ""}<script>${js}</script><script>new ResizeObserver(()=>parent.postMessage({source:'savitri-code-preview',height:document.documentElement.scrollHeight},'*')).observe(document.documentElement)</script></body></html>`;
+}
+
+function SandboxedCodeFrame({ section, title }) {
+  const frameRef = useRef(null);
+  const [height, setHeight] = useState(240);
+  useEffect(() => {
+    const onMessage = (event) => {
+      if (event.source !== frameRef.current?.contentWindow || event.data?.source !== "savitri-code-preview") return;
+      const nextHeight = Number(event.data.height);
+      if (Number.isFinite(nextHeight)) setHeight(Math.min(1600, Math.max(180, nextHeight + 2)));
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+  return <iframe ref={frameRef} title={title || "Custom HTML preview"} srcDoc={codeDocument(section)} sandbox="allow-scripts" referrerPolicy="no-referrer" loading="lazy" style={{ display:"block", width:"100%", height, border:"1px solid #eadbc6", borderRadius:10, background:"white" }}/>;
 }
 
 function escapeHtml(value) {
@@ -250,6 +271,7 @@ function PageSection({ section, slug, sessionId, addToCart, primaryColor, second
     return () => window.clearInterval(timer);
   }, [section.type, section.targetDate]);
 
+  if (section.type === "code") return <section aria-label={title || "Custom code block"} style={{ margin:"1.5rem 0", minWidth:0 }}><SandboxedCodeFrame section={section} title={title}/></section>;
   if (section.type === "hero") return <section style={{ position:"relative", minHeight:360, display:"grid", alignItems:"center", overflow:"hidden", background:"#4a3728", margin:section.fullBleed ? "0 calc((100vw - 100%)/-2) 1.5rem" : "0 0 1.5rem", color:"white" }}>
     {section.image && <img src={safeHref(section.image)} alt="" style={{ position:"absolute", inset:0, width:"100%", height:"100%", objectFit:"cover", opacity:.58 }}/>}<div style={{ position:"relative", width:"min(100%,980px)", margin:"0 auto", padding:"clamp(2rem,7vw,5rem) 1.5rem" }}>{section.offerText && <p style={{ display:"inline-block", margin:"0 0 1rem", padding:".35rem .65rem", borderRadius:4, background:"rgba(255,255,255,.16)", fontWeight:600 }}>{section.offerText}</p>}<h1 style={{ maxWidth:760, fontSize:"clamp(2.3rem,6vw,4.4rem)", margin:"0 0 1rem", lineHeight:1.05 }}>{title}</h1><p style={{ maxWidth:650, fontSize:"1.05rem", lineHeight:1.75 }}>{section.text}</p><Cta section={section} product={products[0]} slug={slug} sessionId={sessionId} addToCart={addToCart} primaryColor={primaryColor}/></div>
   </section>;

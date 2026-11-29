@@ -61,6 +61,12 @@ export const leadAPI = {
   create: (d) => api.post("/api/leads", d),
 };
 
+export const arcadeAudienceAPI = {
+  stats: () => api.get("/api/audience/arcade-stats"),
+  registerHitMachar: (data) => api.post("/api/audience/arcade-signup", data),
+  startHitMachar: (data) => api.post("/api/audience/arcade-start", data),
+};
+
 export const ecosystemAPI = { getAll: () => api.get("/api/ecosystem") };
 export const mediaDownloaderAPI = {
   inspect: (url) => api.post("/api/media-downloader/inspect", { url }),

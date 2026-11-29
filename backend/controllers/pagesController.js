@@ -73,12 +73,19 @@ const normalizeSlug = (value) => String(value || "").trim().toLowerCase()
   .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
 
 const sanitizeSections = (sections) => Array.isArray(sections)
-  ? sections.slice(0, 40).map((section, index) => {
+  ? (() => {
+    let remainingCodeChars = 150_000;
+    return sections.slice(0, 40).map((section, index) => {
     const item = section && typeof section === "object" ? section : {};
     const data = {};
     for (const [key, value] of Object.entries(item)) {
       if (["id", "type", "visible"].includes(key)) continue;
-      if (typeof value === "string") data[key] = ["image", "videoUrl", "ctaUrl", "redirectUrl"].includes(key) ? safeSectionUrl(value) : value.slice(0, TEXT_LIMIT);
+      if (typeof value === "string" && item.type === "code" && ["html", "css", "js"].includes(key)) {
+        const length = Math.min(value.length, 30_000, remainingCodeChars);
+        data[key] = value.slice(0, length);
+        remainingCodeChars -= length;
+      }
+      else if (typeof value === "string") data[key] = ["image", "videoUrl", "ctaUrl", "redirectUrl"].includes(key) ? safeSectionUrl(value) : value.slice(0, TEXT_LIMIT);
       else if (typeof value === "boolean" || typeof value === "number") data[key] = value;
       else if (key === "fields" && Array.isArray(value)) data[key] = value.slice(0, 20).map((field, fieldIndex) => ({
         name: String(field?.name || `field${fieldIndex + 1}`).toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 60),
@@ -96,9 +103,10 @@ const sanitizeSections = (sections) => Array.isArray(sections)
       else if (key === "items" && item.type === "portfolioGrid" && Array.isArray(value)) data[key] = value.slice(0, 30).map((entry) => ({ title: String(entry?.title || "").slice(0, 160), description: String(entry?.description || "").slice(0, 500), url: safeSectionUrl(entry?.url) }));
       else if (Array.isArray(value)) data[key] = value.slice(0, 30).map((entry) => String(entry).slice(0, 240));
     }
-    const type = ["hero", "heading", "text", "image", "imageText", "video", "button", "products", "productCarousel", "categoryGrid", "collection", "faq", "form", "countdown", "testimonials", "socialLinks", "whatsapp", "referral", "custom", "portfolioGrid", "skillCloud"].includes(item.type) ? item.type : "text";
+    const type = ["hero", "heading", "text", "image", "imageText", "video", "button", "products", "productCarousel", "categoryGrid", "collection", "faq", "form", "countdown", "testimonials", "socialLinks", "whatsapp", "referral", "custom", "portfolioGrid", "skillCloud", "code"].includes(item.type) ? item.type : "text";
     return { ...data, id: String(item.id || `section-${index + 1}`).slice(0, 80), type, visible: item.visible !== false };
-  })
+    });
+  })()
   : [];
 
 function pickPageInput(body = {}) {

@@ -5,7 +5,7 @@ const adminPages = "https://home-decor-n2z6.vercel.app/pages";
 const adminCrm = "https://home-decor-n2z6.vercel.app/crm";
 const cards = [
   { title: "Sales", eyebrow: "RELATIONSHIPS · GROWTH", copy: "Review customer leads and business conversations in Savitri Livings Admin’s CRM workspace.", icon: BriefcaseBusiness, tone: "amber", action: "Open Sales CRM", href: adminCrm },
-  { title: "Portfolio Builder", eyebrow: "SHOWCASE YOUR WORK", copy: "Create a responsive portfolio with templates, flexible content blocks, live preview and Gemini writing help.", icon: Palette, tone: "violet", action: "Open the builder", to: "/portfolio-builder" },
+  { title: "Website & Portfolio Builder", eyebrow: "BUILD · DESIGN · PUBLISH", copy: "Create portfolios, business websites and landing pages with Savitri Pages blocks, code tools, mobile preview and Gemini writing help.", icon: Palette, tone: "violet", action: "Open the builder", to: "/portfolio-builder" },
   { title: "Savitri Pages", eyebrow: "PUBLISH · MANAGE", copy: "Build and manage landing pages with the same Savitri Pages workspace used by the Admin team.", icon: Globe2, tone: "gold", action: "Open Pages in Admin", href: adminPages },
   { title: "AI Builder", eyebrow: "GEMINI CREATIVE GUIDE", copy: "Shape portfolio introductions and project stories with optional AI suggestions grounded in your own details.", icon: Sparkles, tone: "pink", action: "Create with AI", to: "/portfolio-builder" },
   { title: "Savitri Media Downloader", eyebrow: "AUTHORIZED DIRECT MEDIA", copy: "Download an accessible direct media file you have permission to use. Social links open in their original platform.", icon: Download, tone: "amber", action: "Open Media Downloader", to: "/media-downloader" },

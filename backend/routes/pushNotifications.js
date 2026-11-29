@@ -13,6 +13,12 @@ const campaignAppFilter = (appId) => ({ $or: [{ appId }, ...(appId === "app_savi
 
 const configured = () => Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT);
 const hash = (value) => crypto.createHash("sha256").update(value).digest("hex");
+const verifiedAudienceParticipant = (participantId, signature) => {
+  if (typeof participantId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(participantId) || typeof signature !== "string" || !/^[0-9a-f]{64}$/i.test(signature) || !process.env.JWT_SECRET) return "";
+  const expected = crypto.createHmac("sha256", process.env.JWT_SECRET).update(participantId).digest();
+  const supplied = Buffer.from(signature, "hex");
+  return supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected) ? participantId : "";
+};
 const fail = (res, status, message) => res.status(status).json({ success: false, message });
 
 const setup = () => {
@@ -174,6 +180,8 @@ router.post("/subscribe", optionalProtect, async (req, res, next) => {
       },
       expirationTime: req.body.expirationTime ? new Date(req.body.expirationTime) : null,
     };
+    const audienceParticipantId = verifiedAudienceParticipant(req.body.participantId, req.body.participantSignature);
+    if (audienceParticipantId) update.audienceParticipantId = audienceParticipantId;
 
     const existing = await Subscription.findOne({ endpointHash: update.endpointHash }).select("appIds").lean();
     const existingAppIds = existing?.appIds?.length ? existing.appIds : existing ? ["app_savitri_livings"] : [];

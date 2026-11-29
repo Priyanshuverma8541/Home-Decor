@@ -32,9 +32,9 @@ export const pushClient = {
     return { ...config, supported, permission: "Notification" in window ? Notification.permission : "unsupported", subscribed: Boolean(association.subscribed) };
   },
 
-  async enable(appId = "app_savitri_livings") {
+  async enable(appId = "app_savitri_livings", audienceIdentity = null, preparedConfig = null) {
     if (!("serviceWorker" in navigator && "PushManager" in window && "Notification" in window)) throw new Error("This browser does not support push notifications");
-    const config = await request("/config", { method: "GET" });
+    const config = preparedConfig || await request("/config", { method: "GET" });
     if (!config.configured || !config.publicKey) throw new Error("Notifications are not configured yet. Please try again later.");
     const permission = await Notification.requestPermission();
     if (permission !== "granted") throw new Error(permission === "denied" ? "Notifications are blocked in your browser settings" : "Notification permission was not granted");
@@ -48,7 +48,7 @@ export const pushClient = {
     const subscription = existing || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64(config.publicKey) });
     await request("/subscribe", {
       method: "POST",
-      body: JSON.stringify({ endpoint: subscription.endpoint, keys: subscription.toJSON().keys, browser: getBrowserFamily(), platform: getPlatformFamily(), language: navigator.language, expirationTime: subscription.expirationTime, appId }),
+      body: JSON.stringify({ endpoint: subscription.endpoint, keys: subscription.toJSON().keys, browser: getBrowserFamily(), platform: getPlatformFamily(), language: navigator.language, expirationTime: subscription.expirationTime, appId, ...(audienceIdentity?.id && audienceIdentity?.signature ? { participantId: audienceIdentity.id, participantSignature: audienceIdentity.signature } : {}) }),
     });
     return true;
   },

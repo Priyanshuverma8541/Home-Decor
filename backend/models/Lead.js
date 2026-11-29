@@ -39,6 +39,23 @@ const leadSchema = new mongoose.Schema({
   notes:             [noteSchema],
   tags:              [{ type: String }],   // e.g. "bulk-buyer", "wedding", "repeat"
 
+  // Anonymous arcade participants can be matched to this browser's push
+  // subscription without storing an email address, phone number, or endpoint.
+  gameParticipantId: { type: String, trim: true, select: false, unique: true, sparse: true },
+  notificationConsent: {
+    granted: { type: Boolean, default: false },
+    grantedAt: { type: Date },
+    context: { type: String, trim: true, maxlength: 100 },
+    version: { type: String, trim: true, maxlength: 40 },
+  },
+  gameStats: {
+    gamesPlayed: { type: Number, default: 0, min: 0 },
+    bestScore: { type: Number, default: 0, min: 0 },
+    lastScore: { type: Number, default: 0, min: 0 },
+    totalKills: { type: Number, default: 0, min: 0 },
+    lastPlayedAt: { type: Date },
+  },
+
   lastContactedAt:   { type: Date },
   nextFollowUpAt:    { type: Date },
   assignedTo:        { type: mongoose.Schema.Types.ObjectId, ref: "User" },
