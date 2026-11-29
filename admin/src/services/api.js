@@ -306,3 +306,10 @@ export const livingsAIAdminAPI = {
   updateKnowledge: (id, data) => api.patch(`/api/livings-ai/admin/knowledge/${encodeURIComponent(id)}`, data),
   deleteKnowledge: (id) => api.delete(`/api/livings-ai/admin/knowledge/${encodeURIComponent(id)}`),
 };
+
+export const arcadeAdminAPI = {
+  getFightGame: () => api.get("/api/arcade/admin/sl-knockout"),
+  saveFightGame: (data) => api.put("/api/arcade/admin/sl-knockout", data),
+  uploadFightAudio: (event, file) => { const data = new FormData(); data.append("audio", file); return api.post(`/api/arcade/admin/sl-knockout/audio/${encodeURIComponent(event)}`, data, { headers: { "Content-Type": "multipart/form-data" } }); },
+  removeFightAudio: (event) => api.delete(`/api/arcade/admin/sl-knockout/audio/${encodeURIComponent(event)}`),
+};
