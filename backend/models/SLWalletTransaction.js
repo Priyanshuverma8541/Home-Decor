@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 
 const walletTransactionSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
-  type: { type: String, required: true, enum: ["game_reward", "purchase", "withdrawal_paid", "admin_adjustment"] },
+  type: { type: String, required: true, enum: ["game_reward", "hit_machar_reward", "purchase", "withdrawal_paid", "admin_adjustment"] },
   pointDelta: { type: Number, required: true },
   rupeeValue: { type: Number, default: 0 },
   idempotencyKey: { type: String, required: true, maxlength: 200 },

@@ -6,6 +6,7 @@ const SLWalletTransaction = require("../models/SLWalletTransaction");
 const SLWalletWithdrawal = require("../models/SLWalletWithdrawal");
 const SLWalletPurchase = require("../models/SLWalletPurchase");
 const SLGameSession = require("../models/SLGameSession");
+const HitMacharSession = require("../models/HitMacharSession");
 
 router.use(protect);
 const userId = (req) => req.user._id;
@@ -29,6 +30,48 @@ router.get("/", async (req, res, next) => {
     ]);
     res.json({ success: true, wallet: { ...wallet.toObject(), availablePoints: Math.max(0, wallet.balancePoints - wallet.reservedPoints), availableEarnedPoints: Math.max(0, wallet.earnedPoints - wallet.reservedPoints - wallet.redeemedPoints) }, transactions, withdrawals, purchases, rules: { rewardPoints: 100, rewardMovesMax: 30, pointsPerRupee: 10, cashoutEnabled: process.env.SL_POINTS_CASHOUT_ENABLED === "true", purchaseUpiId: process.env.SL_POINTS_UPI_ID || "" } });
   } catch (error) { next(error); }
+});
+
+router.post("/hit-machar/start", async (req, res, next) => {
+  try {
+    const id = userId(req);
+    await HitMacharSession.updateMany({ userId: id, status: "active" }, { $set: { status: "abandoned" } });
+    const game = await HitMacharSession.create({ userId: id, expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000) });
+    res.status(201).json({ success: true, game: { id: game._id, expiresAt: game.expiresAt }, reward: { killsPerPoint: 100, dailyLimit: 10 } });
+  } catch (error) { next(error); }
+});
+
+router.post("/hit-machar/claim", async (req, res, next) => {
+  const mongoSession = await mongoose.startSession();
+  try {
+    const kills = Number(req.body?.kills);
+    const sessionId = String(req.body?.sessionId || "");
+    if (!mongoose.isValidObjectId(sessionId) || !Number.isInteger(kills) || kills < 100 || kills % 100 !== 0) return res.status(400).json({ success: false, message: "A valid 100-kill milestone is required." });
+    let outcome;
+    await mongoSession.withTransaction(async () => {
+      const game = await HitMacharSession.findOne({ _id: sessionId, userId: userId(req) }).session(mongoSession);
+      if (!game) { outcome = { status: 404, body: { success: false, message: "Hit Machar session not found." } }; return; }
+      if (game.status !== "active" || game.expiresAt <= new Date()) { outcome = { status: 410, body: { success: false, message: "This Hit Machar session has ended. Start a new game." } }; return; }
+      if (kills !== game.rewardedKills + 100) { outcome = { status: 409, body: { success: false, message: "Claim each 100-kill reward in order." } }; return; }
+      const requiredElapsed = (kills / 100) * 30_000;
+      const elapsed = Date.now() - game.createdAt.getTime();
+      if (elapsed < requiredElapsed) { outcome = { status: 429, body: { success: false, retryAfterMs: requiredElapsed - elapsed, message: "Keep playing to complete this reward milestone." } }; return; }
+      const utcStart = new Date(); utcStart.setUTCHours(0, 0, 0, 0);
+      const rewardsToday = await SLWalletTransaction.countDocuments({ userId: userId(req), type: "hit_machar_reward", createdAt: { $gte: utcStart } }).session(mongoSession);
+      if (rewardsToday >= 10) { outcome = { status: 429, body: { success: false, message: "You have reached today’s Hit Machar reward limit. Play again tomorrow." } }; return; }
+      const wallet = await ensureWallet(userId(req), mongoSession);
+      wallet.balancePoints += 1;
+      wallet.earnedPoints += 1;
+      await wallet.save({ session: mongoSession });
+      await SLWalletTransaction.create([{ userId: userId(req), type: "hit_machar_reward", pointDelta: 1, rupeeValue: 0, idempotencyKey: `hit-machar:${game._id}:${kills}`, referenceId: game._id, note: `Hit Machar: ${kills} mosquito kills` }], { session: mongoSession });
+      game.rewardedKills = kills;
+      if (rewardsToday + 1 >= 10) game.status = "completed";
+      await game.save({ session: mongoSession });
+      outcome = { status: 200, body: { success: true, pointsAwarded: 1, totalHitMacharPointsToday: rewardsToday + 1, dailyLimit: 10, walletBalance: wallet.balancePoints } };
+    });
+    res.status(outcome?.status || 200).json(outcome?.body || { success: false, message: "Could not update reward." });
+  } catch (error) { next(error); }
+  finally { await mongoSession.endSession(); }
 });
 
 router.post("/games/start", async (req, res, next) => {

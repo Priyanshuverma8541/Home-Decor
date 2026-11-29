@@ -90,6 +90,11 @@ export default function HomeExperience() {
       <span className="sl-v2-hero-note"><Home size={15}/> Shop · discover · find your place</span>
     </section>
 
+    <section className="sl-home-game-spotlight" aria-label="Featured game: Hit Machar">
+      <div className="sl-home-game-copy"><span><Gamepad2 size={15}/> SAVITRI ARCADE · NEW</span><h2>Hit Machar!</h2><p>100 hits earn 1 SL Point.</p><button type="button" onClick={() => navigate("/games/hit-machar")}>Play now <ArrowRight size={16}/></button></div>
+      <div className="sl-home-game-art" aria-hidden="true"><i>🦟</i><b>✋</b><span>100 <small>KILLS</small></span></div>
+    </section>
+
     <section className="sl-v2-section sl-v2-categories" aria-labelledby="sl-v2-categories-title">
       <div className="sl-v2-heading"><div><span className="sl-v2-eyebrow sl-v2-eyebrow-brown">FIND WHAT YOU NEED</span><h2 id="sl-v2-categories-title">Explore our services</h2><p>Browse collections, homes and opportunities in one place.</p></div><button className="sl-v2-text-link" type="button" onClick={() => navigate("/shop")}>View all <ArrowRight size={15}/></button></div>
       <div className="sl-v2-category-grid">{collectionCards.map(({ title, description, Icon, image, to }) => <button className="sl-v2-category-card" key={title} type="button" onClick={() => navigate(to)}><span className="sl-v2-category-photo"><img src={image} alt="" loading="lazy"/><span><Icon size={17}/></span></span><strong>{title}</strong><small>{description}</small><i>Explore <ArrowRight size={13}/></i></button>)}</div>
