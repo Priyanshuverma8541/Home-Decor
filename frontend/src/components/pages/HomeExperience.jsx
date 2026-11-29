@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, BriefcaseBusiness, ChevronLeft, ChevronRight, Compass, Gem, Gift, Home, Search, Shirt, Sparkles, Store } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, ChevronLeft, ChevronRight, Compass, Gamepad2, Gem, Gift, Home, Search, Shirt, Sparkles, Store } from "lucide-react";
 import ExperienceSwitcher from "../layout/ExperienceSwitcher.jsx";
 import { useCity } from "../../context/CityContext.jsx";
 import { productAPI } from "../../services/api.js";
@@ -34,6 +34,7 @@ const homeSlides = [
   { title: "A home that feels like yours", copy: "Explore Kolkata rentals and properties for sale, or tell us what you’re looking for.", label: "Explore Living", image: fallbackPhotos.home, to: "/living", theme: "living" },
   { title: "Thoughtful finds for everyday life", copy: "Discover jewellery, fashion, home décor and gifts from Savitri Livings.", label: "Explore the collection", image: fallbackPhotos.jewellery, to: "/shop", theme: "collection" },
   { title: "Build your next chapter with us", copy: "See current opportunities from Savitri Livings × Savinexa.", label: "Explore careers", image: fallbackPhotos.careers, to: "/savitri-savinexa", theme: "careers" },
+  { title: "A quick break. One cheeky machar.", copy: "Take aim, release and see how many mosquitoes you can swat in Savitri Arcade.", label: "Play Hit Machar", image: photo("photo-1493711662062-fa541adb3fc8", 1400), to: "/games/hit-machar", theme: "games" },
 ];
 
 const divisions = [
@@ -41,6 +42,7 @@ const divisions = [
   { title: "Living · Kolkata", subtitle: "Rent and buy property enquiries", image: fallbackPhotos.home, to: "/living", Icon: Home },
   { title: "Thikana", subtitle: "Discover local listings and sellers", image: photo("photo-1519501025264-65ba15a82390", 900), to: "/marketplace", Icon: Compass },
   { title: "Growth Livings", subtitle: "Build your professional identity", image: fallbackPhotos.careers, to: "/growth-livings", Icon: Sparkles },
+  { title: "Savitri Arcade", subtitle: "Play Hit Machar and memory match", image: photo("photo-1493711662062-fa541adb3fc8", 900), to: "/games", Icon: Gamepad2 },
 ];
 
 export default function HomeExperience() {
