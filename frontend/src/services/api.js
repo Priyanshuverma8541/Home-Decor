@@ -67,6 +67,13 @@ export const arcadeAudienceAPI = {
   startHitMachar: (data) => api.post("/api/audience/arcade-start", data),
 };
 
+export const personalCRMAPI = {
+  list: () => api.get("/api/my-crm"),
+  create: (data) => api.post("/api/my-crm", data),
+  update: (id, data) => api.patch(`/api/my-crm/${encodeURIComponent(id)}`, data),
+  remove: (id) => api.delete(`/api/my-crm/${encodeURIComponent(id)}`),
+};
+
 export const ecosystemAPI = { getAll: () => api.get("/api/ecosystem") };
 export const mediaDownloaderAPI = {
   inspect: (url) => api.post("/api/media-downloader/inspect", { url }),

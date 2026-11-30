@@ -78,6 +78,7 @@
   }
   const defaultFace = new Image(); defaultFace.onload = () => { state.face = defaultFace; }; defaultFace.src = "/games/hit-machar/amitabh-face.png";
   state.originalAudio = new Audio(ORIGINAL_HIT_AUDIO); state.originalAudio.preload = "auto"; state.originalAudio.volume = .8;
+  state.uploadedMemeAudio = new Audio("/games/hit-machar/sounds/are-baap-re-yaad-aya.mp3"); state.uploadedMemeAudio.preload = "auto"; state.uploadedMemeAudio.volume = .9;
   state.hitSounds = Array.from({ length: 10 }, (_, index) => { const sound = new Audio(`/games/hit-machar/sounds/${index + 1}.mp3`); sound.preload = "auto"; sound.volume = .9; return sound; });
   state.backgroundSounds = [1,2].map((index) => { const sound = new Audio(`/games/hit-machar/sounds/machar-background-${index}.mp3`); sound.preload = "auto"; sound.loop = true; sound.volume = index === 1 ? .3 : .24; sound.addEventListener('error', () => console.warn(`Hit Machar background sound ${index} could not load.`), { once: true }); return sound; });
   const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
@@ -242,7 +243,7 @@
     state.texts.push({x:m.x,y:m.y,text:'+1',life:1,vy:-45});
     const colors=['#e64b40','#f3c342','#eb8a39','#8f9ba2','#f5eee0'];
     for(let i=0;i<26;i++)state.particles.push({x:m.x,y:m.y,vx:rand(-210,210),vy:rand(-270,30),r:rand(2,5),life:rand(.65,1.35),color:colors[Math.floor(Math.random()*colors.length)],rect:Math.random()<.55,rot:rand(0,6),spin:rand(-8,8)});
-    slap();const hitAudio=state.customAudio||state.hitSounds[(state.score-1)%state.hitSounds.length]||state.originalAudio;[...state.hitSounds,state.originalAudio,state.customAudio].filter(sound=>sound&&sound!==hitAudio).forEach(sound=>sound.pause());if(hitAudio){try{hitAudio.pause();hitAudio.currentTime=0;hitAudio.play().catch(()=>{if(hitAudio!==state.originalAudio)state.originalAudio.play().catch(()=>{});});}catch{}}
+    slap();const hitAudio=state.customAudio||state.uploadedMemeAudio||state.hitSounds[(state.score-1)%state.hitSounds.length]||state.originalAudio;[...state.hitSounds,state.originalAudio,state.customAudio,state.uploadedMemeAudio].filter(sound=>sound&&sound!==hitAudio).forEach(sound=>sound.pause());if(hitAudio){try{hitAudio.pause();hitAudio.currentTime=0;hitAudio.play().catch(()=>{if(hitAudio!==state.originalAudio)state.originalAudio.play().catch(()=>{});});}catch{}}
     $('liveMessage').textContent=`Mosquito hit. ${state.score} total kills.`;
     $('rewardProgress').textContent=`${state.score%100} / 100 kills to next SL Point`;
     if(state.score%100===0){if(!localStorage.getItem('sl_token'))showToast('Sign in to earn SL Points.');else if(state.rewardSession){state.rewardPending.push(state.score);processRewardQueue();}else showToast('Wallet reward unavailable this round.');}
@@ -306,7 +307,7 @@
   function restart(){state.score=0;state.bites=0;state.mosquitoes=[];state.spawnedCount=0;state.roundId=makeRoundId();state.scoreReported=false;state.shots=[];state.particles=[];state.texts=[];state.lastSpawn=performance.now()/1000;scoreNode.textContent='0';$('rewardProgress').textContent='100 kills = 1 SL Point';gameOver.classList.remove('show');$('liveMessage').textContent='';ensureAudio();setPaused(false);startRewardSession(true);state.trackingPromise=startTrackedRound();}
   $('restartButton').addEventListener('click',restart);$('overRestart').addEventListener('click',restart);
   function toggleButton(id,fn){$(id).addEventListener('click',()=>{const on=fn();$(id).setAttribute('aria-checked',String(on));});}
-  toggleButton('soundToggle',()=>{state.muted=!state.muted;if(state.muted){buzzStop();[...state.hitSounds,state.originalAudio,state.customAudio,...state.backgroundSounds].filter(Boolean).forEach(sound=>sound.pause());}else{ensureAudio();syncBuzz();syncBackgroundSounds();}return !state.muted;});
+  toggleButton('soundToggle',()=>{state.muted=!state.muted;if(state.muted){buzzStop();[...state.hitSounds,state.originalAudio,state.customAudio,state.uploadedMemeAudio,...state.backgroundSounds].filter(Boolean).forEach(sound=>sound.pause());}else{ensureAudio();syncBuzz();syncBackgroundSounds();}return !state.muted;});
   toggleButton('aimToggle',()=>{state.inverted=!state.inverted;$('aimDescription').textContent=state.inverted?'Inverted · opposite your finger':'Direct · bed toward your finger';return state.inverted;});
   toggleButton('modeToggle',()=>{state.chill=!state.chill;modePill.textContent=state.chill?'ENDLESS CHILL':'ONE-BITE CHALLENGE';$('modeDescription').textContent=state.chill?'No game over · just keep swatting':'One bite ends the round';return state.chill;});
   $('faceUpload').addEventListener('change',(e)=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith('image/')){showToast('Choose an image file.');return;}const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{if(state.face?.src?.startsWith('blob:'))URL.revokeObjectURL(state.face.src);state.face=img;showToast('New face ready!');};img.src=url;});

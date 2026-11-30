@@ -50,6 +50,7 @@ import LivingProperties from "./components/pages/LivingProperties.jsx";
 import SavitriSavinexa from "./components/pages/SavitriSavinexa.jsx";
 import SavitriReels from "./components/pages/SavitriReels.jsx";
 import HitMacharPage from "./components/pages/HitMacharPage.jsx";
+import MyCRM from "./components/pages/MyCRM.jsx";
 const MediaDownloader = lazy(() => import("./components/pages/MediaDownloader.jsx"));
 
 function AppShell() {
@@ -88,6 +89,7 @@ function AppShell() {
           <Route path="faqs" element={<FAQs />} />
           <Route path="legal" element={<Legal />} />
           <Route path="account" element={<MyAccount />} />
+          <Route path="my-crm" element={<MyCRM />} />
           <Route path="account/orders" element={<MyOrders />} />
           <Route path="account/wallet" element={<Wallet />} />
           <Route path="skillup" element={<SkillUp />} />

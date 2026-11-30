@@ -6,7 +6,7 @@ const LINKS = [
   { to:"/",          Icon:LayoutDashboard, label:"Dashboard",   end:true },
   { to:"/explorer",  Icon:Compass,         label:"Savitri Explorer" },
   { to:"/explorer/hr-crm", Icon:ContactRound, label:"HR Networking CRM" },
-  { to:"/career-growth", Icon:BriefcaseBusiness, label:"Archana Career Growth" },
+  { to:"/career-growth", Icon:BriefcaseBusiness, label:"Career Growth" },
   { to:"/skillup-earn", Icon:Coins, label:"SkillUp, Earn & Wallet" },
   { to:"/orders",    Icon:ShoppingBag,     label:"Orders"              },
   { to:"/products",  Icon:Package,         label:"Products"            },
