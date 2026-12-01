@@ -243,7 +243,7 @@
     state.texts.push({x:m.x,y:m.y,text:'+1',life:1,vy:-45});
     const colors=['#e64b40','#f3c342','#eb8a39','#8f9ba2','#f5eee0'];
     for(let i=0;i<26;i++)state.particles.push({x:m.x,y:m.y,vx:rand(-210,210),vy:rand(-270,30),r:rand(2,5),life:rand(.65,1.35),color:colors[Math.floor(Math.random()*colors.length)],rect:Math.random()<.55,rot:rand(0,6),spin:rand(-8,8)});
-    slap();const hitAudio=state.customAudio||state.uploadedMemeAudio||state.hitSounds[(state.score-1)%state.hitSounds.length]||state.originalAudio;[...state.hitSounds,state.originalAudio,state.customAudio,state.uploadedMemeAudio].filter(sound=>sound&&sound!==hitAudio).forEach(sound=>sound.pause());if(hitAudio){try{hitAudio.pause();hitAudio.currentTime=0;hitAudio.play().catch(()=>{if(hitAudio!==state.originalAudio)state.originalAudio.play().catch(()=>{});});}catch{}}
+    slap();const hitAudio=state.customAudio||state.hitSounds[(state.score-1)%state.hitSounds.length]||state.originalAudio;[...state.hitSounds,state.originalAudio,state.customAudio].filter(sound=>sound&&sound!==hitAudio).forEach(sound=>sound.pause());if(hitAudio){try{hitAudio.pause();hitAudio.currentTime=0;hitAudio.play().catch(()=>{if(hitAudio!==state.originalAudio)state.originalAudio.play().catch(()=>{});});}catch{}}
     $('liveMessage').textContent=`Mosquito hit. ${state.score} total kills.`;
     $('rewardProgress').textContent=`${state.score%100} / 100 kills to next SL Point`;
     if(state.score%100===0){if(!localStorage.getItem('sl_token'))showToast('Sign in to earn SL Points.');else if(state.rewardSession){state.rewardPending.push(state.score);processRewardQueue();}else showToast('Wallet reward unavailable this round.');}
@@ -255,6 +255,7 @@
     showToast('The machar got you! Game over.');
     if(state.bites>=1){state.paused=true;gameOver.classList.add('show');$('overTitle').textContent='The machar got you!';$('overMessage').textContent=`You swatted ${state.score} machars before the bite.`;}
   }
+  function playMissSound(){const sound=state.uploadedMemeAudio;if(state.muted||!sound)return;try{sound.pause();sound.currentTime=0;sound.play().catch(()=>{});}catch{}}
   let toastTimer;
   function showToast(msg){const node=$('toast');node.textContent=msg;node.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.classList.remove('show'),1200);}
 
@@ -273,7 +274,7 @@
     }
     for(let i=state.shots.length-1;i>=0;i--){const p=state.shots[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
       let struck=false;for(let j=state.mosquitoes.length-1;j>=0;j--){const m=state.mosquitoes[j];if(Math.hypot(p.x-m.x,p.y-m.y)<p.r+m.r){state.mosquitoes.splice(j,1);hit(m);struck=true;break;}}
-      if(struck||p.life<=0||p.x<-80||p.x>state.w+80||p.y<-80||p.y>state.h+80)state.shots.splice(i,1);
+      if(struck)state.shots.splice(i,1);else if(p.life<=0||p.x<-80||p.x>state.w+80||p.y<-80||p.y>state.h+80){state.shots.splice(i,1);playMissSound();}
     }
     for(let i=state.particles.length-1;i>=0;i--){const p=state.particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=430*dt;p.rot+=p.spin*dt;p.life-=dt;if(p.life<=0)state.particles.splice(i,1);}
     for(let i=state.texts.length-1;i>=0;i--){const p=state.texts[i];p.y+=p.vy*dt;p.life-=dt;if(p.life<=0)state.texts.splice(i,1);}
