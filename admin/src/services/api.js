@@ -312,4 +312,8 @@ export const arcadeAdminAPI = {
   saveFightGame: (data) => api.put("/api/arcade/admin/sl-knockout", data),
   uploadFightAudio: (event, file) => { const data = new FormData(); data.append("audio", file); return api.post(`/api/arcade/admin/sl-knockout/audio/${encodeURIComponent(event)}`, data, { headers: { "Content-Type": "multipart/form-data" } }); },
   removeFightAudio: (event) => api.delete(`/api/arcade/admin/sl-knockout/audio/${encodeURIComponent(event)}`),
+  getModiDash: () => api.get("/api/arcade/admin/modi-dash"),
+  saveModiDash: (data) => api.put("/api/arcade/admin/modi-dash", data),
+  uploadModiDashAudio: (event, file) => { const data = new FormData(); data.append("audio", file); return api.post(`/api/arcade/admin/modi-dash/audio/${encodeURIComponent(event)}`, data, { headers: { "Content-Type": "multipart/form-data" } }); },
+  removeModiDashAudio: (event) => api.delete(`/api/arcade/admin/modi-dash/audio/${encodeURIComponent(event)}`),
 };

@@ -8,7 +8,7 @@ const games = [
   { id: "memory-match", title: "Find Pairs", summary: "Flip the cards. Find every matching pair.", href: "#memory-match", theme: "pairs", art: "✧", colors: ["#28513d", "#d4aa69"], tag: "CLASSIC · LIVE", ready: true },
   { id: "sl-knockout", title: "SL Knockout", summary: "A playful low-poly boxing game with creator-managed fighters and sounds.", href: "#", theme: "knockout", art: "🥊", colors: ["#36234b", "#f1844d"], tag: "FIGHT · UPCOMING", ready: false },
   { id: "garden-quest", title: "Savitri’s Garden", summary: "Grow a garden through relaxing little puzzles.", href: "#", theme: "garden", art: "✿", colors: ["#31543e", "#8dc481"], tag: "PUZZLE · UPCOMING", ready: false },
-  { id: "sl-runner", title: "SL Runner", summary: "Dash through lively lanes and beat your best distance.", href: "#", theme: "runner", art: "➜", colors: ["#1f4058", "#e1b85b"], tag: "ACTION · UPCOMING", ready: false },
+  { id: "sl-runner", title: "Modi Dash", summary: "Dodge boulders, collect coins and stay ahead of the chaser.", href: "/games/modi-dash", theme: "runner", art: "🏃", colors: ["#16865b", "#64cde8"], tag: "3D RUNNER · LIVE", ready: true },
   { id: "cosmic-quest", title: "Cosmic Quest", summary: "Explore a bright little universe, one mission at a time.", href: "#", theme: "cosmic", art: "✦", colors: ["#18254b", "#9c80e8"], tag: "ADVENTURE · UPCOMING", ready: false },
 ];
 

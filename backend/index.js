@@ -103,6 +103,7 @@ app.use("/api/audience", require("./routes/audience"));
 app.use("/api/overview", require("./routes/overview"));
 app.use("/api/entertainment", require("./routes/entertainment"));
 app.use("/api/arcade", require("./routes/arcade"));
+app.use("/api/arcade", require("./routes/modiDash"));
 app.use("/api/my-crm", require("./routes/personalCRM"));
 app.use("/api/reels", require("./routes/reels"));
 app.use("/api/pages",      require("./routes/pages"));
