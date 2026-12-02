@@ -27,13 +27,13 @@ const collections = [
   { title: "Gifts", description: "Thoughtful finds for someone special", Icon: Gift, match: /gift|occasion/i, search: "gift", fallback: fallbackPhotos.gifts },
   { title: "Rent a home", description: "Tell us what you need in Kolkata", Icon: Home, to: "/living?intent=rent", image: fallbackPhotos.rental },
   { title: "Buy a property", description: "Explore homes and share your brief", Icon: Store, to: "/living?intent=buy", image: fallbackPhotos.property },
-  { title: "Career opportunities", description: "Explore roles with Savitri × Savinexa", Icon: BriefcaseBusiness, to: "/savitri-savinexa", image: fallbackPhotos.careers },
+  { title: "Career Growth", description: "Explore Kolkata companies, skills & roles", Icon: BriefcaseBusiness, to: "/career-growth", image: fallbackPhotos.careers },
 ];
 
 const homeSlides = [
   { title: "A home that feels like yours", copy: "Explore Kolkata rentals and properties for sale, or tell us what you’re looking for.", label: "Explore Living", image: fallbackPhotos.home, to: "/living", theme: "living" },
   { title: "Thoughtful finds for everyday life", copy: "Discover jewellery, fashion, home décor and gifts from Savitri Livings.", label: "Explore the collection", image: fallbackPhotos.jewellery, to: "/shop", theme: "collection" },
-  { title: "Build your next chapter with us", copy: "See current opportunities from Savitri Livings × Savinexa.", label: "Explore careers", image: fallbackPhotos.careers, to: "/savitri-savinexa", theme: "careers" },
+  { title: "Build your next chapter", copy: "Explore Kolkata employers, startup profiles, and published roles in one open career network.", label: "Explore Career Growth", image: fallbackPhotos.careers, to: "/career-growth", theme: "careers" },
   { title: "A quick break. One cheeky machar.", copy: "Take aim, release and see how many mosquitoes you can swat in Savitri Arcade.", label: "Play Hit Machar", image: photo("photo-1493711662062-fa541adb3fc8", 1400), to: "/games/hit-machar", theme: "games" },
 ];
 
@@ -116,7 +116,7 @@ export default function HomeExperience() {
 
     <section className="sl-v2-brands" aria-labelledby="sl-v2-brands-title"><div className="sl-v2-heading"><div><span className="sl-v2-eyebrow sl-v2-eyebrow-brown">OUR BRANDS & EXPERIENCES</span><h2 id="sl-v2-brands-title">Different worlds, one Savitri</h2></div></div><div className="sl-v2-brand-list"><button type="button" onClick={() => navigate("/shop")}><span className="sl-v2-brand-mark">SL</span><strong>Savitri Livings</strong><small>Shop · lifestyle · living</small></button><a href="https://savitri-kolkata.vercel.app/" target="_blank" rel="noreferrer"><span className="sl-v2-brand-mark">SK</span><strong>Savitri Kolkata</strong><small>Explore the city store</small></a><button type="button" onClick={() => navigate("/savitri-savinexa")}><span className="sl-v2-brand-mark">SX</span><strong>Savinexa</strong><small>Talent & opportunities</small></button><button type="button" onClick={() => navigate("/ecosystem")}><span className="sl-v2-brand-mark">GB</span><strong>GangaBhog</strong><small>Discover our connected brands</small></button></div></section>
 
-    <section className="sl-v2-careers"><img src={fallbackPhotos.careers} alt="Colleagues working together" loading="lazy"/><div><span className="sl-v2-eyebrow">CAREERS & OPPORTUNITIES</span><h2>Bring your ideas.<br/><em>Build something meaningful.</em></h2><p>Explore current openings and share your interest with Savitri Livings × Savinexa.</p><button type="button" onClick={() => navigate("/savitri-savinexa")}>Explore opportunities <ArrowRight size={16}/></button></div></section>
+    <section className="sl-v2-careers"><img src={fallbackPhotos.careers} alt="Colleagues working together" loading="lazy"/><div><span className="sl-v2-eyebrow">CAREER GROWTH · OPEN TO EVERYONE</span><h2>Find your next connection.<br/><em>Build something meaningful.</em></h2><p>Explore Kolkata startups and employers, discover SaviNexa roles, and prepare for your next opportunity with LivingsAI.</p><button type="button" onClick={() => navigate("/career-growth")}>Explore Career Growth <ArrowRight size={16}/></button></div></section>
 
     <PublishedModules placement="homepage" title="Discover more from Savitri Livings"/>
   </main>;

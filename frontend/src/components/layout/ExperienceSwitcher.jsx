@@ -1,7 +1,6 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { BriefcaseBusiness, Compass, Code2, Gem, Gamepad2, Hammer, BookOpen, Coins, Bus, ContactRound } from "lucide-react";
+import { BriefcaseBusiness, Compass, Code2, Gem, Gamepad2, Hammer, BookOpen, Coins, Bus, ContactRound, Workflow } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { canAccessCareerGrowth } from "../../utils/careerGrowthAccess.js";
 
 const tabs = [
   { label: "Shop", description: "Discover products", to: "/shop", Icon: Gem, title: "Shop Savitri Livings" },
@@ -13,7 +12,6 @@ export default function ExperienceSwitcher({ hidden = false, homepage = false })
   const { pathname } = useLocation();
   const { user } = useAuth();
   const showPersonalCRM = Boolean(user);
-  const showCareerGrowth = canAccessCareerGrowth(user);
   if (hidden) return null;
   return <nav className={`experience-switcher${homepage ? " experience-switcher-home" : ""}`} aria-label="Savitri Livings experiences">
     {tabs.map(({ label, description, to, Icon, title }) => {
@@ -22,9 +20,12 @@ export default function ExperienceSwitcher({ hidden = false, homepage = false })
       const content = <><Icon aria-hidden="true" size={homepage ? 24 : 16} /><span>{label}<small>{description}</small></span></>;
       return <NavLink key={to} to={label === "SL Explorer" ? "/explorer" : to} title={title} className={className}>{content}</NavLink>;
     })}
-    {showCareerGrowth && <NavLink to="/career-growth" title="Open your private Career Growth workspace" className={({ isActive }) => `experience-tab experience-tab-career${isActive ? " is-active" : ""}`}>
-      <BriefcaseBusiness aria-hidden="true" size={homepage ? 24 : 16} /><span>Career Growth<small>{homepage ? "Plan your next role" : "Private job search"}</small></span>
-    </NavLink>}
+    <NavLink to="/career-growth" title="Explore the public Career Growth directory" className={({ isActive }) => `experience-tab experience-tab-career${isActive ? " is-active" : ""}`}>
+      <BriefcaseBusiness aria-hidden="true" size={homepage ? 24 : 16} /><span>Career Growth<small>{homepage ? "Explore roles & companies" : "Talent & employers"}</small></span>
+    </NavLink>
+    <NavLink to="/automation" title="Explore Automation & Integration" className={({ isActive }) => `experience-tab experience-tab-automation${isActive ? " is-active" : ""}`}>
+      <Workflow aria-hidden="true" size={homepage ? 24 : 16} /><span>Automation &amp; Integration<small>{homepage ? "Livings Agent & MCP" : "Agent & integrations"}</small></span>
+    </NavLink>
     {showPersonalCRM && <NavLink to="/my-crm" title="Open your private My CRM workspace" className={({ isActive }) => `experience-tab experience-tab-crm${isActive ? " is-active" : ""}`}>
       <ContactRound aria-hidden="true" size={homepage ? 24 : 16} /><span>My CRM<small>{homepage ? "Your private workspace" : "Contacts & follow-ups"}</small></span>
     </NavLink>}
@@ -51,6 +52,7 @@ export default function ExperienceSwitcher({ hidden = false, homepage = false })
       .experience-switcher-home .experience-tab{min-height:92px;flex-direction:column;gap:7px;padding:12px 8px;border:1px solid transparent;border-radius:18px;white-space:normal;text-align:center;font-size:.82rem;box-shadow:0 5px 18px rgba(62,44,25,.06)}
       .experience-switcher-home .experience-tab>span{line-height:1.15}.experience-switcher-home .experience-tab small{margin-top:4px;font-size:.67rem;color:inherit;opacity:.78}
       .experience-switcher-home .experience-tab-shop{background:#f6e3bf;color:#644017;border-color:#e0bd7b}.experience-switcher-home .experience-tab-shop.is-active{background:#f2d39b;color:#4b2d12}.experience-switcher-home .experience-tab-career{background:#e5eee8;color:#315b48;border-color:#cbdccc}.experience-switcher-home .experience-tab-crm{background:#e8eaf7;color:#404b7a;border-color:#d6daef}
+      .experience-switcher-home .experience-tab-automation{background:#f1e8d6;color:#74572d;border-color:#e4d6b8}
       .experience-switcher-home .experience-tab:nth-child(2){background:#e6eee2;color:#355a3d}.experience-switcher-home .experience-tab-development{background:#e5e9fa;color:#374c81}.experience-switcher-home .experience-tab-build{background:#f5e5d4;color:#754b25}.experience-switcher-home .experience-tab-games{background:#f3e8ed;color:#77435a}.experience-switcher-home .experience-tab-transport{background:#e3f0e8;color:#286247;border-color:#cde3d3}
       .experience-switcher-home .experience-tab-skillup{background:#e7e8fa;color:#45467d;border-color:#d7d8f0}.experience-switcher-home .experience-tab-earn{background:#e3f0e8;color:#286247;border-color:#cde3d3}
       @media(max-width:520px){.experience-switcher{justify-content:flex-start;gap:2px;padding-inline:8px}.experience-tab{gap:5px;padding:0 10px;font-size:.7rem}.experience-switcher:not(.experience-switcher-home) .experience-tab small{display:none}.experience-switcher-home{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding-inline:14px}.experience-switcher-home .experience-tab{min-height:82px;padding:9px 5px;border-radius:15px;font-size:.67rem}.experience-switcher-home .experience-tab svg{width:22px;height:22px}.experience-switcher-home .experience-tab small{font-size:.56rem}}

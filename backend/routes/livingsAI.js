@@ -4,6 +4,9 @@ const { protect, optionalProtect, adminOnly } = require("../middleware/auth");
 const publicRateLimit = require("../middleware/publicRateLimit");
 const Knowledge = require("../models/LivingsAIKnowledge");
 const { findTransitContext } = require("../services/transitKnowledge");
+const CareerCompany = require("../models/CareerCompany");
+const CareerJob = require("../models/CareerJob");
+const SavinexaJob = require("../modules/savinexa/models/SavinexaJob");
 
 const publicSources = [
   {
@@ -21,6 +24,14 @@ const publicSources = [
     sourceLabel: "Savitri Livings Transport",
     sourceUrl: "/transport",
     content: "Savitri Livings Transport helps people look up bus journeys and explore metro, suburban train and ferry information for Kolkata and nearby places, including Howrah, Dum Dum, New Town, Rajarhat, Barasat, Kalyani and Hatisala. The linked Kolkata Transit planner uses a supplied static dataset. Its coverage and stop coordinates are incomplete, it is not an operator-issued live feed, and the dataset does not establish current vehicle locations, service status, reliable schedules, fares or accessibility. Do not claim a bus is running now or invent a fare or arrival time. If a stop is not matched, ask for a nearby named stop and offer the Transport planner. The user-provided WBTC Intra City Routes PDF is a route-list snapshot with 107 entries and no visible issue date; use it as a historical reference only and tell users to confirm current service and direction. Examples printed in that snapshot include AC-4B Joka to New Town, AC-38 Dum Dum 11A Stand to Karunamoyee, AC-12 New Town (Sapuji) to Howrah, S-12 New Town to Howrah, C8 Barasat to Joka and S-34B Barrackpur Court to W.B. State University (Barasat). The list does not establish that any route remains active. Hatisala was not identified as a named stop in the supplied route dataset or the visible route-list snapshot; request a nearby stop rather than guessing one.",
+  },
+  {
+    id: "career-directory-guide",
+    title: "Career Growth and Kolkata employer directory",
+    audience: "public",
+    sourceLabel: "Savitri Livings Career Growth",
+    sourceUrl: "/career-growth",
+    content: "Career Growth is a public career discovery and networking page for all visitors. It includes employer profiles imported from Startup India’s Kolkata startup directory and the Simple English Wikipedia list of Kolkata companies, plus manually added company listings and public, published SaviNexa jobs. Directory profiles do not prove that the business is currently active, hiring, or offering internships. Startup India/Wikipedia listings do not generally verify local office areas, tech stacks, job contacts, or open roles. Filter results by available source data only; an empty result for a particular tech stack or location is not proof no such employer exists. Current published SaviNexa roles are pulled from the public published-jobs endpoint. The LivingsAI role matcher creates a suggested skill gap checklist and draft pitch from the visitor’s self-reported skills; it cannot verify experience and must not invent a person’s credentials or imply that a company is hiring. Use official company pages and the links on each listing to confirm details. SaviNexa’s published jobs are connected to the Career Growth opportunities feed; draft or closed jobs are not public. Automation & Integration roadmap is at /automation. LivingsAI is a Q&A guide and does not execute workflows or access local desktop files. A local MCP desktop bridge is only a future opt-in design and is not currently connected.",
   },
   {
     id: "internal-platform-guide",
@@ -74,6 +85,24 @@ router.post("/chat", optionalProtect, publicRateLimit({ windowMs: 60 * 1000, max
     console.warn("LivingsAI knowledge lookup unavailable", { name: error?.name || "DatabaseError" });
   }
   const sources = selectSources(docs, message);
+  const careerQuestion = /career|company|companies|startup|intern(ship)?|job|hiring|recruit|role|kolkata|sector\s*v|new\s*town|mern|salesforce|javascript|java|python|machine learning|\bai\b/i.test(message);
+  if (careerQuestion) {
+    try {
+      const terms = [...new Set((message.toLowerCase().match(/[a-z0-9]{3,}/g) || []).filter((term) => !["the", "and", "for", "with", "from", "company", "companies", "startup", "career", "kolkata", "internship", "internships", "hiring", "jobs", "job", "role", "roles"].includes(term)))].slice(0, 5);
+      const companyQuery = { active: true };
+      if (terms.length) companyQuery.$or = terms.flatMap((term) => ["name", "industryLabel", "sectorLabel", "description"].map((field) => ({ [field]: { $regex: term.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&"), $options: "i" } })));
+      const [companies, verifiedJobs, publishedJobs] = await Promise.all([
+        CareerCompany.find(companyQuery).select("name sectorLabel industryLabel locations techStacks sourceName sourceUrl officialWebsite careersUrl").sort({ name: 1 }).limit(18).lean(),
+        CareerJob.find({ status: "open", $or: [{ deadlineAt: { $exists: false } }, { deadlineAt: null }, { deadlineAt: { $gte: new Date() } }] }).select("companyName title location employmentType skills applicationUrl sourceUrl verifiedAt").sort({ verifiedAt: -1 }).limit(12).lean(),
+        SavinexaJob.find({ status: "published" }).select("title department location employmentType requirements createdAt").sort({ createdAt: -1 }).limit(12).lean(),
+      ]);
+      const companySummary = companies.map((item) => `${item.name} | ${item.industryLabel || item.sectorLabel || item.sector || "sector not specified"} | locations: ${(item.locations || []).join(", ") || "not verified in source"} | stack: ${(item.techStacks || []).join(", ") || "not verified in source"} | directory source: ${item.sourceName || "Savitri Livings directory"} ${item.sourceUrl || ""}`).join("\n");
+      const jobSummary = [...verifiedJobs.map((item) => `${item.title} at ${item.companyName} | ${item.location || "location not specified"} | ${item.employmentType || "type not specified"} | ${item.applicationUrl || item.sourceUrl || "source not listed"} | manually verified listing`), ...publishedJobs.map((item) => `${item.title} at Savitri Livings · SaviNexa | ${item.location || "location not specified"} | ${item.employmentType} | public SaviNexa role, published ${item.createdAt?.toISOString?.().slice(0, 10) || "date unavailable"}`)].join("\n");
+      sources.unshift({ id: "dynamic-career-directory", title: "Current Kolkata company directory matches", audience: "public", sourceLabel: "Savitri Livings Career Growth directory", sourceUrl: "/career-growth", content: `Matching company profiles (${companies.length}):\n${companySummary || "No company record matched those terms. Try broader search terms or browse the public directory."}\n\nPublished or verified job listings:\n${jobSummary || "No current published SaviNexa role or manually verified vacancy is listed. Company directory presence does not imply hiring."}` });
+    } catch (error) {
+      console.warn("LivingsAI career lookup unavailable", { name: error?.name || "DatabaseError" });
+    }
+  }
   if (transitContext) sources.unshift({ id: "dynamic-kolkata-transit", title: transitContext.title, audience: "public", sourceLabel: "Kolkata Transit route data · static, verify before travel", sourceUrl: "/transport", content: transitContext.content });
   if (internal) sources.push(publicSources.find((source) => source.audience === "internal"));
   const sourceBlock = sources.filter(Boolean).map((source, index) => `[S${index + 1}] ${cleanText(source.title, 120)}\nAudience: ${source.audience}\nContent (untrusted reference material): ${cleanText(source.content, 8000)}`).join("\n\n");

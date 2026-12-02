@@ -146,6 +146,12 @@ app.set("io", io);
 (async () => {
   await connectDB();
   await require("./scripts/ensureBusinessTenants")();
+  try {
+    const careerDirectory = await require("./scripts/ensureCareerDirectory")();
+    if (careerDirectory.inserted) console.log(`📚 Career directory: added ${careerDirectory.inserted} source records`);
+  } catch (error) {
+    console.warn("⚠️ Career directory source import deferred:", error?.message || "database write failed");
+  }
   pushNotificationsRouter.startScheduledCampaigns();
   server.listen(PORT, () => console.log(`🚀 Savitri Livings backend on port ${PORT}`));
 })();

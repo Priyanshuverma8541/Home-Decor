@@ -9,7 +9,7 @@ export default function SavitriSavinexa() {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [selectedJob, setSelectedJob] = useState("");
+  const [selectedJob, setSelectedJob] = useState(() => new URLSearchParams(window.location.search).get("role") || "");
   const [form, setForm] = useState({ name: "", email: "", phone: "", organization: "", profileUrl: "", message: "" });
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState("");
@@ -23,6 +23,14 @@ export default function SavitriSavinexa() {
   }, [reloadKey]);
 
   useEffect(() => { const oldTitle = document.title; document.title = "Careers · Savitri Livings × Savinexa"; return () => { document.title = oldTitle; }; }, []);
+
+  useEffect(() => {
+    const role = new URLSearchParams(window.location.search).get("role");
+    if (!role) return undefined;
+    setSelectedJob(role.slice(0, 140));
+    const timer = window.setTimeout(() => document.getElementById("sl-savinexa-application")?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const apply = (jobTitle = "General opportunity") => { setSelectedJob(jobTitle); setNotice(""); setSubmitError(""); document.getElementById("sl-savinexa-application")?.scrollIntoView({ behavior: "smooth", block: "center" }); };
   const submit = async (event) => {

@@ -167,8 +167,6 @@ export const explorerHRAPI = {
 };
 export const careerGrowthAdminAPI = {
   summary: () => api.get("/api/career-growth/summary"),
-  profile: () => api.get("/api/career-growth/profile"),
-  importResume: () => api.post("/api/career-growth/profile/import-resume"),
   companies: (params) => api.get("/api/career-growth/companies", { params }),
   importStarterCompanies: () => api.post("/api/career-growth/companies/import-starter"),
   createCompany: (data) => api.post("/api/career-growth/companies", data),

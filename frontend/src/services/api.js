@@ -117,7 +117,6 @@ export const livingsAIAPI = {
 };
 export const careerGrowthAPI = {
   summary: () => api.get("/api/career-growth/summary"),
-  profile: () => api.get("/api/career-growth/profile"),
   companies: (params) => api.get("/api/career-growth/companies", { params }),
   jobs: (params) => api.get("/api/career-growth/jobs", { params }),
   applications: (params) => api.get("/api/career-growth/applications", { params }),

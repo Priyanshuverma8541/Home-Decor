@@ -17,6 +17,12 @@ const transportSuggestions = [
   "Can I find a bus from Kalyani to Kolkata?",
   "I need to travel from Hatisala. What nearby stop should I use?",
 ];
+const careerSuggestions = [
+  "Find software development internships in Kolkata",
+  "Which Kolkata startups are listed in Career Growth?",
+  "Help me prepare a pitch for a Salesforce developer role",
+  "How can I connect a published SaviNexa job to Career Growth?",
+];
 
 function pageName(path) {
   const routes = [
@@ -46,6 +52,7 @@ export default function LivingsAI() {
   const fromPath = location.state?.from || new URLSearchParams(location.search).get("from") || "/";
   const currentPage = useMemo(() => pageName(fromPath), [fromPath]);
   const transportMode = fromPath.startsWith("/transport") || new URLSearchParams(location.search).get("topic") === "transport";
+  const careerMode = fromPath.startsWith("/career-growth") || new URLSearchParams(location.search).get("topic") === "career";
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -82,7 +89,7 @@ export default function LivingsAI() {
       <section className="livings-ai-workspace" aria-label="LivingsAI conversation">
         <div className="livings-ai-context"><div><CircleHelp size={16}/><span>Page context</span></div><b>{currentPage}</b><small>LivingsAI uses this page name to tailor its guidance. It does not receive your private page records.</small></div>
         <div className="livings-ai-conversation" aria-live="polite">
-          {!messages.length ? <div className="livings-ai-welcome"><div className="livings-ai-welcome-icon"><Bot size={24}/></div><h2>{transportMode ? "Ask about getting around Kolkata" : "What would you like to know?"}</h2><p>{transportMode ? "Ask for bus routes between stops. LivingsAI checks the supplied route data and tells you when details need verification." : "Ask about Savitri Livings, find a feature, or get help understanding the page you came from."}</p><div className="livings-ai-suggestions">{(transportMode ? transportSuggestions : suggestions).map((suggestion) => <button key={suggestion} type="button" onClick={(event) => send(event, suggestion)} disabled={sending}>{suggestion}<ArrowUp size={14}/></button>)}</div></div> : <div className="livings-ai-message-list">{messages.map((message) => <article key={message.id} className={`livings-ai-message is-${message.role}`}><div className="livings-ai-avatar">{message.role === "assistant" ? <Sparkles size={15}/> : user?.fullName?.[0] || "Y"}</div><div className="livings-ai-message-body"><span className="livings-ai-message-name">{message.role === "assistant" ? "LivingsAI" : user?.fullName || "You"}</span><p>{message.text}</p><ReferenceList references={message.references}/></div></article>)}{sending && <article className="livings-ai-message is-assistant"><div className="livings-ai-avatar"><Sparkles size={15}/></div><div className="livings-ai-message-body"><span className="livings-ai-message-name">LivingsAI</span><div className="livings-ai-typing"><i/><i/><i/></div></div></article>}<div ref={endRef}/></div>}
+          {!messages.length ? <div className="livings-ai-welcome"><div className="livings-ai-welcome-icon"><Bot size={24}/></div><h2>{transportMode ? "Ask about getting around Kolkata" : careerMode ? "Explore Kolkata careers with LivingsAI" : "What would you like to know?"}</h2><p>{transportMode ? "Ask for bus routes between stops. LivingsAI checks the supplied route data and tells you when details need verification." : careerMode ? "Search the company directory, discover published roles, or prepare a role-specific pitch grounded in your own skills." : "Ask about Savitri Livings, find a feature, or get help understanding the page you came from."}</p><div className="livings-ai-suggestions">{(transportMode ? transportSuggestions : careerMode ? careerSuggestions : suggestions).map((suggestion) => <button key={suggestion} type="button" onClick={(event) => send(event, suggestion)} disabled={sending}>{suggestion}<ArrowUp size={14}/></button>)}</div></div> : <div className="livings-ai-message-list">{messages.map((message) => <article key={message.id} className={`livings-ai-message is-${message.role}`}><div className="livings-ai-avatar">{message.role === "assistant" ? <Sparkles size={15}/> : user?.fullName?.[0] || "Y"}</div><div className="livings-ai-message-body"><span className="livings-ai-message-name">{message.role === "assistant" ? "LivingsAI" : user?.fullName || "You"}</span><p>{message.text}</p><ReferenceList references={message.references}/></div></article>)}{sending && <article className="livings-ai-message is-assistant"><div className="livings-ai-avatar"><Sparkles size={15}/></div><div className="livings-ai-message-body"><span className="livings-ai-message-name">LivingsAI</span><div className="livings-ai-typing"><i/><i/><i/></div></div></article>}<div ref={endRef}/></div>}
         </div>
         <div className="livings-ai-composer-area">
           {error && <p className="livings-ai-error" role="alert">{error}</p>}
