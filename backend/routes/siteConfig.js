@@ -7,6 +7,7 @@ const cleanLinks = (links) => (Array.isArray(links) ? links : []).slice(0, 24).m
   label: String(link?.label || "").trim().slice(0, 40), description: String(link?.description || "").trim().slice(0, 80),
   to: String(link?.to || "/").trim().slice(0, 180), enabled: link?.enabled !== false,
   icon: /^[a-z-]{1,32}$/i.test(String(link?.icon || "")) ? link.icon : "sparkles",
+  image: String(link?.image || "").startsWith("/") && !String(link?.image).startsWith("//") || /^https:\/\//i.test(String(link?.image || "")) ? String(link.image).slice(0, 1000) : "",
 })).filter((link) => link.label && link.to.startsWith("/") && !link.to.startsWith("//"));
 const safeInternalPath = (value, fallback) => {
   const path = String(value || "").trim().slice(0, 180);

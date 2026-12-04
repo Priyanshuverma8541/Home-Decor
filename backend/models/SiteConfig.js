@@ -6,6 +6,7 @@ const linkSchema = new mongoose.Schema({
   to: { type: String, trim: true, maxlength: 180 },
   enabled: { type: Boolean, default: true },
   icon: { type: String, trim: true, maxlength: 32, default: "sparkles" },
+  image: { type: String, trim: true, maxlength: 1000, default: "" },
 }, { _id: false });
 
 const siteConfigSchema = new mongoose.Schema({

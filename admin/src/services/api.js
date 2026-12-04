@@ -74,6 +74,15 @@ export const settingsAPI = {
   uploadQR: (d) => api.post("/api/settings/qr", d, { headers: { "Content-Type": "multipart/form-data" } }),
 };
 export const siteConfigAPI = { get: () => api.get("/api/site-config/admin"), save: (data) => api.put("/api/site-config", data) };
+export const sitePagesAPI = {
+  list: () => api.get("/api/site-pages/admin/routes"),
+  create: (data) => api.post("/api/site-pages/admin/create", data),
+  history: (routeKey) => api.get("/api/site-pages/admin/history", { params: { routeKey } }),
+  rollback: (routeKey, revision) => api.post("/api/site-pages/admin/rollback", { routeKey, revision }),
+  save: (routeKey, data) => api.put(`/api/site-pages/admin/${encodeURIComponent(routeKey)}`, data),
+  upload: (data) => api.post("/api/site-pages/admin/upload", data, { headers: { "Content-Type": "multipart/form-data" } }),
+  generateCopy: (prompt) => api.post("/api/site-pages/admin/ai-copy", { prompt }),
+};
 
 export const marketplaceAPI = {
   summary:    () => api.get("/api/marketplace/admin/summary"),

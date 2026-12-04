@@ -52,6 +52,7 @@ import SavitriSavinexa from "./components/pages/SavitriSavinexa.jsx";
 import SavitriReels from "./components/pages/SavitriReels.jsx";
 import HitMacharPage from "./components/pages/HitMacharPage.jsx";
 import MyCRM from "./components/pages/MyCRM.jsx";
+import SitePageCanvas from "./components/layout/SitePageCanvas.jsx";
 const ModiDash = lazy(() => import("./components/pages/ModiDash.jsx"));
 const MediaDownloader = lazy(() => import("./components/pages/MediaDownloader.jsx"));
 
@@ -125,9 +126,9 @@ function AppShell() {
           <Route path="*" element={<NotFound />} />
         </Route>
 
-        <Route path="login" element={<Login />} />
-        <Route path="register" element={<Register />} />
-        <Route path="p/:slug" element={<PageRenderer Navbar={Navbar} Footer={Footer} />} />
+        <Route path="login" element={<SitePageCanvas><Login /></SitePageCanvas>} />
+        <Route path="register" element={<SitePageCanvas><Register /></SitePageCanvas>} />
+        <Route path="p/:slug" element={<SitePageCanvas><PageRenderer Navbar={Navbar} Footer={Footer} /></SitePageCanvas>} />
       </Routes>
 
       {showLivingsAILauncher && <Link to="/livings-ai" state={{ from: pathname }} aria-label="Open LivingsAI" style={{ position:"fixed", right:18, bottom:"calc(150px + env(safe-area-inset-bottom,0px))", zIndex:80, display:"flex", alignItems:"center", gap:8, minHeight:44, padding:"0 15px", border:"1px solid rgba(244,206,124,.55)", borderRadius:999, background:"linear-gradient(135deg,#315443,#1a3c34)", boxShadow:"0 12px 28px rgba(26,60,52,.28)", color:"white", textDecoration:"none", fontSize:13, fontWeight:700 }}><Sparkles size={16} color="#f4ce7c"/>LivingsAI</Link>}

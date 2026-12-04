@@ -91,6 +91,7 @@ app.use("/api/users",     require("./routes/users"));
 app.use("/api/campaigns", require("./routes/campaigns"));
 app.use("/api/settings",  require("./routes/settings"));
 app.use("/api/site-config", require("./routes/siteConfig"));
+app.use("/api/site-pages", require("./routes/sitePages"));
 app.use("/api/privacy",   require("./routes/privacy"));
 app.use("/api/marketplace", require("./routes/marketplace"));
 app.use("/api/thikana", require("./routes/thikana"));

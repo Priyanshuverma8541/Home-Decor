@@ -48,6 +48,7 @@ export const settingsAPI = {
   get: () => api.get("/api/settings"),
 };
 export const siteConfigAPI = { get: () => api.get("/api/site-config") };
+export const sitePagesAPI = { get: (path) => api.get("/api/site-pages/public", { params: { path } }) };
 
 export const privacyAPI = {
   getMine: (subjectId) => api.get("/api/privacy/mine", { headers: { "X-Privacy-Subject-Id": subjectId } }),
