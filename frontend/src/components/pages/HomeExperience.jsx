@@ -51,7 +51,8 @@ export default function HomeExperience() {
   const { city } = useCity();
   const siteConfig = useSiteConfig();
   const home = siteConfig.homepage || {};
-  const sectionOn = (key) => home.sections?.find((item) => item.key === key)?.enabled !== false;
+  const homeSections = Array.isArray(home.sections) ? home.sections : [];
+  const sectionOn = (key) => homeSections.find((item) => item.key === key)?.enabled !== false;
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const [query, setQuery] = useState("");
