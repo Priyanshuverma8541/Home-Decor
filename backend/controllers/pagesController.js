@@ -60,6 +60,7 @@ const allowedSettings = (settings = {}) => ({
   primaryColor: safeColor(settings.primaryColor, "#9d6a27"),
   secondaryColor: safeColor(settings.secondaryColor, "#1a3c34"),
   fontFamily: String(settings.fontFamily || "DM Sans").replace(/[^\w ,'-]/g, "").slice(0, 80),
+  visualStyle: ["classic", "skeuomorphic", "neumorphic", "bento", "glassmorphism"].includes(settings.visualStyle) ? settings.visualStyle : "classic",
   productCategory: String(settings.productCategory || "").slice(0, 80),
   productId: /^[a-f\d]{24}$/i.test(String(settings.productId || "")) ? String(settings.productId) : "",
 });

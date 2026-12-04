@@ -1,16 +1,15 @@
 import { NavLink, useLocation } from "react-router-dom";
 import { BriefcaseBusiness, Compass, Code2, Gem, Gamepad2, Hammer, BookOpen, Coins, Bus, ContactRound, Workflow } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { useSiteConfig } from "../../context/SiteConfigContext.jsx";
 
-const tabs = [
-  { label: "Shop", description: "Discover products", to: "/shop", Icon: Gem, title: "Shop Savitri Livings" },
-  { label: "SL Explorer", description: "Explore your city", to: "/marketplace", Icon: Compass, title: "Explore local listings and services" },
-  { label: "Transport", description: "Plan city journeys", to: "/transport", Icon: Bus, title: "Kolkata and nearby public transport" },
-];
+const iconMap = { gem: Gem, compass: Compass, briefcase: BriefcaseBusiness, gamepad: Gamepad2, code: Code2, hammer: Hammer, book: BookOpen, coins: Coins, bus: Bus, workflow: Workflow, contact: ContactRound };
 
 export default function ExperienceSwitcher({ hidden = false, homepage = false }) {
   const { pathname } = useLocation();
   const { user } = useAuth();
+  const config = useSiteConfig();
+  const tabs = (config.secondaryNav || []).filter((item) => item.enabled !== false).map((item) => ({ ...item, Icon: iconMap[item.icon] || Gamepad2, title: item.label }));
   const showPersonalCRM = Boolean(user);
   if (hidden) return null;
   return <nav className={`experience-switcher${homepage ? " experience-switcher-home" : ""}`} aria-label="Savitri Livings experiences">
@@ -18,7 +17,7 @@ export default function ExperienceSwitcher({ hidden = false, homepage = false })
       const tabClass = `experience-tab experience-tab-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`;
       const className = ({ isActive } = {}) => `${tabClass}${(isActive || (to === "/shop" && (pathname === "/" || pathname.startsWith("/product/")))) ? " is-active" : ""}`;
       const content = <><Icon aria-hidden="true" size={homepage ? 24 : 16} /><span>{label}<small>{description}</small></span></>;
-      return <NavLink key={to} to={label === "SL Explorer" ? "/explorer" : to} title={title} className={className}>{content}</NavLink>;
+      return <NavLink key={`${to}-${label}`} to={to} title={title} className={className}>{content}</NavLink>;
     })}
     <NavLink to="/career-growth" title="Explore the public Career Growth directory" className={({ isActive }) => `experience-tab experience-tab-career${isActive ? " is-active" : ""}`}>
       <BriefcaseBusiness aria-hidden="true" size={homepage ? 24 : 16} /><span>Career Growth<small>{homepage ? "Explore roles & companies" : "Talent & employers"}</small></span>

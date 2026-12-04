@@ -187,7 +187,7 @@ export default function PageRenderer({ Navbar, Footer }) {
   const rgb = /^[0-9a-f]{6}$/i.test(hex) ? [0, 2, 4].map((index) => parseInt(hex.slice(index, index + 2), 16) / 255) : null;
   const luminance = rgb ? rgb.map((value) => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0) : 1;
   const pageStyle = { minHeight:"65vh", background, color:luminance < .32 ? "#f3f4ef" : "#2c1f14", fontFamily:`${settings.fontFamily || "DM Sans"}, sans-serif`, paddingTop:showNavbar ? 64 : 0 };
-  return <div style={pageStyle}>
+  return <div data-sl-theme={settings.visualStyle || "classic"} style={pageStyle}>
     {showNavbar && <Navbar />}
     {page.sourceType === "html" ? (
       <iframe title={page.name} srcDoc={safeDocument(resolveHtml(page, htmlProducts))} sandbox="allow-top-navigation-by-user-activation" referrerPolicy="no-referrer" style={{ display:"block", width:"100%", height:"100vh", minHeight:700, border:0, background:settings.background || "#fffaf3" }}/>

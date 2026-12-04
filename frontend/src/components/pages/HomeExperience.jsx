@@ -5,6 +5,7 @@ import ExperienceSwitcher from "../layout/ExperienceSwitcher.jsx";
 import { useCity } from "../../context/CityContext.jsx";
 import { productAPI } from "../../services/api.js";
 import { getProductImage } from "../../utils/productImage.js";
+import { useSiteConfig } from "../../context/SiteConfigContext.jsx";
 import PublishedModules from "./PublishedModules.jsx";
 import "./HomeExperience.css";
 
@@ -48,6 +49,9 @@ const divisions = [
 export default function HomeExperience() {
   const navigate = useNavigate();
   const { city } = useCity();
+  const siteConfig = useSiteConfig();
+  const home = siteConfig.homepage || {};
+  const sectionOn = (key) => home.sections?.find((item) => item.key === key)?.enabled !== false;
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -84,28 +88,28 @@ export default function HomeExperience() {
     <ExperienceSwitcher homepage />
 
     <section className="sl-v2-hero" aria-labelledby="sl-v2-hero-title">
-      <img src={fallbackPhotos.home} alt="Bright, welcoming contemporary home interior" fetchPriority="high"/>
+      <img src={home.heroImage || fallbackPhotos.home} alt="Bright, welcoming contemporary home interior" fetchPriority="high"/>
       <div className="sl-v2-hero-shade"/>
-      <div className="sl-v2-hero-copy"><span className="sl-v2-eyebrow">SAVITRI LIVINGS · LIFESTYLE · LIVING · MORE</span><h1 id="sl-v2-hero-title">Everyday living,<br/><em>thoughtfully brought together.</em></h1><p>Discover the things you love, find your next home in Kolkata and explore new opportunities.</p><div><button type="button" className="sl-v2-button sl-v2-button-gold" onClick={() => navigate("/mall")}>Explore Savitri Livings <ArrowRight size={16}/></button><button type="button" className="sl-v2-button sl-v2-button-light" onClick={() => navigate("/living")}>Find a home <Home size={15}/></button></div></div>
+      <div className="sl-v2-hero-copy"><span className="sl-v2-eyebrow">{home.eyebrow}</span><h1 id="sl-v2-hero-title">{(home.title || "").split("\n").map((line, index) => <span key={line}>{index > 0 && <br/>}{index === 1 ? <em>{line}</em> : line}</span>)}</h1><p>{home.description}</p><div><button type="button" className="sl-v2-button sl-v2-button-gold" onClick={() => navigate(home.primaryUrl || "/mall")}>{home.primaryLabel || "Explore Savitri Livings"} <ArrowRight size={16}/></button><button type="button" className="sl-v2-button sl-v2-button-light" onClick={() => navigate(home.secondaryUrl || "/living")}>{home.secondaryLabel || "Find a home"} <Home size={15}/></button></div></div>
       <span className="sl-v2-hero-note"><Home size={15}/> Shop · discover · find your place</span>
     </section>
 
-    <section className="sl-home-game-spotlight" aria-label="Featured game: Hit Machar">
-      <div className="sl-home-game-copy"><span><Gamepad2 size={15}/> SAVITRI ARCADE · NEW</span><h2>Hit Machar!</h2><p>100 hits earn 1 SL Point.</p><button type="button" onClick={() => navigate("/games/hit-machar")}>Play now <ArrowRight size={16}/></button></div>
+    {sectionOn("arcade") && <section className="sl-home-game-spotlight" aria-label="Featured game: Hit Machar">
+      <div className="sl-home-game-copy"><span><Gamepad2 size={15}/> SAVITRI ARCADE · NEW</span><h2>{homeSections.find((item) => item.key === "arcade")?.title || "Hit Machar!"}</h2><p>{homeSections.find((item) => item.key === "arcade")?.description || "100 hits earn 1 SL Point."}</p><button type="button" onClick={() => navigate("/games/hit-machar")}>Play now <ArrowRight size={16}/></button></div>
       <div className="sl-home-game-art" aria-hidden="true"><i>🦟</i><b>✋</b><span>100 <small>KILLS</small></span></div>
-    </section>
+    </section>}
 
-    <section className="sl-v2-section sl-v2-categories" aria-labelledby="sl-v2-categories-title">
-      <div className="sl-v2-heading"><div><span className="sl-v2-eyebrow sl-v2-eyebrow-brown">FIND WHAT YOU NEED</span><h2 id="sl-v2-categories-title">Explore our services</h2><p>Browse collections, homes and opportunities in one place.</p></div><button className="sl-v2-text-link" type="button" onClick={() => navigate("/shop")}>View all <ArrowRight size={15}/></button></div>
+    {sectionOn("categories") && <section className="sl-v2-section sl-v2-categories" aria-labelledby="sl-v2-categories-title">
+      <div className="sl-v2-heading"><div><span className="sl-v2-eyebrow sl-v2-eyebrow-brown">FIND WHAT YOU NEED</span><h2 id="sl-v2-categories-title">{homeSections.find((item) => item.key === "categories")?.title || "Explore our services"}</h2><p>{homeSections.find((item) => item.key === "categories")?.description || "Browse collections, homes and opportunities in one place."}</p></div><button className="sl-v2-text-link" type="button" onClick={() => navigate("/shop")}>View all <ArrowRight size={15}/></button></div>
       <div className="sl-v2-category-grid">{collectionCards.map(({ title, description, Icon, image, to }) => <button className="sl-v2-category-card" key={title} type="button" onClick={() => navigate(to)}><span className="sl-v2-category-photo"><img src={image} alt="" loading="lazy"/><span><Icon size={17}/></span></span><strong>{title}</strong><small>{description}</small><i>Explore <ArrowRight size={13}/></i></button>)}</div>
-    </section>
+    </section>}
 
-    <section className="sl-v2-section sl-v2-popular" aria-labelledby="sl-v2-popular-title">
-      <div className="sl-v2-heading"><div><span className="sl-v2-eyebrow sl-v2-eyebrow-brown">POPULAR RIGHT NOW</span><h2 id="sl-v2-popular-title">A few good places to start</h2></div><button className="sl-v2-text-link" type="button" onClick={() => navigate("/shop")}>Shop all <ArrowRight size={15}/></button></div>
+    {sectionOn("popular") && <section className="sl-v2-section sl-v2-popular" aria-labelledby="sl-v2-popular-title">
+      <div className="sl-v2-heading"><div><span className="sl-v2-eyebrow sl-v2-eyebrow-brown">POPULAR RIGHT NOW</span><h2 id="sl-v2-popular-title">{homeSections.find((item) => item.key === "popular")?.title || "A few good places to start"}</h2></div><button className="sl-v2-text-link" type="button" onClick={() => navigate("/shop")}>Shop all <ArrowRight size={15}/></button></div>
       <div className="sl-v2-product-rail">{productsLoading ? [0,1,2,3].map((item) => <div className="sl-v2-product-skeleton" key={item}/>) : picks.length ? picks.map((product) => <button className="sl-v2-product-card" key={product._id} type="button" onClick={() => navigate(`/product/${product._id}`)}><span><img src={getProductImage(product)} alt={product.name} loading="lazy"/></span><small>{product.category || "Savitri collection"}</small><strong>{product.name}</strong><b>₹{Number(product.salePrice || product.price || 0).toLocaleString("en-IN")}</b></button>) : <div className="sl-v2-empty-products">New pieces are being added to the collection. <button type="button" onClick={() => navigate("/shop")}>Visit the shop</button></div>}</div>
-    </section>
+    </section>}
 
-    <section className="sl-v2-personal" aria-label="Experiences around your selected city"><div><span className="sl-v2-eyebrow">YOUR SAVITRI LIVINGS EXPERIENCE</span><h2>What would make life easier in <em>{city || "your city"}</em>?</h2><p>Find local discoveries, explore property options in Kolkata or tell us what you’re looking for.</p><div><button type="button" onClick={() => navigate("/explorer")}>Explore your city <Compass size={15}/></button><button type="button" onClick={() => navigate("/living")}>Explore Living <ArrowRight size={15}/></button></div></div><img src={photo("photo-1600607687939-ce8a6c25118c", 1100)} alt="Sunlit home interior with warm natural materials" loading="lazy"/></section>
+    {sectionOn("personal") && <section className="sl-v2-personal" aria-label="Experiences around your selected city"><div><span className="sl-v2-eyebrow">YOUR SAVITRI LIVINGS EXPERIENCE</span><h2>What would make life easier in <em>{city || "your city"}</em>?</h2><p>Find local discoveries, explore property options in Kolkata or tell us what you’re looking for.</p><div><button type="button" onClick={() => navigate("/explorer")}>Explore your city <Compass size={15}/></button><button type="button" onClick={() => navigate("/living")}>Explore Living <ArrowRight size={15}/></button></div></div><img src={photo("photo-1600607687939-ce8a6c25118c", 1100)} alt="Sunlit home interior with warm natural materials" loading="lazy"/></section>}
 
     <section className="sl-v2-carousel-section" aria-label="Featured Savitri Livings experiences" onMouseEnter={() => setCarouselPaused(true)} onMouseLeave={() => setCarouselPaused(false)} onFocusCapture={() => setCarouselPaused(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setCarouselPaused(false); }} onTouchStart={(event) => { touchStart.current = event.changedTouches[0]?.clientX ?? null; }} onTouchEnd={(event) => { if (touchStart.current == null) return; const delta = event.changedTouches[0].clientX - touchStart.current; if (Math.abs(delta) > 44) changeSlide(delta < 0 ? 1 : -1); touchStart.current = null; }}>
       <div className={`sl-v2-carousel-card sl-v2-carousel-${slide.theme}`} key={slide.title}><img src={slide.image} alt="" loading={activeSlide ? "lazy" : "eager"}/><div className="sl-v2-carousel-shade"/><div className="sl-v2-carousel-copy"><span className="sl-v2-eyebrow">SAVITRI LIVINGS · FEATURED</span><h2>{slide.title}</h2><p>{slide.copy}</p><button type="button" onClick={() => navigate(slide.to)}>{slide.label}<ArrowRight size={15}/></button></div><div className="sl-v2-carousel-controls"><button type="button" aria-label="Previous feature" onClick={() => changeSlide(-1)}><ChevronLeft size={18}/></button><span>{String(activeSlide + 1).padStart(2, "0")} / {String(homeSlides.length).padStart(2, "0")}</span><button type="button" aria-label="Next feature" onClick={() => changeSlide(1)}><ChevronRight size={18}/></button></div></div>

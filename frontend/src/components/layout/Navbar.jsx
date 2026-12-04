@@ -5,8 +5,8 @@ import { Menu, X, MapPin, ChevronDown, User, LogOut, Package } from "lucide-reac
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useCity } from "../../context/CityContext.jsx";
 import NotificationButton from "../ui/NotificationButton.jsx";
+import { useSiteConfig } from "../../context/SiteConfigContext.jsx";
 
-const NAV = [{ to:"/livings-ai", label:"LivingsAI" }];
 
 export default function Navbar() {
   const [open,     setOpen]     = useState(false);
@@ -16,6 +16,8 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const { isAuthenticated, user, logout } = useAuth();
   const { city, selectCity, cities } = useCity();
+  const siteConfig = useSiteConfig();
+  const NAV = (siteConfig.primaryNav || []).filter((item) => item.enabled !== false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const userRef = useRef(null);

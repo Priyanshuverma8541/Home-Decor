@@ -73,6 +73,7 @@ export const settingsAPI = {
   update:   (d) => api.put("/api/settings", d),
   uploadQR: (d) => api.post("/api/settings/qr", d, { headers: { "Content-Type": "multipart/form-data" } }),
 };
+export const siteConfigAPI = { get: () => api.get("/api/site-config/admin"), save: (data) => api.put("/api/site-config", data) };
 
 export const marketplaceAPI = {
   summary:    () => api.get("/api/marketplace/admin/summary"),

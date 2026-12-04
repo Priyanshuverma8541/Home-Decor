@@ -16,6 +16,7 @@ const pageSchema = new mongoose.Schema({
     primaryColor: { type: String, default: "#9d6a27", maxlength: 32 },
     secondaryColor: { type: String, default: "#1a3c34", maxlength: 32 },
     fontFamily: { type: String, default: "DM Sans", maxlength: 80 },
+    visualStyle: { type: String, enum: ["classic", "skeuomorphic", "neumorphic", "bento", "glassmorphism"], default: "classic" },
     productCategory: { type: String, default: "", maxlength: 80 },
     productId: { type: String, default: "", maxlength: 40 },
   },

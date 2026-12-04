@@ -47,6 +47,7 @@ export const orderAPI = {
 export const settingsAPI = {
   get: () => api.get("/api/settings"),
 };
+export const siteConfigAPI = { get: () => api.get("/api/site-config") };
 
 export const privacyAPI = {
   getMine: (subjectId) => api.get("/api/privacy/mine", { headers: { "X-Privacy-Subject-Id": subjectId } }),
