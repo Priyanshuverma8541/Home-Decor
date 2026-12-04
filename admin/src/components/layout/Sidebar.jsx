@@ -4,8 +4,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 
 const LINKS = [
   { to:"/",          Icon:LayoutDashboard, label:"Dashboard",   end:true },
-  { to:"/site-experience", Icon:Paintbrush, label:"Site Experience" },
-  { to:"/site-pages", Icon:FileText, label:"Pages & Routes" },
+  { to:"/site-studio", Icon:Paintbrush, label:"Site Studio" },
   { to:"/explorer",  Icon:Compass,         label:"Savitri Explorer" },
   { to:"/explorer/hr-crm", Icon:ContactRound, label:"HR Networking CRM" },
   { to:"/career-growth", Icon:BriefcaseBusiness, label:"Career Growth" },

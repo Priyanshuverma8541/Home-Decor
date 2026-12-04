@@ -39,6 +39,15 @@ router.put("/", protect, adminOnly, async (req, res) => {
       text: color(input.theme.text, current.theme.text), font: String(input.theme.font || current.theme.font).replace(/[^\w ,'-]/g, "").slice(0, 60),
       radius: Math.max(0, Math.min(40, Number(input.theme.radius) || 0)),
     };
+    if (input.interactions) {
+      const options = input.interactions;
+      current.interactions = {
+        motion: ["subtle", "smooth", "playful", "reduced"].includes(options.motion) ? options.motion : current.interactions.motion,
+        shadow: ["soft", "medium", "bold", "none"].includes(options.shadow) ? options.shadow : current.interactions.shadow,
+        cursor: ["default", "warm", "mint"].includes(options.cursor) ? options.cursor : current.interactions.cursor,
+        hideTemplateElements: Array.isArray(options.hideTemplateElements) ? options.hideTemplateElements.filter((key) => ["carousel", "ai-launcher", "privacy-launcher"].includes(key)).slice(0, 3) : current.interactions.hideTemplateElements,
+      };
+    }
     if (input.primaryNav) current.primaryNav = cleanLinks(input.primaryNav);
     if (input.secondaryNav) current.secondaryNav = cleanLinks(input.secondaryNav);
     if (input.homepage) {

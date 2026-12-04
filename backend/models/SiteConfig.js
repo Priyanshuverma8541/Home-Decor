@@ -21,6 +21,12 @@ const siteConfigSchema = new mongoose.Schema({
     font: { type: String, default: "DM Sans", maxlength: 60 },
     radius: { type: Number, default: 18, min: 0, max: 40 },
   },
+  interactions: {
+    motion: { type: String, enum: ["subtle", "smooth", "playful", "reduced"], default: "smooth" },
+    shadow: { type: String, enum: ["soft", "medium", "bold", "none"], default: "soft" },
+    cursor: { type: String, enum: ["default", "warm", "mint"], default: "default" },
+    hideTemplateElements: { type: [String], default: [] },
+  },
   primaryNav: { type: [linkSchema], default: [
     { label: "Home", to: "/", icon: "home" }, { label: "Shop", to: "/shop", icon: "store" }, { label: "Living", to: "/living", icon: "house" }, { label: "Games", to: "/games", icon: "gamepad" },
   ] },

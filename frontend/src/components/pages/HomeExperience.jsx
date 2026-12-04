@@ -50,7 +50,7 @@ export default function HomeExperience() {
   const navigate = useNavigate();
   const { city } = useCity();
   const siteConfig = useSiteConfig();
-  const home = siteConfig.homepage || {};
+  const home = { eyebrow: "SAVITRI LIVINGS · LIFESTYLE · LIVING · MORE", title: "Everyday living,\nthoughtfully brought together.", description: "Discover the things you love, find your next home in Kolkata and explore new opportunities.", primaryLabel: "Explore Savitri Livings", primaryUrl: "/mall", secondaryLabel: "Find a home", secondaryUrl: "/living", ...(siteConfig.homepage || {}) };
   const homeSections = Array.isArray(home.sections) ? home.sections : [];
   const sectionOn = (key) => homeSections.find((item) => item.key === key)?.enabled !== false;
   const [products, setProducts] = useState([]);
