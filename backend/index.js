@@ -114,6 +114,7 @@ app.use("/api/savinexa",   require("./modules/savinexa/routes"));
 app.use("/api/tenants", require("./routes/tenants"));
 app.use("/api/checklists", require("./routes/checklists"));
 app.use("/api/livings-ai", require("./routes/livingsAI"));
+app.use("/api/site-information", require("./routes/siteInformation"));
 app.use("/api/growth-livings", require("./modules/growthLivings/routes"));
 app.use("/api/explorer/admin/hr", require("./routes/explorerHR"));
 app.use("/api/career-growth", require("./routes/careerGrowth"));

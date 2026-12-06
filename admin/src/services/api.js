@@ -315,6 +315,15 @@ export const livingsAIAdminAPI = {
   deleteKnowledge: (id) => api.delete(`/api/livings-ai/admin/knowledge/${encodeURIComponent(id)}`),
 };
 
+export const siteInformationAPI = {
+  overview: () => api.get("/api/site-information/admin/overview"),
+  index: (force = false) => api.post("/api/site-information/admin/index", { force }),
+  search: (q, category) => api.get("/api/site-information/admin/search", { params: { q, category } }),
+  file: (path) => api.get("/api/site-information/admin/file", { params: { path } }),
+  ask: (question) => api.post("/api/site-information/admin/assistant", { question }),
+  applyProposal: (data) => api.post("/api/site-information/admin/apply-proposal", { ...data, approved: true }),
+};
+
 export const arcadeAdminAPI = {
   getFightGame: () => api.get("/api/arcade/admin/sl-knockout"),
   saveFightGame: (data) => api.put("/api/arcade/admin/sl-knockout", data),
