@@ -2,7 +2,19 @@ const router = require("express").Router();
 const SiteConfig = require("../models/SiteConfig");
 const { protect, adminOnly } = require("../middleware/auth");
 
-const seed = () => SiteConfig.findOneAndUpdate({ key: "primary" }, { $setOnInsert: { key: "primary" } }, { upsert: true, new: true, setDefaultsOnInsert: true });
+const seed = async () => {
+  let config = await SiteConfig.findOneAndUpdate({ key: "primary" }, { $setOnInsert: { key: "primary" } }, { upsert: true, new: true, setDefaultsOnInsert: true });
+  if ((config.secondaryNavVersion || 0) < 2) {
+    const next = [...(config.secondaryNav || [])];
+    for (const item of SiteConfig.schema.path("secondaryNav").defaultValue()) {
+      if (!next.some((entry) => entry.to === item.to)) next.push(item);
+    }
+    config.secondaryNav = next;
+    config.secondaryNavVersion = 2;
+    await config.save();
+  }
+  return config;
+};
 const cleanLinks = (links) => (Array.isArray(links) ? links : []).slice(0, 24).map((link) => ({
   label: String(link?.label || "").trim().slice(0, 40), description: String(link?.description || "").trim().slice(0, 80),
   to: String(link?.to || "/").trim().slice(0, 180), enabled: link?.enabled !== false,
