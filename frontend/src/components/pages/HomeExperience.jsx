@@ -1,64 +1,46 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, BriefcaseBusiness, ChevronLeft, ChevronRight, Compass, Gamepad2, Gem, Gift, Home, Search, Shirt, Sparkles, Store } from "lucide-react";
+import { ArrowRight, Bot, Sparkles, Search, Home, Gamepad2 } from "lucide-react";
 import ExperienceSwitcher from "../layout/ExperienceSwitcher.jsx";
 import { useCity } from "../../context/CityContext.jsx";
-import { productAPI } from "../../services/api.js";
+import { productAPI, livingsAIAPI } from "../../services/api.js";
 import { getProductImage } from "../../utils/productImage.js";
 import { useSiteConfig } from "../../context/SiteConfigContext.jsx";
-import PublishedModules from "./PublishedModules.jsx";
 import "./HomeExperience.css";
 
-const photo = (id, width = 900) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=82`;
-const fallbackPhotos = {
-  jewellery: photo("photo-1535632066927-ab7c9ab60908", 700),
-  fashion: photo("photo-1485230895905-ec40ba36b9bc", 700),
-  decor: photo("photo-1616486338812-3dadae4b4ace", 700),
-  gifts: photo("photo-1513201099705-a9746e1e201f", 700),
-  home: photo("photo-1600607687939-ce8a6c25118c", 1600),
-  rental: photo("photo-1600585154340-be6161a56a0c", 1000),
-  property: photo("photo-1564013799919-ab600027ffc6", 1000),
-  careers: photo("photo-1521737711867-e3b97375f902", 1200),
-};
-
-const collections = [
-  { title: "Jewellery", description: "Pieces for everyday and celebration", Icon: Gem, match: /jewel|ring|necklace|earring|bridal/i, search: "jewellery", fallback: fallbackPhotos.jewellery },
-  { title: "Fashion", description: "Style for all your moments", Icon: Shirt, match: /fashion|clothing|apparel|wear/i, search: "fashion", fallback: fallbackPhotos.fashion },
-  { title: "Home décor", description: "Make every corner feel like home", Icon: Home, match: /decor|home|living|furnish/i, search: "home decor", fallback: fallbackPhotos.decor },
-  { title: "Gifts", description: "Thoughtful finds for someone special", Icon: Gift, match: /gift|occasion/i, search: "gift", fallback: fallbackPhotos.gifts },
-  { title: "Rent a home", description: "Tell us what you need in Kolkata", Icon: Home, to: "/living?intent=rent", image: fallbackPhotos.rental },
-  { title: "Buy a property", description: "Explore homes and share your brief", Icon: Store, to: "/living?intent=buy", image: fallbackPhotos.property },
-  { title: "Career Growth", description: "Explore Kolkata companies, skills & roles", Icon: BriefcaseBusiness, to: "/career-growth", image: fallbackPhotos.careers },
+const placeholderGroups = [
+  { title: "Shop lifestyle & fashion", items: [{ title: "Jewellery", description: "Everyday & occasion", image: "/brand/campaign/jewellery.webp", to: "/shop" }, { title: "Fashion", description: "Style for every day", image: "/brand/campaign/growth-livings.webp", to: "/shop?search=fashion" }, { title: "Home décor", description: "Make room feel like home", image: "/brand/home.png", to: "/shop?search=home" }, { title: "Gifts", description: "Thoughtful little finds", image: "/brand/campaign/sl-business.webp", to: "/shop?search=gifts" }] },
+  { title: "Find your place", items: [{ title: "Rent a home", description: "Tell us what you need", image: "/brand/home.png", to: "/living?intent=rent" }, { title: "Buy a property", description: "Explore homes for sale", image: "/brand/mall-hero.webp", to: "/living?intent=buy" }, { title: "Local listings", description: "Explore Kolkata", image: "/brand/campaign/thikana.webp", to: "/marketplace" }, { title: "SL Explorer", description: "Discover your city", image: "/brand/campaign/thikana.webp", to: "/explorer" }] },
+  { title: "Grow & learn", items: [{ title: "Career Growth", description: "Roles & employers", image: "/brand/campaign/growth-livings.webp", to: "/career-growth" }, { title: "SaviNexa jobs", description: "Find a real opening", image: "/brand/campaign/gangabhog-savinexa.webp", to: "/savitri-savinexa" }, { title: "SkillUp", description: "Learn & create", image: "/brand/campaign/portfolio-ai.webp", to: "/skillup" }, { title: "BuildHub", description: "Build something", image: "/brand/campaign/buildhub.webp", to: "/buildhub" }] },
+  { title: "Play & discover", items: [{ title: "Games", description: "Play & unwind", image: "/brand/campaign/toolhub.webp", to: "/games" }, { title: "Reels", description: "Watch short videos", image: "/brand/mall-hero-ecosystem.webp", to: "/reels" }, { title: "Automation", description: "Agents & integrations", image: "/brand/campaign/toolhub.webp", to: "/automation" }, { title: "Digital tools", description: "Create and explore", image: "/brand/campaign/website-builder.webp", to: "/development" }] },
+];
+const defaultSections = [
+  { key: "livings-ai", title: "Ask LivingsAI anything", eyebrow: "YOUR SAVITRI GUIDE", description: "Search the whole Savitri Livings experience with one helpful AI assistant.", enabled: true, order: 0, settings: { placeholder: "Ask about shopping, homes, careers, games, or anything else…", buttonLabel: "Ask LivingsAI" } },
+  { key: "categories", title: "Explore Savitri", eyebrow: "FIND YOUR NEXT THING", description: "Choose a world to explore, with helpful shortcuts inside each one.", enabled: true, order: 1, settings: { groups: placeholderGroups } },
+  { key: "digital-products", title: "Digital products & tools", eyebrow: "MADE TO HELP YOU MOVE FORWARD", description: "Useful digital experiences from across Savitri Livings.", enabled: true, order: 2, settings: { items: [{ title: "BuildHub", description: "Launch a project with a focused build team.", image: "/brand/campaign/buildhub.webp", to: "/buildhub" }, { title: "Website Builder", description: "Design and publish your own pages.", image: "/brand/campaign/website-builder.webp", to: "/portfolio-builder" }, { title: "LivingsAI", description: "Get answers and explore the platform.", image: "/brand/campaign/portfolio-ai.webp", to: "/livings-ai" }, { title: "SkillUp", description: "Learn practical skills and share your work.", image: "/brand/campaign/growth-livings.webp", to: "/skillup" }] } },
+  { key: "popular", title: "Popular right now", eyebrow: "POPULAR IN THE SHOP", description: "A few customer favourites to get you started.", enabled: true, order: 3, settings: {} },
+  { key: "popular-2", title: "Popular across Savitri", eyebrow: "MORE TO EXPLORE", description: "Popular places to go next across the platform.", enabled: true, order: 4, settings: { items: [{ title: "Explore Kolkata", description: "Local discoveries and places", image: "/brand/campaign/thikana.webp", to: "/explorer" }, { title: "Find a home", description: "Rent and sale enquiries", image: "/brand/home.png", to: "/living" }, { title: "Career Growth", description: "Companies and open roles", image: "/brand/campaign/growth-livings.webp", to: "/career-growth" }, { title: "Savitri Arcade", description: "Play the latest games", image: "/brand/campaign/toolhub.webp", to: "/games" }] } },
+  { key: "arcade", title: "Hit Machar!", eyebrow: "SAVITRI ARCADE · NEW", description: "100 hits earn 1 SL Point. Take aim and see how long you can survive.", enabled: true, order: 5, settings: { buttonLabel: "Play now", buttonUrl: "/games/hit-machar", image: "/brand/campaign/toolhub.webp" } },
+  { key: "personal", title: "What would make life easier in {city}?", eyebrow: "YOUR SAVITRI LIVINGS EXPERIENCE", description: "Find local discoveries, explore property options in Kolkata or tell us what you’re looking for.", enabled: true, order: 6, settings: { primaryLabel: "Explore your city", primaryUrl: "/explorer", secondaryLabel: "Explore Living", secondaryUrl: "/living", image: "/brand/home.png" } },
+  { key: "hero", title: "Everyday living,\nthoughtfully brought together.", eyebrow: "SAVITRI LIVINGS · LIFESTYLE · LIVING · MORE", description: "Discover the things you love, find your next home in Kolkata and explore new opportunities.", enabled: true, order: 7, settings: { image: "/brand/home.png", primaryLabel: "Explore Savitri Livings", primaryUrl: "/mall", secondaryLabel: "Find a home", secondaryUrl: "/living" } },
 ];
 
-const homeSlides = [
-  { title: "A home that feels like yours", copy: "Explore Kolkata rentals and properties for sale, or tell us what you’re looking for.", label: "Explore Living", image: fallbackPhotos.home, to: "/living", theme: "living" },
-  { title: "Thoughtful finds for everyday life", copy: "Discover jewellery, fashion, home décor and gifts from Savitri Livings.", label: "Explore the collection", image: fallbackPhotos.jewellery, to: "/shop", theme: "collection" },
-  { title: "Build your next chapter", copy: "Explore Kolkata employers, startup profiles, and published roles in one open career network.", label: "Explore Career Growth", image: fallbackPhotos.careers, to: "/career-growth", theme: "careers" },
-  { title: "A quick break. One cheeky machar.", copy: "Take aim, release and see how many mosquitoes you can swat in Savitri Arcade.", label: "Play Hit Machar", image: photo("photo-1493711662062-fa541adb3fc8", 1400), to: "/games/hit-machar", theme: "games" },
-];
-
-const divisions = [
-  { title: "Savitri Livings", subtitle: "Shop lifestyle and living", image: fallbackPhotos.jewellery, to: "/shop", Icon: Gem },
-  { title: "Living · Kolkata", subtitle: "Rent and buy property enquiries", image: fallbackPhotos.home, to: "/living", Icon: Home },
-  { title: "Thikana", subtitle: "Discover local listings and sellers", image: photo("photo-1519501025264-65ba15a82390", 900), to: "/marketplace", Icon: Compass },
-  { title: "Growth Livings", subtitle: "Build your professional identity", image: fallbackPhotos.careers, to: "/growth-livings", Icon: Sparkles },
-  { title: "Savitri Arcade", subtitle: "Play Hit Machar and memory match", image: photo("photo-1493711662062-fa541adb3fc8", 900), to: "/games", Icon: Gamepad2 },
-];
+function SectionHeading({ section, children }) {
+  return <div className="sl-v2-heading"><div>{section.eyebrow && <span className="sl-home-section-eyebrow">{section.eyebrow}</span>}<h2>{section.title}</h2>{section.description && <p>{section.description}</p>}</div>{children}</div>;
+}
 
 export default function HomeExperience() {
   const navigate = useNavigate();
   const { city } = useCity();
   const siteConfig = useSiteConfig();
   const home = { eyebrow: "SAVITRI LIVINGS · LIFESTYLE · LIVING · MORE", title: "Everyday living,\nthoughtfully brought together.", description: "Discover the things you love, find your next home in Kolkata and explore new opportunities.", primaryLabel: "Explore Savitri Livings", primaryUrl: "/mall", secondaryLabel: "Find a home", secondaryUrl: "/living", ...(siteConfig.homepage || {}) };
-  const homeSections = Array.isArray(home.sections) ? home.sections : [];
-  const sectionOn = (key) => homeSections.find((item) => item.key === key)?.enabled !== false;
+  const sections = (Array.isArray(home.sections) && home.sections.length ? home.sections : defaultSections).filter((section) => section.enabled !== false).slice().sort((a, b) => a.key === "hero" ? 1 : b.key === "hero" ? -1 : (Number(a.order) || 0) - (Number(b.order) || 0));
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
-  const [query, setQuery] = useState("");
-  const [activeSlide, setActiveSlide] = useState(0);
-  const [carouselPaused, setCarouselPaused] = useState(false);
-  const touchStart = useRef(null);
+  const [aiQuery, setAiQuery] = useState("");
+  const [aiAnswer, setAiAnswer] = useState("");
+  const [aiError, setAiError] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -66,63 +48,37 @@ export default function HomeExperience() {
     return () => { active = false; };
   }, []);
 
-  useEffect(() => {
-    if (carouselPaused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
-    const timer = window.setInterval(() => { if (document.visibilityState === "visible") setActiveSlide((current) => (current + 1) % homeSlides.length); }, 6200);
-    return () => window.clearInterval(timer);
-  }, [carouselPaused]);
+  const picks = useMemo(() => products.filter((item) => (item.stock == null || item.stock > 0) && getProductImage(item)).slice(0, 12), [products]);
+  const askAI = async (event, promptOverride) => {
+    event?.preventDefault();
+    const message = String(promptOverride ?? aiQuery).trim();
+    if (!message || aiLoading) return;
+    setAiQuery(message); setAiError(""); setAiAnswer(""); setAiLoading(true);
+    try { const { data } = await livingsAIAPI.chat({ message, history: [], pagePath: "/" }); setAiAnswer(data.answer || "I couldn’t find an answer just yet."); }
+    catch (error) { setAiError(error.response?.data?.message || "LivingsAI couldn’t connect right now. Please try again."); }
+    finally { setAiLoading(false); }
+  };
+  const open = (path) => path && navigate(path);
+  const renderLinks = (items = [], variant = "") => <div className={`sl-home-link-grid ${variant}`}>{items.map((item, index) => <button type="button" className="sl-home-link-card" key={`${item.title}-${index}`} onClick={() => open(item.to || "/shop")}><span className="sl-home-link-image">{item.image && <img src={item.image} alt="" loading="lazy"/>}{item.badge && <small>{item.badge}</small>}</span><strong>{item.title}</strong>{item.description && <small>{item.description}</small>}</button>)}</div>;
 
-  const collectionCards = useMemo(() => collections.map((item) => {
-    const product = item.match ? products.find((candidate) => item.match.test(`${candidate.name} ${candidate.category} ${candidate.description || ""}`) && (candidate.stock == null || candidate.stock > 0)) : null;
-    return { ...item, image: item.image || (product ? getProductImage(product) : item.fallback), to: item.to || `/shop?search=${encodeURIComponent(item.search)}` };
-  }), [products]);
-  const picks = useMemo(() => products.filter((item) => (item.stock == null || item.stock > 0) && getProductImage(item)).slice(0, 8), [products]);
-  const slide = homeSlides[activeSlide];
-  const changeSlide = (offset) => setActiveSlide((current) => (current + offset + homeSlides.length) % homeSlides.length);
-  const submitSearch = (event) => { event.preventDefault(); navigate(query.trim() ? `/shop?search=${encodeURIComponent(query.trim())}` : "/shop"); };
+  const renderSection = (section) => {
+    const settings = section.settings || {};
+    const sectionStyle = { ...(settings.background ? { background: settings.background } : {}), ...(settings.textColor ? { color: settings.textColor } : {}) };
+    if (section.key === "livings-ai") return <section key={section.key} className="sl-home-ai" style={sectionStyle}><div className="sl-home-ai-glow"/><div className="sl-home-ai-heading"><span className="sl-home-ai-mark"><Sparkles size={20}/></span><div>{section.eyebrow && <small>{section.eyebrow}</small>}<h1>{section.title}</h1><p>{section.description}</p></div></div><form className="sl-home-ai-search" onSubmit={askAI}><Search size={19}/><input value={aiQuery} onChange={(e)=>setAiQuery(e.target.value)} placeholder={settings.placeholder || "Ask Savitri Livings anything…"} aria-label="Ask LivingsAI anything" maxLength={1800}/><button type="submit" disabled={!aiQuery.trim() || aiLoading}>{aiLoading ? "Thinking…" : settings.buttonLabel || "Ask LivingsAI"}<ArrowRight size={15}/></button></form>{aiError && <p className="sl-home-ai-feedback is-error" role="alert">{aiError}</p>}{aiAnswer && <div className="sl-home-ai-answer"><Bot size={17}/><p>{aiAnswer}</p><button type="button" onClick={()=>navigate("/livings-ai",{state:{from:"/"}})}>Continue with LivingsAI <ArrowRight size={14}/></button></div>}<div className="sl-home-ai-hints"><span>Try asking</span>{(settings.suggestions || ["Find a home in Kolkata", "Show me career opportunities", "What can I do on Savitri Livings?"]).slice(0,3).map((text)=><button key={text} type="button" onClick={(event)=>askAI(event,text)}>{text}</button>)}</div></section>;
+    if (section.key === "categories") return <section key={section.key} className="sl-home-section sl-home-categories" style={sectionStyle}><SectionHeading section={section}/><div className="sl-home-category-groups">{(settings.groups?.length ? settings.groups : placeholderGroups).map((group, groupIndex)=><article className="sl-home-category-group" key={`${group.title}-${groupIndex}`}><h3>{group.title}</h3>{renderLinks(group.items || [], "is-category")}</article>)}</div></section>;
+    if (section.key === "digital-products" || section.key === "popular-2") return <section key={section.key} className={`sl-home-section ${section.key === "digital-products" ? "sl-home-digital" : "sl-home-popular-links"}`} style={sectionStyle}><SectionHeading section={section}>{section.settings?.ctaLabel && <button className="sl-v2-text-link" type="button" onClick={()=>open(settings.ctaUrl || "/development")}>{settings.ctaLabel} <ArrowRight size={15}/></button>}</SectionHeading>{renderLinks(settings.items || [], "is-feature")}</section>;
+    if (section.key === "popular") {
+      const filtered = settings.productCategory ? picks.filter((item)=>String(item.category||"").toLowerCase().includes(String(settings.productCategory).toLowerCase())) : picks;
+      return <section key={section.key} className="sl-home-section sl-home-popular-products" style={sectionStyle}><SectionHeading section={section}><button className="sl-v2-text-link" type="button" onClick={()=>open(settings.ctaUrl || "/shop")}>{settings.ctaLabel || "Shop all"} <ArrowRight size={15}/></button></SectionHeading><div className="sl-v2-product-rail">{productsLoading ? [0,1,2,3].map((item)=><div className="sl-v2-product-skeleton" key={item}/>) : filtered.length ? filtered.map((product)=><button className="sl-v2-product-card" key={product._id} type="button" onClick={()=>open(`/product/${product._id}`)}><span><img src={getProductImage(product)} alt={product.name} loading="lazy"/></span><small>{product.category || "Savitri collection"}</small><strong>{product.name}</strong><b>₹{Number(product.salePrice || product.price || 0).toLocaleString("en-IN")}</b></button>) : <div className="sl-v2-empty-products">{settings.emptyMessage || "New products are being added to the collection."} <button type="button" onClick={()=>open("/shop")}>Visit the shop</button></div>}</div></section>;
+    }
+    if (section.key === "arcade") return <section key={section.key} className="sl-home-game-spotlight" style={sectionStyle}><div className="sl-home-game-copy">{section.eyebrow && <span><Gamepad2 size={15}/> {section.eyebrow}</span>}<h2>{section.title}</h2><p>{section.description}</p><button type="button" onClick={()=>open(settings.buttonUrl || "/games/hit-machar")}>{settings.buttonLabel || "Play now"} <ArrowRight size={16}/></button></div><div className="sl-home-game-art" aria-hidden="true">{settings.image && <img className="sl-home-game-image" src={settings.image} alt="" loading="lazy"/>}<i>🦟</i><b>✋</b><span>100 <small>KILLS</small></span></div></section>;
+    if (section.key === "personal") return <section key={section.key} className="sl-home-personal" style={sectionStyle}><div>{section.eyebrow && <span className="sl-home-section-eyebrow">{section.eyebrow}</span>}<h2>{section.title.replace("{city}", city || "your city")}</h2><p>{section.description}</p><div className="sl-home-personal-actions"><button type="button" onClick={()=>open(settings.primaryUrl || "/explorer")}>{settings.primaryLabel || "Explore your city"}<ArrowRight size={15}/></button><button type="button" onClick={()=>open(settings.secondaryUrl || "/living")}>{settings.secondaryLabel || "Explore Living"}<Home size={15}/></button></div></div>{settings.image && <img src={settings.image} alt="" loading="lazy"/>}</section>;
+    if (section.key === "hero") return <section key={section.key} className="sl-v2-hero" aria-labelledby="sl-v2-hero-title"><img src={home.heroImage || settings.image || "/brand/home.png"} alt="Welcoming Savitri Livings home experience" loading="lazy"/><div className="sl-v2-hero-shade"/><div className="sl-v2-hero-copy">{home.eyebrow && <span className="sl-v2-eyebrow">{home.eyebrow}</span>}<h2 id="sl-v2-hero-title">{(home.title || section.title).split("\n").map((line,index)=><span key={`${line}-${index}`}>{index>0&&<br/>}{index===1?<em>{line}</em>:line}</span>)}</h2><p>{home.description || section.description}</p><div><button type="button" className="sl-v2-button sl-v2-button-gold" onClick={()=>open(home.primaryUrl || settings.primaryUrl || "/mall")}>{home.primaryLabel || settings.primaryLabel || "Explore Savitri Livings"}<ArrowRight size={16}/></button><button type="button" className="sl-v2-button sl-v2-button-light" onClick={()=>open(home.secondaryUrl || settings.secondaryUrl || "/living")}>{home.secondaryLabel || settings.secondaryLabel || "Find a home"}<Home size={15}/></button></div></div><span className="sl-v2-hero-note"><Home size={15}/> Shop · discover · find your place</span></section>;
+    return null;
+  };
 
   return <main className="sl-homepage sl-home-v2">
-    <form className="sl-home-search" role="search" onSubmit={submitSearch}>
-      <Search size={20} aria-hidden="true"/><input aria-label="Search Savitri Livings" placeholder="Search jewellery, fashion, home décor and more" value={query} onChange={(event) => setQuery(event.target.value)}/><button type="submit" aria-label="Search"><ArrowRight size={19}/></button>
-    </form>
-
     <ExperienceSwitcher homepage />
-
-    <section className="sl-v2-hero" aria-labelledby="sl-v2-hero-title">
-      <img src={home.heroImage || fallbackPhotos.home} alt="Bright, welcoming contemporary home interior" fetchPriority="high"/>
-      <div className="sl-v2-hero-shade"/>
-      <div className="sl-v2-hero-copy"><span className="sl-v2-eyebrow">{home.eyebrow}</span><h1 id="sl-v2-hero-title">{(home.title || "").split("\n").map((line, index) => <span key={line}>{index > 0 && <br/>}{index === 1 ? <em>{line}</em> : line}</span>)}</h1><p>{home.description}</p><div><button type="button" className="sl-v2-button sl-v2-button-gold" onClick={() => navigate(home.primaryUrl || "/mall")}>{home.primaryLabel || "Explore Savitri Livings"} <ArrowRight size={16}/></button><button type="button" className="sl-v2-button sl-v2-button-light" onClick={() => navigate(home.secondaryUrl || "/living")}>{home.secondaryLabel || "Find a home"} <Home size={15}/></button></div></div>
-      <span className="sl-v2-hero-note"><Home size={15}/> Shop · discover · find your place</span>
-    </section>
-
-    {sectionOn("arcade") && <section className="sl-home-game-spotlight" aria-label="Featured game: Hit Machar">
-      <div className="sl-home-game-copy"><span><Gamepad2 size={15}/> SAVITRI ARCADE · NEW</span><h2>{homeSections.find((item) => item.key === "arcade")?.title || "Hit Machar!"}</h2><p>{homeSections.find((item) => item.key === "arcade")?.description || "100 hits earn 1 SL Point."}</p><button type="button" onClick={() => navigate("/games/hit-machar")}>Play now <ArrowRight size={16}/></button></div>
-      <div className="sl-home-game-art" aria-hidden="true"><i>🦟</i><b>✋</b><span>100 <small>KILLS</small></span></div>
-    </section>}
-
-    {sectionOn("categories") && <section className="sl-v2-section sl-v2-categories" aria-labelledby="sl-v2-categories-title">
-      <div className="sl-v2-heading"><div><span className="sl-v2-eyebrow sl-v2-eyebrow-brown">FIND WHAT YOU NEED</span><h2 id="sl-v2-categories-title">{homeSections.find((item) => item.key === "categories")?.title || "Explore our services"}</h2><p>{homeSections.find((item) => item.key === "categories")?.description || "Browse collections, homes and opportunities in one place."}</p></div><button className="sl-v2-text-link" type="button" onClick={() => navigate("/shop")}>View all <ArrowRight size={15}/></button></div>
-      <div className="sl-v2-category-grid">{collectionCards.map(({ title, description, Icon, image, to }) => <button className="sl-v2-category-card" key={title} type="button" onClick={() => navigate(to)}><span className="sl-v2-category-photo"><img src={image} alt="" loading="lazy"/><span><Icon size={17}/></span></span><strong>{title}</strong><small>{description}</small><i>Explore <ArrowRight size={13}/></i></button>)}</div>
-    </section>}
-
-    {sectionOn("popular") && <section className="sl-v2-section sl-v2-popular" aria-labelledby="sl-v2-popular-title">
-      <div className="sl-v2-heading"><div><span className="sl-v2-eyebrow sl-v2-eyebrow-brown">POPULAR RIGHT NOW</span><h2 id="sl-v2-popular-title">{homeSections.find((item) => item.key === "popular")?.title || "A few good places to start"}</h2></div><button className="sl-v2-text-link" type="button" onClick={() => navigate("/shop")}>Shop all <ArrowRight size={15}/></button></div>
-      <div className="sl-v2-product-rail">{productsLoading ? [0,1,2,3].map((item) => <div className="sl-v2-product-skeleton" key={item}/>) : picks.length ? picks.map((product) => <button className="sl-v2-product-card" key={product._id} type="button" onClick={() => navigate(`/product/${product._id}`)}><span><img src={getProductImage(product)} alt={product.name} loading="lazy"/></span><small>{product.category || "Savitri collection"}</small><strong>{product.name}</strong><b>₹{Number(product.salePrice || product.price || 0).toLocaleString("en-IN")}</b></button>) : <div className="sl-v2-empty-products">New pieces are being added to the collection. <button type="button" onClick={() => navigate("/shop")}>Visit the shop</button></div>}</div>
-    </section>}
-
-    {sectionOn("personal") && <section className="sl-v2-personal" aria-label="Experiences around your selected city"><div><span className="sl-v2-eyebrow">YOUR SAVITRI LIVINGS EXPERIENCE</span><h2>What would make life easier in <em>{city || "your city"}</em>?</h2><p>Find local discoveries, explore property options in Kolkata or tell us what you’re looking for.</p><div><button type="button" onClick={() => navigate("/explorer")}>Explore your city <Compass size={15}/></button><button type="button" onClick={() => navigate("/living")}>Explore Living <ArrowRight size={15}/></button></div></div><img src={photo("photo-1600607687939-ce8a6c25118c", 1100)} alt="Sunlit home interior with warm natural materials" loading="lazy"/></section>}
-
-    <section className="sl-v2-carousel-section" aria-label="Featured Savitri Livings experiences" onMouseEnter={() => setCarouselPaused(true)} onMouseLeave={() => setCarouselPaused(false)} onFocusCapture={() => setCarouselPaused(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setCarouselPaused(false); }} onTouchStart={(event) => { touchStart.current = event.changedTouches[0]?.clientX ?? null; }} onTouchEnd={(event) => { if (touchStart.current == null) return; const delta = event.changedTouches[0].clientX - touchStart.current; if (Math.abs(delta) > 44) changeSlide(delta < 0 ? 1 : -1); touchStart.current = null; }}>
-      <div className={`sl-v2-carousel-card sl-v2-carousel-${slide.theme}`} key={slide.title}><img src={slide.image} alt="" loading={activeSlide ? "lazy" : "eager"}/><div className="sl-v2-carousel-shade"/><div className="sl-v2-carousel-copy"><span className="sl-v2-eyebrow">SAVITRI LIVINGS · FEATURED</span><h2>{slide.title}</h2><p>{slide.copy}</p><button type="button" onClick={() => navigate(slide.to)}>{slide.label}<ArrowRight size={15}/></button></div><div className="sl-v2-carousel-controls"><button type="button" aria-label="Previous feature" onClick={() => changeSlide(-1)}><ChevronLeft size={18}/></button><span>{String(activeSlide + 1).padStart(2, "0")} / {String(homeSlides.length).padStart(2, "0")}</span><button type="button" aria-label="Next feature" onClick={() => changeSlide(1)}><ChevronRight size={18}/></button></div></div>
-      <div className="sl-v2-carousel-dots" role="group" aria-label="Choose featured experience">{homeSlides.map((item, index) => <button key={item.title} type="button" className={index === activeSlide ? "active" : ""} aria-label={`Show ${item.title}`} aria-current={index === activeSlide ? "true" : undefined} onClick={() => setActiveSlide(index)}/>)}</div>
-    </section>
-
-    <section className="sl-v2-section sl-v2-divisions" aria-labelledby="sl-v2-divisions-title"><div className="sl-v2-heading"><div><span className="sl-v2-eyebrow sl-v2-eyebrow-brown">ONE CONNECTED WORLD</span><h2 id="sl-v2-divisions-title">More to discover across Savitri</h2><p>Move between the experiences that make up Savitri Livings.</p></div><button className="sl-v2-text-link" type="button" onClick={() => navigate("/ecosystem")}>Our ecosystem <ArrowRight size={15}/></button></div><div className="sl-v2-division-grid">{divisions.map(({ title, subtitle, image, to, Icon }) => <button key={title} className="sl-v2-division-card" type="button" onClick={() => navigate(to)}><img src={image} alt="" loading="lazy"/><span><Icon size={16}/>{title}</span><small>{subtitle}</small></button>)}</div></section>
-
-    <section className="sl-v2-brands" aria-labelledby="sl-v2-brands-title"><div className="sl-v2-heading"><div><span className="sl-v2-eyebrow sl-v2-eyebrow-brown">OUR BRANDS & EXPERIENCES</span><h2 id="sl-v2-brands-title">Different worlds, one Savitri</h2></div></div><div className="sl-v2-brand-list"><button type="button" onClick={() => navigate("/shop")}><span className="sl-v2-brand-mark">SL</span><strong>Savitri Livings</strong><small>Shop · lifestyle · living</small></button><a href="https://savitri-kolkata.vercel.app/" target="_blank" rel="noreferrer"><span className="sl-v2-brand-mark">SK</span><strong>Savitri Kolkata</strong><small>Explore the city store</small></a><button type="button" onClick={() => navigate("/savitri-savinexa")}><span className="sl-v2-brand-mark">SX</span><strong>Savinexa</strong><small>Talent & opportunities</small></button><button type="button" onClick={() => navigate("/ecosystem")}><span className="sl-v2-brand-mark">GB</span><strong>GangaBhog</strong><small>Discover our connected brands</small></button></div></section>
-
-    <section className="sl-v2-careers"><img src={fallbackPhotos.careers} alt="Colleagues working together" loading="lazy"/><div><span className="sl-v2-eyebrow">CAREER GROWTH · OPEN TO EVERYONE</span><h2>Find your next connection.<br/><em>Build something meaningful.</em></h2><p>Explore Kolkata startups and employers, discover SaviNexa roles, and prepare for your next opportunity with LivingsAI.</p><button type="button" onClick={() => navigate("/career-growth")}>Explore Career Growth <ArrowRight size={16}/></button></div></section>
-
-    <PublishedModules placement="homepage" title="Discover more from Savitri Livings"/>
+    <div className="sl-home-ordered-sections">{sections.map(renderSection)}</div>
   </main>;
 }

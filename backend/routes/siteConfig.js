@@ -4,6 +4,7 @@ const { protect, adminOnly } = require("../middleware/auth");
 
 const seed = async () => {
   let config = await SiteConfig.findOneAndUpdate({ key: "primary" }, { $setOnInsert: { key: "primary" } }, { upsert: true, new: true, setDefaultsOnInsert: true });
+  let dirty = false;
   if ((config.secondaryNavVersion || 0) < 2) {
     const next = [...(config.secondaryNav || [])];
     for (const item of SiteConfig.schema.path("secondaryNav").defaultValue()) {
@@ -11,8 +12,20 @@ const seed = async () => {
     }
     config.secondaryNav = next;
     config.secondaryNavVersion = 2;
-    await config.save();
+    dirty = true;
   }
+  if ((config.homepageSectionsVersion || 0) < 2) {
+    const defaults = SiteConfig.schema.path("homepage.sections").defaultValue();
+    const existing = new Map((config.homepage?.sections || []).map((section) => [section.key, section.toObject ? section.toObject() : section]));
+    config.homepage.sections = defaults.map((section) => {
+      const old = existing.get(section.key) || {};
+      existing.delete(section.key);
+      return { ...section, ...old, order: section.order, settings: { ...(section.settings || {}), ...(old.settings || {}) } };
+    }).concat([...existing.values()].map((section, index) => ({ ...section, order: defaults.length + index })));
+    config.homepageSectionsVersion = 2;
+    dirty = true;
+  }
+  if (dirty) await config.save();
   return config;
 };
 const cleanLinks = (links) => (Array.isArray(links) ? links : []).slice(0, 24).map((link) => ({
@@ -29,6 +42,23 @@ const safeImageUrl = (value, fallback) => {
   const url = String(value || "").trim().slice(0, 1000);
   return url.startsWith("/") && !url.startsWith("//") || /^https:\/\//i.test(url) ? url : fallback;
 };
+const cleanHomeItem = (item = {}) => ({
+  title: String(item.title || "").slice(0, 100), description: String(item.description || "").slice(0, 180),
+  image: safeImageUrl(item.image, ""), to: safeInternalPath(item.to, "/"), badge: String(item.badge || "").slice(0, 32),
+});
+function cleanHomeSettings(settings = {}) {
+  const result = {};
+  for (const key of ["placeholder", "buttonLabel", "productCategory", "emptyMessage", "primaryLabel", "secondaryLabel", "ctaLabel", "layout"]) {
+    if (settings[key] !== undefined) result[key] = String(settings[key]).slice(0, 180);
+  }
+  for (const key of ["image"]) if (settings[key] !== undefined) result[key] = safeImageUrl(settings[key], "");
+  for (const key of ["buttonUrl", "primaryUrl", "secondaryUrl", "ctaUrl"]) if (settings[key] !== undefined) result[key] = safeInternalPath(settings[key], "/");
+  for (const key of ["background", "textColor"]) if (/^#[0-9a-f]{6}$/i.test(String(settings[key] || ""))) result[key] = settings[key];
+  if (Array.isArray(settings.suggestions)) result.suggestions = settings.suggestions.slice(0, 6).map((value) => String(value).slice(0, 120));
+  if (Array.isArray(settings.items)) result.items = settings.items.slice(0, 20).map(cleanHomeItem).filter((item) => item.title);
+  if (Array.isArray(settings.groups)) result.groups = settings.groups.slice(0, 12).map((group) => ({ title: String(group.title || "").slice(0, 100), items: Array.isArray(group.items) ? group.items.slice(0, 12).map(cleanHomeItem).filter((item) => item.title) : [] })).filter((group) => group.title);
+  return result;
+}
 
 router.get("/", async (_req, res) => {
   try { const config = await seed(); res.json({ success: true, config }); }
@@ -70,11 +100,18 @@ router.put("/", protect, adminOnly, async (req, res) => {
           current.homepage[key] = key === "primaryUrl" || key === "secondaryUrl" ? safeInternalPath(value, current.homepage[key] || "/") : key === "heroImage" ? safeImageUrl(value, "") : value;
         }
       }
-      if (Array.isArray(home.sections)) current.homepage.sections = home.sections.slice(0, 20).map((section, index) => ({
+      if (Array.isArray(home.sections)) {
+        const sections = home.sections.slice(0, 20).map((section, index) => ({
         key: String(section.key || `section-${index}`).replace(/[^a-z0-9-]/gi, "").slice(0, 40),
-        title: String(section.title || "").slice(0, 120), description: String(section.description || "").slice(0, 300),
+        title: String(section.title || "").slice(0, 180), eyebrow: String(section.eyebrow || "").slice(0, 100), description: String(section.description || "").slice(0, 400), settings: cleanHomeSettings(section.settings),
         enabled: section.enabled !== false, order: Number.isFinite(Number(section.order)) ? Number(section.order) : index,
-      }));
+        }));
+        const allowedKeys = new Set(["livings-ai", "categories", "digital-products", "popular", "popular-2", "arcade", "personal", "hero"]);
+        const filtered = sections.filter((section) => allowedKeys.has(section.key));
+        filtered.sort((a, b) => a.key === "hero" ? 1 : b.key === "hero" ? -1 : a.order - b.order);
+        current.homepage.sections = filtered.map((section, index) => ({ ...section, order: index }));
+        current.homepageSectionsVersion = 2;
+      }
     }
     current.updatedBy = req.user?._id;
     await current.save();

@@ -9,6 +9,22 @@ const linkSchema = new mongoose.Schema({
   image: { type: String, trim: true, maxlength: 1000, default: "" },
 }, { _id: false });
 
+const defaultHomepageSections = [
+  { key: "livings-ai", title: "Ask LivingsAI anything", eyebrow: "YOUR SAVITRI GUIDE", description: "Search the whole Savitri Livings experience with one helpful AI assistant.", enabled: true, order: 0, settings: { placeholder: "Ask about shopping, homes, careers, games, or anything else…", buttonLabel: "Ask LivingsAI" } },
+  { key: "categories", title: "Explore Savitri", eyebrow: "FIND YOUR NEXT THING", description: "Choose a world to explore, with helpful shortcuts inside each one.", enabled: true, order: 1, settings: { groups: [
+    { title: "Shop your style", items: [{ title: "Jewellery", description: "Everyday & occasion", image: "/brand/campaign/jewellery.webp", to: "/shop" }, { title: "Fashion", description: "Style for every day", image: "/brand/campaign/growth-livings.webp", to: "/shop?search=fashion" }, { title: "Home décor", description: "Make room feel like home", image: "/brand/home.png", to: "/shop?search=home" }, { title: "Gifts", description: "Thoughtful little finds", image: "/brand/campaign/sl-business.webp", to: "/shop?search=gifts" }] },
+    { title: "Find your place", items: [{ title: "Rent a home", description: "Tell us what you need", image: "/brand/home.png", to: "/living?intent=rent" }, { title: "Buy a property", description: "Explore homes for sale", image: "/brand/mall-hero.webp", to: "/living?intent=buy" }, { title: "Local listings", description: "Explore Kolkata", image: "/brand/campaign/thikana.webp", to: "/marketplace" }, { title: "SL Explorer", description: "Discover your city", image: "/brand/campaign/thikana.webp", to: "/explorer" }] },
+    { title: "Grow & learn", items: [{ title: "Career Growth", description: "Roles & employers", image: "/brand/campaign/growth-livings.webp", to: "/career-growth" }, { title: "SaviNexa jobs", description: "Find a real opening", image: "/brand/campaign/gangabhog-savinexa.webp", to: "/savitri-savinexa" }, { title: "SkillUp", description: "Learn & create", image: "/brand/campaign/portfolio-ai.webp", to: "/skillup" }, { title: "BuildHub", description: "Build something", image: "/brand/campaign/buildhub.webp", to: "/buildhub" }] },
+    { title: "Play & discover", items: [{ title: "Games", description: "Play & unwind", image: "/brand/campaign/toolhub.webp", to: "/games" }, { title: "Reels", description: "Watch short videos", image: "/brand/mall-hero-ecosystem.webp", to: "/reels" }, { title: "Automation", description: "Agents & integrations", image: "/brand/campaign/toolhub.webp", to: "/automation" }, { title: "Digital tools", description: "Create and explore", image: "/brand/campaign/website-builder.webp", to: "/development" }] },
+  ] } },
+  { key: "digital-products", title: "Digital products & tools", eyebrow: "MADE TO HELP YOU MOVE FORWARD", description: "Useful digital experiences from across Savitri Livings.", enabled: true, order: 2, settings: { items: [{ title: "BuildHub", description: "Launch a project with a focused build team.", image: "/brand/campaign/buildhub.webp", to: "/buildhub", badge: "BUILD" }, { title: "Website Builder", description: "Design and publish your own pages.", image: "/brand/campaign/website-builder.webp", to: "/portfolio-builder", badge: "CREATE" }, { title: "LivingsAI", description: "Get answers and explore the platform.", image: "/brand/campaign/portfolio-ai.webp", to: "/livings-ai", badge: "AI" }, { title: "SkillUp", description: "Learn practical skills and share your work.", image: "/brand/campaign/growth-livings.webp", to: "/skillup", badge: "LEARN" }] } },
+  { key: "popular", title: "Popular right now", eyebrow: "POPULAR IN THE SHOP", description: "A few customer favourites to get you started.", enabled: true, order: 3, settings: { productCategory: "" } },
+  { key: "popular-2", title: "Popular across Savitri", eyebrow: "MORE TO EXPLORE", description: "Popular places to go next across the platform.", enabled: true, order: 4, settings: { items: [{ title: "Explore Kolkata", description: "Local discoveries and places", image: "/brand/campaign/thikana.webp", to: "/explorer" }, { title: "Find a home", description: "Rent and sale enquiries", image: "/brand/home.png", to: "/living" }, { title: "Career Growth", description: "Companies and open roles", image: "/brand/campaign/growth-livings.webp", to: "/career-growth" }, { title: "Savitri Arcade", description: "Play the latest games", image: "/brand/campaign/toolhub.webp", to: "/games" }] } },
+  { key: "arcade", title: "Hit Machar!", eyebrow: "SAVITRI ARCADE · NEW", description: "100 hits earn 1 SL Point. Take aim and see how long you can survive.", enabled: true, order: 5, settings: { buttonLabel: "Play now", buttonUrl: "/games/hit-machar", image: "/brand/campaign/toolhub.webp" } },
+  { key: "personal", title: "What would make life easier in {city}?", eyebrow: "YOUR SAVITRI LIVINGS EXPERIENCE", description: "Find local discoveries, explore property options in Kolkata or tell us what you’re looking for.", enabled: true, order: 6, settings: { primaryLabel: "Explore your city", primaryUrl: "/explorer", secondaryLabel: "Explore Living", secondaryUrl: "/living", image: "/brand/home.png" } },
+  { key: "hero", title: "Everyday living,\nthoughtfully brought together.", eyebrow: "SAVITRI LIVINGS · LIFESTYLE · LIVING · MORE", description: "Discover the things you love, find your next home in Kolkata and explore new opportunities.", enabled: true, order: 7, settings: { image: "/brand/home.png", primaryLabel: "Explore Savitri Livings", primaryUrl: "/mall", secondaryLabel: "Find a home", secondaryUrl: "/living" } },
+];
+
 const siteConfigSchema = new mongoose.Schema({
   key: { type: String, unique: true, default: "primary" },
   theme: {
@@ -43,13 +59,9 @@ const siteConfigSchema = new mongoose.Schema({
     primaryUrl: { type: String, default: "/mall", maxlength: 180 },
     secondaryLabel: { type: String, default: "Find a home", maxlength: 60 },
     secondaryUrl: { type: String, default: "/living", maxlength: 180 },
-    sections: { type: [{ key: String, title: String, description: String, enabled: { type: Boolean, default: true }, order: { type: Number, default: 0 } }], default: [
-      { key: "arcade", title: "Hit Machar!", description: "100 hits earn 1 SL Point.", enabled: true, order: 1 },
-      { key: "categories", title: "Explore our services", description: "Browse collections, homes and opportunities in one place.", enabled: true, order: 2 },
-      { key: "popular", title: "A few good places to start", description: "Popular right now", enabled: true, order: 3 },
-      { key: "personal", title: "What would make life easier?", description: "Your Savitri Livings experience", enabled: true, order: 4 },
-    ] },
+    sections: { type: [{ key: { type: String, required: true }, title: String, eyebrow: String, description: String, enabled: { type: Boolean, default: true }, order: { type: Number, default: 0 }, settings: { type: mongoose.Schema.Types.Mixed, default: {} } }], default: defaultHomepageSections },
   },
+  homepageSectionsVersion: { type: Number, default: 0 },
   updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
 }, { timestamps: true, minimize: false });
 
