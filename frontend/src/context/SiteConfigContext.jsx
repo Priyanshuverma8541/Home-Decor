@@ -13,7 +13,7 @@ export const useSiteConfig = () => useContext(SiteConfigContext);
 
 export function SiteConfigProvider({ children }) {
   const [config, setConfig] = useState(defaults);
-  useEffect(() => { let active = true; siteConfigAPI.get().then(({ data }) => { if (active && data.config) setConfig((old) => ({ ...old, ...data.config, theme: { ...old.theme, ...data.config.theme }, interactions: { ...old.interactions, ...data.config.interactions }, homepage: { ...old.homepage, ...data.config.homepage } })); }).catch(() => {}); return () => { active = false; }; }, []);
+  useEffect(() => { let active = true; siteConfigAPI.get().then(({ data }) => { if (active && data.config) setConfig((old) => ({ ...old, ...data.config, theme: { ...old.theme, ...data.config.theme }, interactions: { ...old.interactions, ...data.config.interactions }, primaryNav: data.config.primaryNav?.length ? data.config.primaryNav : old.primaryNav, secondaryNav: data.config.secondaryNav?.length ? data.config.secondaryNav : old.secondaryNav, homepage: { ...old.homepage, ...data.config.homepage } })); }).catch(() => {}); return () => { active = false; }; }, []);
   useEffect(() => {
     const root = document.documentElement;
     const theme = config.theme || defaults.theme;

@@ -71,6 +71,7 @@ export default function SitePageCanvas({ children }) {
   if (!page || page.status !== "published") return children;
   const now = Date.now();
   const sections = [...(page.sections || [])].filter((section) => section.visible !== false && (!section.schedule?.startAt || new Date(section.schedule.startAt).getTime() <= now) && (!section.schedule?.endAt || new Date(section.schedule.endAt).getTime() >= now)).sort((a,b) => a.order - b.order).map((section) => <Section key={section.id} section={section}/>);
-  if (page.mode === "replace") return <div className="sl-managed-page">{sections}</div>;
+  // Empty or fully scheduled replacement content must never blank a real app page.
+  if (page.mode === "replace" && sections.length > 0) return <div className="sl-managed-page">{sections}</div>;
   return <>{page.mode === "prepend" && sections}{children}{page.mode === "append" && sections}</>;
 }

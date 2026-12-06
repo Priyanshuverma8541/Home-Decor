@@ -13,10 +13,10 @@ export default function ExperienceSwitcher({ hidden = false, homepage = false })
   const showPersonalCRM = Boolean(user);
   if (hidden) return null;
   return <nav className={`experience-switcher${homepage ? " experience-switcher-home" : ""}`} aria-label="Savitri Livings experiences">
-    {tabs.map(({ label, description, to, Icon, title }) => {
+    {tabs.map(({ label, description, to, Icon, title, image }) => {
       const tabClass = `experience-tab experience-tab-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`;
       const className = ({ isActive } = {}) => `${tabClass}${(isActive || (to === "/shop" && (pathname === "/" || pathname.startsWith("/product/")))) ? " is-active" : ""}`;
-      const content = <>{item.image ? <img className="experience-tab-image" src={item.image} alt="" loading="lazy"/> : <Icon aria-hidden="true" size={homepage ? 24 : 16} />}<span>{label}<small>{description}</small></span></>;
+      const content = <>{image ? <img className="experience-tab-image" src={image} alt="" loading="lazy"/> : <Icon aria-hidden="true" size={homepage ? 24 : 16} />}<span>{label}<small>{description}</small></span></>;
       return <NavLink key={`${to}-${label}`} to={to} title={title} className={className}>{content}</NavLink>;
     })}
     <NavLink to="/career-growth" title="Explore the public Career Growth directory" className={({ isActive }) => `experience-tab experience-tab-career${isActive ? " is-active" : ""}`}>
