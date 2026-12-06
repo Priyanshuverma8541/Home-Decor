@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Phone, ToggleLeft, ToggleRight, Bike, Store } from "lucide-react";
-import { userAPI, campaignAPI, orderAPI } from "../../services/api.js";
+import { userAPI, campaignAPI, orderAPI, marketingAPI } from "../../services/api.js";
 import { PageLoader, EmptyState, StatusBadge, Modal, Button, StatCard } from "../ui/index.jsx";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import toast from "react-hot-toast";
@@ -127,10 +127,12 @@ export function Campaigns() {
   const [showAdd,   setShowAdd]   = useState(false);
   const [sending,   setSending]   = useState(null);
   const [saving,    setSaving]    = useState(false);
-  const [form,      setForm]      = useState({ name:"", type:"whatsapp", targetCity:"all", targetAudience:"all", message:"", status:"draft" });
+  const [audiences, setAudiences] = useState([]);
+  const [form,      setForm]      = useState({ name:"", type:"whatsapp", targetCity:"all", targetAudience:"all", targetSegment:"", message:"", status:"draft" });
 
   useEffect(() => {
     campaignAPI.getAll().then(({ data })=>setCampaigns(data.campaigns||[])).catch(()=>toast.error("Failed to load")).finally(()=>setLoading(false));
+    marketingAPI.audiences().then(({ data })=>setAudiences((data.audiences||[]).filter((audience)=>audience.kind==="saved-filter"))).catch(()=>{});
   }, []);
 
   const create = async (e) => {
@@ -209,10 +211,11 @@ export function Campaigns() {
                 </div>
                 <div><label className="label">Audience</label>
                   <select className="input" value={form.targetAudience} onChange={e=>setForm(f=>({...f,targetAudience:e.target.value}))}>
-                    {["all","customers","leads","interested","repeat"].map(a=><option key={a} value={a}>{a}</option>)}
+                    {["all","customers","leads","interested","repeat","saved-segment"].map(a=><option key={a} value={a}>{a==="saved-segment"?"Saved audience segment":a}</option>)}
                   </select>
                 </div>
               </div>
+              {form.targetAudience==="saved-segment" && <div><label className="label">Saved segment *</label><select required className="input" value={form.targetSegment} onChange={e=>setForm(f=>({...f,targetSegment:e.target.value}))}><option value="">Choose a segment</option>{audiences.map(audience=><option key={audience._id} value={audience._id}>{audience.name}</option>)}</select>{!audiences.length&&<small style={{color:"#8c7060"}}>Create a segment in Users Data → Audience first.</small>}<small style={{display:"block",color:"#8c7060",marginTop:4}}>Campaign recipients are restricted to opted-in lead contacts that match this saved rule.</small></div>}
               <div><label className="label">Message *</label>
                 <textarea required className="input" rows={4} style={{ resize:"vertical" }} placeholder="Hi {name}! Explore our new Savitri Livings collection…" value={form.message} onChange={e=>setForm(f=>({...f,message:e.target.value}))}/>
               </div>

@@ -59,6 +59,20 @@ export const overviewAPI = {
   get: () => api.get("/api/overview"),
 };
 
+export const audienceExperienceAPI = {
+  track: (data) => api.post("/api/audience-experience/track", data, { headers: { "X-Privacy-Subject-Id": localStorage.getItem("savitri-privacy-subject") || "" } }),
+  revokeTracking: (data) => api.post("/api/audience-experience/track/revoke", data),
+  getPreferences: (visitorId) => api.get("/api/audience-experience/preferences", { params: { visitorId } }),
+  savePreferences: (data) => api.put("/api/audience-experience/preferences", data),
+  getMarketingPreferences: () => api.get("/api/audience-experience/marketing-preferences"),
+  saveMarketingPreferences: (data) => api.put("/api/audience-experience/marketing-preferences", data),
+  engagement: (type, id) => api.get(`/api/audience-experience/engagement/${encodeURIComponent(type)}/${encodeURIComponent(id)}`),
+  like: (type, id, targetName) => api.post(`/api/audience-experience/engagement/${encodeURIComponent(type)}/${encodeURIComponent(id)}/like`, { targetName }),
+  reviews: (type, id) => api.get(`/api/audience-experience/engagement/${encodeURIComponent(type)}/${encodeURIComponent(id)}/reviews`),
+  submitReview: (type, id, data) => api.post(`/api/audience-experience/engagement/${encodeURIComponent(type)}/${encodeURIComponent(id)}/reviews`, data),
+  reportReview: (id) => api.post(`/api/audience-experience/reviews/${encodeURIComponent(id)}/report`),
+};
+
 export const leadAPI = {
   create: (d) => api.post("/api/leads", d),
 };

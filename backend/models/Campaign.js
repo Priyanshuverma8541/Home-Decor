@@ -4,7 +4,8 @@ const campaignSchema = new mongoose.Schema({
   name:            { type: String, required: true },
   type:            { type: String, enum: ["whatsapp","instagram","email"], default: "whatsapp" },
   targetCity:      { type: String, default: "all" },
-  targetAudience:  { type: String, enum: ["all","leads","customers","repeat","interested"], default: "all" },
+  targetAudience:  { type: String, enum: ["all","leads","customers","repeat","interested","saved-segment"], default: "all" },
+  targetSegment:   { type: mongoose.Schema.Types.ObjectId, ref: "MarketingAudience", default: null },
   subject:         { type: String },   // for email
   message:         { type: String, required: true },
   mediaUrl:        { type: String },   // Cloudinary image for WA/IG

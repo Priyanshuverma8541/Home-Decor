@@ -96,6 +96,9 @@ export const marketplaceAPI = {
 export const marketingAPI = {
   dashboard: () => api.get("/api/marketing/dashboard"),
   audiences: () => api.get("/api/marketing/audiences"),
+  createAudience: (data) => api.post("/api/marketing/audiences", data),
+  updateAudience: (id, data) => api.patch(`/api/marketing/audiences/${encodeURIComponent(id)}`, data),
+  deleteAudience: (id) => api.delete(`/api/marketing/audiences/${encodeURIComponent(id)}`),
   integrations: () => api.get("/api/marketing/integrations"),
 };
 
@@ -206,6 +209,15 @@ export const walletAdminAPI = {
 
 export const audienceAPI = {
   getAll: () => api.get("/api/audience/admin"),
+};
+
+export const audienceExperienceAdminAPI = {
+  live: () => api.get("/api/audience-experience/admin/live"),
+  activity: () => api.get("/api/audience-experience/admin/activity"),
+  analytics: (period) => api.get("/api/audience-experience/admin/analytics", { params: { period } }),
+  reviews: () => api.get("/api/audience-experience/admin/reviews"),
+  moderateReview: (id, status) => api.patch(`/api/audience-experience/admin/reviews/${encodeURIComponent(id)}`, { status }),
+  preferences: () => api.get("/api/audience-experience/admin/preferences"),
 };
 
 export const savinexaAPI = {

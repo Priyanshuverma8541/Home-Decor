@@ -8,6 +8,7 @@ import { PageLoader } from "../ui/Shared.jsx";
 import { shareProduct } from "../../utils/productShare.js";
 import { getProductImages } from "../../utils/productImage.js";
 import toast from "react-hot-toast";
+import ContentEngagement from "../ui/ContentEngagement.jsx";
 
 const WA = import.meta.env.VITE_WHATSAPP || "6207855397";
 
@@ -184,6 +185,7 @@ export default function ProductDetail() {
             )}
           </div>
         </div>
+        <ContentEngagement targetType="product" targetId={product._id} targetName={product.name}/>
       </div>
       <style>{`@media(min-width:768px){.pd-grid{grid-template-columns:1fr 1fr!important}}`}</style>
     </div>

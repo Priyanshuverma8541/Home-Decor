@@ -29,6 +29,12 @@ const userSchema = new mongoose.Schema({
   marketplaceVerified:  { type: Boolean, default: false },
   // Social
   source:            { type: String, enum: ["website","whatsapp","instagram","referral","direct"], default: "website" },
+  marketingConsent: {
+    granted: { type: Boolean, default: false },
+    grantedAt: { type: Date },
+    channels: [{ type: String, enum: ["whatsapp", "email"] }],
+    purpose: { type: String, trim: true, maxlength: 160, default: "Savitri Livings product and service updates" },
+  },
   notes:             { type: String },
 }, { timestamps: true });
 

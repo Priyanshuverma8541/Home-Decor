@@ -140,6 +140,7 @@ export default function PermissionCenter({ open, onClose }) {
         decisions: [{ key, status }],
       });
       localStorage.setItem("savitri-permissions", JSON.stringify({ ...permissions, [key]: status }));
+      window.dispatchEvent(new Event("savitri-consent-change"));
       setFailedKey("");
       setSyncError("");
       return capability;

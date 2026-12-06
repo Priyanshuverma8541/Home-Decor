@@ -30,6 +30,8 @@ import SavinexaRedirect from "./components/pages/SavinexaRedirect.jsx";
 import Tools from "./components/pages/Tools.jsx";
 import MallExperience from "./components/pages/MallExperience.jsx";
 import EngagementPrompts from "./components/ui/EngagementPrompts.jsx";
+import AudienceTracker from "./components/ui/AudienceTracker.jsx";
+import PersonalizationExperience from "./components/ui/PersonalizationExperience.jsx";
 import DeveloperZone from "./components/pages/DeveloperZone.jsx";
 import ChecklistEditor from "./components/pages/ChecklistEditor.jsx";
 import GrowthLivings from "./components/pages/GrowthLivings.jsx";
@@ -193,6 +195,8 @@ function AppShell() {
       )}
 
       <PermissionCenter open={permissionOpen} onClose={() => setPermissionOpen(false)} />
+      <AudienceTracker />
+      <PersonalizationExperience showRecommendations={pathname === "/"} />
       <EngagementPrompts />
     </>
   );

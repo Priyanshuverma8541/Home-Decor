@@ -102,6 +102,7 @@ app.use("/api/push", pushNotificationsRouter);
 app.use("/api/platform/v1/admin/applications", require("./platform/routes/adminApplications"));
 app.use("/api/platform/v1", require("./platform/routes/v1"));
 app.use("/api/audience", require("./routes/audience"));
+app.use("/api/audience-experience", require("./routes/audienceExperience"));
 app.use("/api/overview", require("./routes/overview"));
 app.use("/api/entertainment", require("./routes/entertainment"));
 app.use("/api/arcade", require("./routes/arcade"));
@@ -140,6 +141,20 @@ const io = new Server(server, {
 io.on("connection", (socket) => {
   console.log("🔌 Socket connected:", socket.id);
   socket.on("joinRoom", (roomId) => { socket.join(String(roomId)); console.log(`👤 ${socket.id} → room ${roomId}`); });
+  socket.on("audience:admin:join", async (token, acknowledge = () => {}) => {
+    try {
+      const jwt = require("jsonwebtoken");
+      const AdminUser = require("./models/User");
+      const decoded = jwt.verify(String(token || ""), process.env.JWT_SECRET);
+      const admin = await AdminUser.findById(decoded.id).select("role isActive").lean();
+      if (!admin || admin.role !== "admin" || admin.isActive === false) return acknowledge({ success: false });
+      socket.join("admin:audience");
+      const AudienceSession = require("./models/AudienceSession");
+      const cutoff = new Date(Date.now() - 90 * 1000);
+      const sessions = await AudienceSession.find({ lastSeen: { $gte: cutoff }, expiresAt: { $gt: new Date() } }).sort({ lastSeen: -1 }).populate("userId", "fullName city").lean();
+      acknowledge({ success: true, sessions: sessions.map((s) => ({ visitorId: s.visitorId, name: s.userId?.fullName || "Anonymous visitor", authenticated: Boolean(s.userId), page: s.page, activity: s.activity, city: s.userId ? (s.city || "Location not provided") : "Location not collected", startedAt: s.startedAt, lastSeen: s.lastSeen, secondsOnSite: Math.max(0, Math.floor((Date.now() - new Date(s.startedAt).getTime()) / 1000)) })) });
+    } catch (_error) { acknowledge({ success: false }); }
+  });
   socket.on("disconnect", () => console.log("🔌 Disconnected:", socket.id));
 });
 

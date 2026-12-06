@@ -5,11 +5,15 @@ const Order = require("../models/Order");
 const Lead = require("../models/Lead");
 const Subscription = require("../models/WebPushSubscription");
 const ArcadePlay = require("../models/ArcadePlay");
+const PartnerBusiness = require("../models/PartnerBusiness");
+const Campaign = require("../models/Campaign");
+const AudienceEvent = require("../models/AudienceEvent");
+const UserPreference = require("../models/UserPreference");
 const crypto = require("crypto");
 const publicRateLimit = require("../middleware/publicRateLimit");
 
 const clean = (value) => String(value || "").trim().toLowerCase();
-const identityKey = (record) => record.gameParticipantId ? `participant:${record.gameParticipantId}` : record.userId ? `user:${record.userId}` : record.email ? `email:${clean(record.email)}` : record.phone ? `phone:${String(record.phone).replace(/\D/g, "")}` : record.id;
+const identityKey = (record) => record.gameParticipantId ? `participant:${record.gameParticipantId}` : record.userId ? `user:${record.userId}` : record.email ? `email:${clean(record.email)}` : record.phone ? `phone:${String(record.phone).replace(/\D/g, "")}` : record.visitorId ? `visitor:${record.visitorId}` : record.id;
 const validParticipantId = (value) => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 const participantSignature = (id) => crypto.createHmac("sha256", process.env.JWT_SECRET).update(id).digest();
 const verifyParticipant = (id, signature) => {
@@ -74,12 +78,16 @@ router.post("/arcade-score", publicRateLimit({ max: 60 }), async (req, res, next
 
 router.get("/admin", protect, adminOnly, async (_req, res, next) => {
   try {
-    const [users, orders, leads, subscriptions, arcadeRounds] = await Promise.all([
-      User.find({ role: "customer" }).select("fullName email phone city source createdAt").lean(),
+    const [users, orders, leads, subscriptions, arcadeRounds, partners, campaignCount, events, preferences] = await Promise.all([
+      User.find({ role: "customer" }).select("fullName email phone city source createdAt marketingConsent").lean(),
       Order.find().select("customerId guestName guestPhone guestCity city grandTotal status createdAt").sort({ createdAt: -1 }).lean(),
       Lead.find().select("name email phone city source status userId gameParticipantId acquisition notificationConsent gameStats createdAt").lean(),
       Subscription.find().select("userId audienceParticipantId status device createdAt updatedAt").lean(),
       ArcadePlay.countDocuments(),
+      PartnerBusiness.find().select("businessName contactPerson email phone location status collaborationStatus createdAt").lean(),
+      Campaign.countDocuments(),
+      AudienceEvent.find({ createdAt: { $gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } }).select("visitorId userId page activity campaign createdAt").sort({ createdAt: -1 }).limit(10000).lean(),
+      UserPreference.find({ personalizationConsent: true }).select("visitorId userId interests").lean(),
     ]);
     const records = new Map();
     const aliases = new Map();
@@ -94,26 +102,33 @@ router.get("/admin", protect, adminOnly, async (_req, res, next) => {
       const emailKey = record.email ? `email:${clean(record.email)}` : "";
       const phoneKey = record.phone ? `phone:${String(record.phone).replace(/\D/g, "")}` : "";
       const participantKey = record.gameParticipantId ? `participant:${record.gameParticipantId}` : "";
-      const key = (record.userId && aliases.get(`user:${record.userId}`)) || (participantKey && aliases.get(participantKey)) || (emailKey && aliases.get(emailKey)) || (phoneKey && aliases.get(phoneKey)) || identityKey(record);
+      const visitorKey = record.visitorId && !record.userId ? `visitor:${record.visitorId}` : "";
+      const key = (record.userId && aliases.get(`user:${record.userId}`)) || (participantKey && aliases.get(participantKey)) || (emailKey && aliases.get(emailKey)) || (phoneKey && aliases.get(phoneKey)) || (visitorKey && aliases.get(visitorKey)) || identityKey(record);
       let item = records.get(key);
       if (!item) {
-        item = { id: key, name: "", email: "", phone: "", city: "", sources: new Set(), orderCount: 0, lifetimeValue: 0, leadStatuses: new Set(), pushStatus: "not subscribed", notificationConsent: false, gameStats: { gamesPlayed: 0, bestScore: 0, lastScore: 0, totalKills: 0 }, pushDevices: [], firstSeen: null, lastOrderAt: null };
+        item = { id: key, name: "", email: "", phone: "", city: "", company: "", relationships: new Set(), sources: new Set(), campaignNames: new Set(), interests: new Set(), marketingChannels: new Set(), marketingConsent: false, activityCount: 0, lastActivity: "", lastActivityAt: null, orderCount: 0, lifetimeValue: 0, leadStatuses: new Set(), partnerStatuses: new Set(), pushStatus: "not subscribed", notificationConsent: false, gameStats: { gamesPlayed: 0, bestScore: 0, lastScore: 0, totalKills: 0 }, pushDevices: [], firstSeen: null, lastOrderAt: null };
         records.set(key, item);
       }
-      for (const field of ["name", "email", "phone", "city"]) if (!item[field] && record[field]) item[field] = record[field];
+      for (const field of ["name", "email", "phone", "city", "company"]) if (!item[field] && record[field]) item[field] = record[field];
+      if (record.relationship) item.relationships.add(record.relationship);
+      if (record.campaign) item.campaignNames.add(record.campaign);
+      for (const interest of record.interests || []) item.interests.add(interest);
+      if (record.marketingConsent?.granted === true) { item.marketingConsent = true; for (const channel of record.marketingConsent.channels || []) item.marketingChannels.add(channel); }
+      if (record.activity) { item.activityCount += 1; if (!item.lastActivityAt || record.createdAt > item.lastActivityAt) { item.lastActivity = record.activity; item.lastActivityAt = record.createdAt; } }
       if (record.source) item.sources.add(record.source);
       if (record.createdAt && (!item.firstSeen || record.createdAt < item.firstSeen)) item.firstSeen = record.createdAt;
       if (record.userId) aliases.set(`user:${record.userId}`, key);
       if (record.gameParticipantId) aliases.set(`participant:${record.gameParticipantId}`, key);
+      if (visitorKey) aliases.set(visitorKey, key);
       registerAlias(emailKey, key);
       registerAlias(phoneKey, key);
       if (record.notificationConsent?.granted === true) item.notificationConsent = true;
       if (record.gameStats) item.gameStats = { gamesPlayed: Number(record.gameStats.gamesPlayed || 0), bestScore: Number(record.gameStats.bestScore || 0), lastScore: Number(record.gameStats.lastScore || 0), totalKills: Number(record.gameStats.totalKills || 0) };
       return item;
     };
-    for (const user of users) upsert({ id: String(user._id), userId: String(user._id), name: user.fullName, email: user.email, phone: user.phone, city: user.city, source: user.source, createdAt: user.createdAt });
+    for (const user of users) upsert({ id: String(user._id), userId: String(user._id), name: user.fullName, email: user.email, phone: user.phone, city: user.city, source: user.source, relationship: "Customer", marketingConsent: user.marketingConsent, createdAt: user.createdAt });
     for (const lead of leads) {
-      const item = upsert({ id: String(lead._id), userId: lead.userId && String(lead.userId), gameParticipantId: lead.gameParticipantId, name: lead.name, email: lead.email, phone: lead.phone, city: lead.city, source: lead.acquisition?.source || lead.source, notificationConsent: lead.notificationConsent, gameStats: lead.gameStats, createdAt: lead.createdAt });
+      const item = upsert({ id: String(lead._id), userId: lead.userId && String(lead.userId), gameParticipantId: lead.gameParticipantId, name: lead.name, email: lead.email, phone: lead.phone, city: lead.city, source: lead.acquisition?.source || lead.source, campaign: lead.acquisition?.campaign, relationship: "Lead", marketingConsent: lead.marketingConsent, notificationConsent: lead.notificationConsent, gameStats: lead.gameStats, createdAt: lead.createdAt });
       item.leadStatuses.add(lead.status);
     }
     for (const order of orders) {
@@ -122,14 +137,20 @@ router.get("/admin", protect, adminOnly, async (_req, res, next) => {
       item.lifetimeValue += Number(order.grandTotal || 0);
       if (!item.lastOrderAt || order.createdAt > item.lastOrderAt) item.lastOrderAt = order.createdAt;
     }
+    for (const partner of partners) {
+      const item = upsert({ id: String(partner._id), name: partner.contactPerson, email: partner.email, phone: partner.phone, city: partner.location, company: partner.businessName, source: "partner network", relationship: "Partner", createdAt: partner.createdAt });
+      item.partnerStatuses.add(partner.collaborationStatus || partner.status || "application");
+    }
     for (const sub of subscriptions) {
       const item = upsert({ id: String(sub._id), userId: sub.userId && String(sub.userId), gameParticipantId: sub.audienceParticipantId });
       if (sub.status === "active") item.pushStatus = "subscribed";
       else if (item.pushStatus !== "subscribed") item.pushStatus = sub.status;
       if (sub.status === "active" && sub.device) item.pushDevices.push({ browser: sub.device.browser || "", platform: sub.device.platform || "", language: sub.device.language || "" });
     }
-    const audience = [...records.values()].map((item) => ({ ...item, sources: [...item.sources], leadStatuses: [...item.leadStatuses], pushDevices: item.pushDevices.slice(0, 5) }));
-    res.json({ success: true, contacts: audience, totals: { contacts: audience.length, customers: users.length, leads: leads.length, pushSubscribers: subscriptions.filter((s) => s.status === "active").length, arcadePlayers: audience.filter((item) => item.sources.includes("hit-machar") && item.gameStats.gamesPlayed > 0).length, arcadeRounds, notificationConsents: audience.filter((item) => item.notificationConsent).length } });
+    for (const event of events) upsert({ id: `visitor:${event.visitorId}`, visitorId: event.visitorId, userId: event.userId && String(event.userId), relationship: "Website visitor", source: "website analytics", activity: event.activity, campaign: event.campaign, createdAt: event.createdAt });
+    for (const preference of preferences) upsert({ id: `visitor:${preference.visitorId || preference.userId}`, visitorId: preference.visitorId || "", userId: preference.userId && String(preference.userId), relationship: "Personalized", interests: preference.interests });
+    const audience = [...records.values()].map((item) => ({ ...item, relationships: [...item.relationships], sources: [...item.sources], campaignNames: [...item.campaignNames], interests: [...item.interests], marketingChannels: [...item.marketingChannels], leadStatuses: [...item.leadStatuses], partnerStatuses: [...item.partnerStatuses], pushDevices: item.pushDevices.slice(0, 5) }));
+    res.json({ success: true, contacts: audience, totals: { contacts: audience.length, customers: users.length, leads: leads.length, partners: partners.length, campaigns: campaignCount, pushSubscribers: subscriptions.filter((s) => s.status === "active").length, arcadePlayers: audience.filter((item) => item.sources.includes("hit-machar") && item.gameStats.gamesPlayed > 0).length, arcadeRounds, notificationConsents: audience.filter((item) => item.notificationConsent).length } });
   } catch (error) { next(error); }
 });
 
