@@ -1,9 +1,10 @@
 import { NavLink, Link, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Package, ShoppingBag, Users, Settings, LogOut, Leaf, UserCheck, BarChart2, Store, ShieldCheck, FileText, KeyRound, Paintbrush, FileSpreadsheet, TrendingUp, Compass, ContactRound, BriefcaseBusiness, Coins, Blocks, Hammer, Gamepad2 } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingBag, Users, Settings, LogOut, Leaf, UserCheck, BarChart2, Store, ShieldCheck, FileText, KeyRound, Paintbrush, FileSpreadsheet, TrendingUp, Compass, ContactRound, BriefcaseBusiness, Coins, Blocks, Hammer, Gamepad2, Bot } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 const LINKS = [
   { to:"/",          Icon:LayoutDashboard, label:"Dashboard",   end:true },
+  { to:"/agent", Icon:Bot, label:"AGENT · ALIA" },
   { to:"/site-studio", Icon:Paintbrush, label:"Site Studio" },
   { to:"/explorer",  Icon:Compass,         label:"Savitri Explorer" },
   { to:"/explorer/hr-crm", Icon:ContactRound, label:"HR Networking CRM" },

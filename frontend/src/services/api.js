@@ -130,6 +130,7 @@ export const checklistAPI = {
 
 export const livingsAIAPI = {
   chat: (data) => api.post("/api/livings-ai/chat", data),
+  publicConfig: () => api.get("/api/livings-ai/public/config"),
 };
 export const careerGrowthAPI = {
   summary: () => api.get("/api/career-growth/summary"),

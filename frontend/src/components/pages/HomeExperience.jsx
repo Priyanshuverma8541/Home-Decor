@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Bot, Sparkles, Search, Home, Gamepad2 } from "lucide-react";
+import { ArrowRight, Home, Gamepad2 } from "lucide-react";
 import ExperienceSwitcher from "../layout/ExperienceSwitcher.jsx";
+import ALIAAgent from "../ui/ALIAAgent.jsx";
 import { useCity } from "../../context/CityContext.jsx";
-import { productAPI, livingsAIAPI } from "../../services/api.js";
+import { productAPI } from "../../services/api.js";
 import { getProductImage } from "../../utils/productImage.js";
 import { useSiteConfig } from "../../context/SiteConfigContext.jsx";
 import "./HomeExperience.css";
@@ -15,7 +16,7 @@ const placeholderGroups = [
   { title: "Play & discover", items: [{ title: "Games", description: "Play & unwind", image: "/brand/campaign/toolhub.webp", to: "/games" }, { title: "Reels", description: "Watch short videos", image: "/brand/mall-hero-ecosystem.webp", to: "/reels" }, { title: "Automation", description: "Agents & integrations", image: "/brand/campaign/toolhub.webp", to: "/automation" }, { title: "Digital tools", description: "Create and explore", image: "/brand/campaign/website-builder.webp", to: "/development" }] },
 ];
 const defaultSections = [
-  { key: "livings-ai", title: "Ask LivingsAI anything", eyebrow: "YOUR SAVITRI GUIDE", description: "Search the whole Savitri Livings experience with one helpful AI assistant.", enabled: true, order: 0, settings: { placeholder: "Ask about shopping, homes, careers, games, or anything else…", buttonLabel: "Ask LivingsAI" } },
+  { key: "livings-ai", title: "Meet ALIA", eyebrow: "YOUR SAVITRI AI COMPANION", description: "Talk with ALIA about Savitri Livings, find your next step, or just say hello.", enabled: true, order: 0, settings: {} },
   { key: "categories", title: "Explore Savitri", eyebrow: "FIND YOUR NEXT THING", description: "Choose a world to explore, with helpful shortcuts inside each one.", enabled: true, order: 1, settings: { groups: placeholderGroups } },
   { key: "digital-products", title: "Digital products & tools", eyebrow: "MADE TO HELP YOU MOVE FORWARD", description: "Useful digital experiences from across Savitri Livings.", enabled: true, order: 2, settings: { items: [{ title: "BuildHub", description: "Launch a project with a focused build team.", image: "/brand/campaign/buildhub.webp", to: "/buildhub" }, { title: "Website Builder", description: "Design and publish your own pages.", image: "/brand/campaign/website-builder.webp", to: "/portfolio-builder" }, { title: "LivingsAI", description: "Get answers and explore the platform.", image: "/brand/campaign/portfolio-ai.webp", to: "/livings-ai" }, { title: "SkillUp", description: "Learn practical skills and share your work.", image: "/brand/campaign/growth-livings.webp", to: "/skillup" }] } },
   { key: "popular", title: "Popular right now", eyebrow: "POPULAR IN THE SHOP", description: "A few customer favourites to get you started.", enabled: true, order: 3, settings: {} },
@@ -37,10 +38,6 @@ export default function HomeExperience() {
   const sections = (Array.isArray(home.sections) && home.sections.length ? home.sections : defaultSections).filter((section) => section.enabled !== false).slice().sort((a, b) => a.key === "hero" ? 1 : b.key === "hero" ? -1 : (Number(a.order) || 0) - (Number(b.order) || 0));
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
-  const [aiQuery, setAiQuery] = useState("");
-  const [aiAnswer, setAiAnswer] = useState("");
-  const [aiError, setAiError] = useState("");
-  const [aiLoading, setAiLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -49,22 +46,13 @@ export default function HomeExperience() {
   }, []);
 
   const picks = useMemo(() => products.filter((item) => (item.stock == null || item.stock > 0) && getProductImage(item)).slice(0, 12), [products]);
-  const askAI = async (event, promptOverride) => {
-    event?.preventDefault();
-    const message = String(promptOverride ?? aiQuery).trim();
-    if (!message || aiLoading) return;
-    setAiQuery(message); setAiError(""); setAiAnswer(""); setAiLoading(true);
-    try { const { data } = await livingsAIAPI.chat({ message, history: [], pagePath: "/" }); setAiAnswer(data.answer || "I couldn’t find an answer just yet."); }
-    catch (error) { setAiError(error.response?.data?.message || "LivingsAI couldn’t connect right now. Please try again."); }
-    finally { setAiLoading(false); }
-  };
   const open = (path) => path && navigate(path);
   const renderLinks = (items = [], variant = "") => <div className={`sl-home-link-grid ${variant}`}>{items.map((item, index) => <button type="button" className="sl-home-link-card" key={`${item.title}-${index}`} onClick={() => open(item.to || "/shop")}><span className="sl-home-link-image">{item.image && <img src={item.image} alt="" loading="lazy" />}{item.badge && <small>{item.badge}</small>}</span><strong>{item.title}</strong>{item.description && <small>{item.description}</small>}</button>)}</div>;
 
   const renderSection = (section) => {
     const settings = section.settings || {};
     const sectionStyle = { ...(settings.background ? { background: settings.background } : {}), ...(settings.textColor ? { color: settings.textColor } : {}) };
-    if (section.key === "livings-ai") return <section key={section.key} className="sl-home-ai" style={sectionStyle}><div className="sl-home-ai-glow" /><div className="sl-home-ai-heading"><span className="sl-home-ai-mark"><Sparkles size={20} /></span><div>{section.eyebrow && <small>{section.eyebrow}</small>}<h1>{section.title}</h1><p>{section.description}</p></div></div><form className="sl-home-ai-search" onSubmit={askAI}><Search size={19} /><input value={aiQuery} onChange={(e) => setAiQuery(e.target.value)} placeholder={settings.placeholder || "Ask Savitri Livings anything…"} aria-label="Ask LivingsAI anything" maxLength={1800} /><button type="submit" disabled={!aiQuery.trim() || aiLoading}>{aiLoading ? "Thinking…" : settings.buttonLabel || "Ask LivingsAI"}<ArrowRight size={15} /></button></form>{aiError && <p className="sl-home-ai-feedback is-error" role="alert">{aiError}</p>}{aiAnswer && <div className="sl-home-ai-answer"><Bot size={17} /><p>{aiAnswer}</p><button type="button" onClick={() => navigate("/livings-ai", { state: { from: "/" } })}>Continue with LivingsAI <ArrowRight size={14} /></button></div>}<div className="sl-home-ai-hints"><span>Try asking</span>{(settings.suggestions || ["Find a home in Kolkata", "Show me career opportunities", "What can I do on Savitri Livings?"]).slice(0, 3).map((text) => <button key={text} type="button" onClick={(event) => askAI(event, text)}>{text}</button>)}</div></section>;
+    if (section.key === "livings-ai") return <ALIAAgent key={section.key} section={section} settings={settings} />;
     if (section.key === "categories") return <section key={section.key} className="sl-home-section sl-home-categories" style={sectionStyle}><SectionHeading section={section} /><div className="sl-home-category-groups">{(settings.groups?.length ? settings.groups : placeholderGroups).map((group, groupIndex) => <article className="sl-home-category-group" key={`${group.title}-${groupIndex}`}><h3>{group.title}</h3>{renderLinks(group.items || [], "is-category")}</article>)}</div></section>;
     if (section.key === "digital-products" || section.key === "popular-2") return <section key={section.key} className={`sl-home-section ${section.key === "digital-products" ? "sl-home-digital" : "sl-home-popular-links"}`} style={sectionStyle}><SectionHeading section={section}>{section.settings?.ctaLabel && <button className="sl-v2-text-link" type="button" onClick={() => open(settings.ctaUrl || "/development")}>{settings.ctaLabel} <ArrowRight size={15} /></button>}</SectionHeading>{renderLinks(settings.items || [], "is-feature")}</section>;
     if (section.key === "popular") {
