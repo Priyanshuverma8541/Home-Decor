@@ -1,6 +1,7 @@
 const Order    = require("../models/Order");
 const Product  = require("../models/Product");
 const Lead     = require("../models/Lead");
+const { onLeadCreated } = require("../services/automationEngine");
 const Settings = require("../models/Settings");
 const Page = require("../models/Page");
 const PageEvent = require("../models/PageEvent");
@@ -135,7 +136,8 @@ exports.create = async (req, res) => {
         existing.convertedAt = new Date();
         await existing.save();
       } else {
-        await Lead.create({ tenantId: null, name: req.user?.fullName || guestName, phone, city: orderCity, source: orderSource || "website", status: "converted", convertedOrderId: order._id, convertedAt: new Date(), userId: req.user?._id });
+        const lead = await Lead.create({ tenantId: null, name: req.user?.fullName || guestName, phone, city: orderCity, source: orderSource || "website", status: "converted", convertedOrderId: order._id, convertedAt: new Date(), userId: req.user?._id });
+        await onLeadCreated(lead);
       }
     }
 

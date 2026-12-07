@@ -11,13 +11,13 @@ class GeminiRequestError extends Error {
   }
 }
 
-async function generateGeminiContent({ contents, generationConfig, systemInstruction, timeoutMs = 25000 }) {
+async function generateGeminiContent({ contents, generationConfig, systemInstruction, timeoutMs = 25000, model: requestedModel, fallbackModels: requestedFallbacks = [] }) {
   const apiKey = (process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) throw new GeminiRequestError(503, "NOT_CONFIGURED");
 
-  const primary = (process.env.GEMINI_MODEL || DEFAULT_MODEL).trim();
+  const primary = String(requestedModel || process.env.GEMINI_MODEL || DEFAULT_MODEL).trim();
   const configuredFallbacks = (process.env.GEMINI_FALLBACK_MODELS || "").split(",").map((model) => model.trim()).filter(Boolean);
-  const models = [...new Set([primary, ...configuredFallbacks, ...DEFAULT_FALLBACK_MODELS])].filter(Boolean);
+  const models = [...new Set([primary, ...requestedFallbacks, ...configuredFallbacks, ...DEFAULT_FALLBACK_MODELS])].filter(Boolean);
   let lastError = new GeminiRequestError(503, "UNAVAILABLE");
 
   for (let index = 0; index < models.length; index += 1) {

@@ -61,6 +61,7 @@
 
 const User = require("../models/User");
 const Lead = require("../models/Lead");
+const { onLeadCreated } = require("../services/automationEngine");
 const jwt  = require("jsonwebtoken");
 
 const signToken = (id) =>
@@ -86,7 +87,8 @@ exports.register = async (req, res) => {
     const user = await User.create({ fullName, phone, email, password, city: city || "", source: source || "website" });
 
     // Auto-create CRM lead
-    await Lead.create({ name: fullName, phone, email, city, source: source || "website", userId: user._id, status: "converted" });
+    const lead = await Lead.create({ name: fullName, phone, email, city, source: source || "website", userId: user._id, status: "converted" });
+    await onLeadCreated(lead);
 
     const token = signToken(user._id);
     res.status(201).json({ success: true, token, user: { _id: user._id, fullName: user.fullName, phone: user.phone, email: user.email, role: user.role, city: user.city } });

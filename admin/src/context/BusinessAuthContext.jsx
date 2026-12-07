@@ -25,6 +25,12 @@ export const businessAPI = {
   updateEnquiry: (slug, id, status) => client.patch(apiPath(slug, `/enquiries/${id}`), { status }),
   analytics: (slug) => client.get(apiPath(slug, "/analytics")),
   updateWebsite: (slug, website) => client.put(apiPath(slug, "/website"), website),
+  aiKnowledge: (slug) => client.get(apiPath(slug, "/ai/knowledge")),
+  createAIKnowledge: (slug, data) => client.post(apiPath(slug, "/ai/knowledge"), data),
+  updateAIKnowledge: (slug, id, data) => client.patch(apiPath(slug, `/ai/knowledge/${encodeURIComponent(id)}`), data),
+  deleteAIKnowledge: (slug, id) => client.delete(apiPath(slug, `/ai/knowledge/${encodeURIComponent(id)}`)),
+  chatAI: (slug, data) => client.post(apiPath(slug, "/ai/chat"), data),
+  aiIntelligence: (slug) => client.get(apiPath(slug, "/ai/intelligence")),
   pushSummary: () => client.get("/api/push/tenant/summary"),
   sendPush: (data) => client.post("/api/push/tenant/send", data),
 };

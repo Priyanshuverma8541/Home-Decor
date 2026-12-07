@@ -7,6 +7,7 @@ const PageSubmission = require("../models/PageSubmission");
 const PageTemplate = require("../models/PageTemplate");
 const Product = require("../models/Product");
 const Lead = require("../models/Lead");
+const { onLeadCreated } = require("../services/automationEngine");
 
 const PAGE_FIELDS = ["name", "slug", "description", "sourceType", "htmlContent", "sections", "settings", "customizations", "seo", "schedule", "campaignName"];
 const EVENT_TYPES = new Set(["page_view", "cta_click", "product_click", "form_view", "form_submit", "add_to_cart"]);
@@ -409,6 +410,7 @@ exports.submitForm = async (req, res) => {
     let leadId = null;
     if (email || phone || name) {
       const lead = await Lead.create({ name, email, phone, source: "website", tags: ["dynamic-page", page.slug] });
+      await onLeadCreated(lead);
       leadId = lead._id;
     }
     await PageSubmission.create({ pageId: page._id, formId: form.id, values, consents: consentRecords, leadId });

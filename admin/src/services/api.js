@@ -321,10 +321,26 @@ export const checklistAdminAPI = {
 };
 
 export const livingsAIAdminAPI = {
+  chat: (data) => api.post("/api/livings-ai/chat", data),
   knowledge: () => api.get("/api/livings-ai/admin/knowledge"),
   createKnowledge: (data) => api.post("/api/livings-ai/admin/knowledge", data),
   updateKnowledge: (id, data) => api.patch(`/api/livings-ai/admin/knowledge/${encodeURIComponent(id)}`, data),
   deleteKnowledge: (id) => api.delete(`/api/livings-ai/admin/knowledge/${encodeURIComponent(id)}`),
+  config: () => api.get("/api/livings-ai/admin/config"),
+  saveConfig: (data) => api.put("/api/livings-ai/admin/config", data),
+  testModel: (data) => api.post("/api/livings-ai/admin/models/test", data),
+  agents: () => api.get("/api/livings-ai/admin/agents"),
+  tools: () => api.get("/api/livings-ai/admin/tools"),
+  createAgent: (data) => api.post("/api/livings-ai/admin/agents", data),
+  updateAgent: (id, data) => api.patch(`/api/livings-ai/admin/agents/${encodeURIComponent(id)}`, data),
+  deleteAgent: (id) => api.delete(`/api/livings-ai/admin/agents/${encodeURIComponent(id)}`),
+  automations: () => api.get("/api/livings-ai/admin/automations"),
+  createAutomation: (data) => api.post("/api/livings-ai/admin/automations", data),
+  updateAutomation: (id, data) => api.patch(`/api/livings-ai/admin/automations/${encodeURIComponent(id)}`, data),
+  deleteAutomation: (id) => api.delete(`/api/livings-ai/admin/automations/${encodeURIComponent(id)}`),
+  simulateAutomation: (id, leadId) => api.post(`/api/livings-ai/admin/automations/${encodeURIComponent(id)}/simulate`, { leadId }),
+  runAutomation: (id, leadId) => api.post(`/api/livings-ai/admin/automations/${encodeURIComponent(id)}/run`, { leadId }),
+  intelligence: () => api.get("/api/livings-ai/admin/intelligence/lead-scoring"),
 };
 
 export const siteInformationAPI = {

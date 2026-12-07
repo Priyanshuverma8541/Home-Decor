@@ -1,4 +1,5 @@
 const Lead = require("../models/Lead");
+const { onLeadCreated } = require("../services/automationEngine");
 
 exports.getWhatsAppMarketing = async (req, res) => {
   try {
@@ -118,6 +119,7 @@ exports.create = async (req, res) => {
       tags: Array.isArray(body.tags) ? body.tags.filter((tag) => typeof tag === "string").slice(0, 12).map((tag) => tag.slice(0, 80)) : [],
       notes: Array.isArray(body.notes) ? body.notes.filter((note) => typeof note?.text === "string").slice(0, 5).map((note) => ({ text: note.text.slice(0, 3000) })) : [],
     });
+    await onLeadCreated(lead);
     res.status(201).json({ success: true, lead });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
