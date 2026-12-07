@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { Activity, Bot, BookOpen, CircleAlert, Cpu, Mic, Play, Plus, RefreshCw, Save, Sparkles, Trash2, UserRound, Workflow, X } from "lucide-react";
+import { Activity, Bot, BookOpen, CircleAlert, Cpu, Mic, Play, Plus, RefreshCw, Save, Sparkles, Trash2, UserRound, Workflow, X, GraduationCap } from "lucide-react";
 import toast from "react-hot-toast";
 import { leadAPI, livingsAIAdminAPI } from "../../services/api.js";
 import LivingsAIKnowledge from "./LivingsAIKnowledge.jsx";
+import ALIADevelopmentRoadmap from "./ALIADevelopmentRoadmap.jsx";
 
-const TABS = [["identity", "Identity & homepage", UserRound], ["voice", "Voice", Mic], ["intelligence", "Intelligence", Activity], ["models", "LLM models", Cpu], ["agents", "Agents", Bot], ["automations", "Automation studio", Workflow], ["rag", "RAG knowledge", BookOpen]];
+const TABS = [["identity", "Identity & homepage", UserRound], ["voice", "Voice", Mic], ["intelligence", "Intelligence", Activity], ["models", "LLM models", Cpu], ["agents", "Agents", Bot], ["automations", "Automation studio", Workflow], ["rag", "RAG knowledge", BookOpen], ["roadmap", "Learning & roadmap", GraduationCap]];
 const box = { background: "#fff", border: "1px solid #eee4da", borderRadius: 13, padding: 16 };
 const input = { width: "100%", minWidth: 0, boxSizing: "border-box", border: "1px solid #e7dbce", borderRadius: 8, padding: "9px 10px", font: "inherit", color: "#38271e", background: "#fff" };
 const primary = { border: 0, borderRadius: 8, padding: "9px 12px", display: "inline-flex", alignItems: "center", gap: 6, background: "#315345", color: "white", fontWeight: 700, cursor: "pointer" };
@@ -59,6 +60,8 @@ export default function LivingsAIStudio() {
   return <div style={{ display: "grid", gap: 16, color: "#38271e" }}>
     <header style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "start", flexWrap: "wrap" }}><div><p className="section-tag">Savitri Intelligence System</p><h2 style={{ margin: 0 }}>ALIA Agent Development Centre</h2><p style={{ ...muted, margin: "5px 0 0" }}>Configure ALIA’s identity, voice, homepage experience, knowledge, models, and approved actions.</p></div><button type="button" onClick={load} style={secondary}><RefreshCw size={14}/>Refresh</button></header>
     <nav aria-label="Livings AI tools" style={{ display: "flex", gap: 5, overflowX: "auto", borderBottom: "1px solid #eadfd4" }}>{TABS.map(([id, label, Icon]) => <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? "page" : undefined} style={{ display: "inline-flex", gap: 7, alignItems: "center", flex: "0 0 auto", padding: "9px 11px", border: 0, borderBottom: tab === id ? "2px solid #315345" : "2px solid transparent", background: "transparent", color: tab === id ? "#315345" : "#705c48", fontWeight: 700, cursor: "pointer" }}><Icon size={15}/>{label}</button>)}</nav>
+
+    {tab === "roadmap" && <ALIADevelopmentRoadmap/>}
 
     {tab === "identity" && <form onSubmit={saveConfig} style={{ ...box, display: "grid", gap: 12 }}>
       <div><h3 style={{ margin: 0 }}>ALIA identity and homepage</h3><p style={{ ...muted, margin: "4px 0 0" }}>These public settings control the ALIA assistant shown directly below the Savitri homepage destination bar. API keys stay in backend environment settings.</p></div>

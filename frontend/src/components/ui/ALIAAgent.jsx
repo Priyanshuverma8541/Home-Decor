@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, Bot, LoaderCircle, Mic, MicOff, Sparkles, Volume2 } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { ArrowRight, Bot, LoaderCircle, Mic, MicOff, Sparkles, Video, Volume2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { livingsAIAPI } from "../../services/api.js";
 import "./ALIAAgent.css";
 
+const ALIAFullScreenLive = lazy(() => import("./ALIAFullScreenLive.jsx"));
 const DEFAULT_CONFIG = { enabled: true, homepageEnabled: true, displayName: "ALIA", welcomeMessage: "Hi, I’m ALIA. What would you like to explore today?", avatarUrl: "/brand/alia-portrait.png", voiceEnabled: true, voiceLanguage: "en-IN", voiceRate: 0.96, voicePitch: 1.04 };
 const starters = ["What can I do on Savitri Livings?", "Help me find something", "Where should I start?"];
 
@@ -14,6 +15,7 @@ export default function ALIAAgent({ section, settings = {} }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("ready");
   const [error, setError] = useState("");
+  const [liveOpen, setLiveOpen] = useState(false);
   const recognitionRef = useRef(null);
   const startRecognitionRef = useRef(null);
   const voiceActiveRef = useRef(false);
@@ -132,9 +134,10 @@ export default function ALIAAgent({ section, settings = {} }) {
           {config.voiceEnabled !== false && <button type="button" className={`alia-mic ${status === "listening" || status === "speaking" ? "is-active" : ""}`} onClick={toggleVoice} aria-label={voiceActiveRef.current ? "Stop voice conversation" : "Start voice conversation"} title={voiceActiveRef.current ? "Stop voice conversation" : "Start voice conversation"}>{voiceActiveRef.current ? <MicOff size={17} /> : <Mic size={17} />}</button>}
           <button type="submit" className="alia-send" aria-label="Send to ALIA" disabled={!query.trim() || status === "thinking"}><ArrowRight size={17} /></button>
         </form>
-        <div className="alia-conversation-footer"><span><Volume2 size={13} /> Voice language · {languageNames[config.voiceLanguage] || "English (India)"}</span><button type="button" onClick={() => navigate("/livings-ai", { state: { from: "/" } })}>Open full conversation <ArrowRight size={13} /></button></div>
+        <div className="alia-conversation-footer"><span><Volume2 size={13} /> Voice language · {languageNames[config.voiceLanguage] || "English (India)"}</span><button type="button" className="alia-live-launch" onClick={() => setLiveOpen(true)}><Video size={14}/> Face-to-face live</button><button type="button" onClick={() => navigate("/livings-ai", { state: { from: "/" } })}>Open full conversation <ArrowRight size={13} /></button></div>
         <small className="alia-privacy-note">Microphone audio is processed by the speech service provided by your browser. Text chat uses Savitri Livings AI.</small>
       </div>
     </div>
+    <Suspense fallback={null}><ALIAFullScreenLive open={liveOpen} onClose={() => setLiveOpen(false)} config={config}/></Suspense>
   </section>;
 }
