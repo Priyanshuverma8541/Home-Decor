@@ -76,8 +76,9 @@ router.delete("/content/:id", async (req, res, next) => {
 });
 
 router.get("/integrations", (_req, res) => res.json({ success: true, integrations: {
-  email: { configured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER), provider: process.env.SMTP_HOST ? "SMTP" : null },
-  whatsapp: { configured: Boolean(process.env.WHATSAPP_ACCESS_TOKEN) },
+  push: { configured: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT), provider: "Web Push" },
+  email: { configured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS), provider: process.env.SMTP_HOST ? "SMTP" : null },
+  whatsapp: { configured: Boolean(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) },
   instagram: { configured: Boolean(process.env.INSTAGRAM_ACCESS_TOKEN) },
   thikana: { configured: true, source: "shared Savitri Livings marketplace" },
 } }));

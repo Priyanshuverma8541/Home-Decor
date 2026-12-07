@@ -1,5 +1,5 @@
 import { NavLink, Link, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Package, ShoppingBag, Users, Megaphone, Settings, LogOut, Leaf, UserCheck, BarChart2, Store, ShieldCheck, FileText, KeyRound, Paintbrush, FileSpreadsheet, TrendingUp, Sparkles, Compass, ContactRound, BriefcaseBusiness, Coins, Blocks, Hammer, Gamepad2 } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingBag, Users, Settings, LogOut, Leaf, UserCheck, BarChart2, Store, ShieldCheck, FileText, KeyRound, Paintbrush, FileSpreadsheet, TrendingUp, Sparkles, Compass, ContactRound, BriefcaseBusiness, Coins, Blocks, Hammer, Gamepad2 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 const LINKS = [
@@ -13,8 +13,6 @@ const LINKS = [
   { to:"/products",  Icon:Package,         label:"Products"            },
   { to:"/users-data", Icon:Users,           label:"Users Data"          },
   { to:"/marketplace", Icon:Store,         label:"Marketplace"         },
-  { to:"/marketing", Icon:Megaphone,       label:"Marketing Cloud"     },
-  { to:"/push-notifications", Icon:Megaphone, label:"Push Notifications" },
   { to:"/platform", Icon:KeyRound, label:"Platform Apps & Keys" },
   { to:"/modules", Icon:Blocks, label:"Product & Module Management" },
   { to:"/buildhub", Icon:Hammer, label:"BuildHub" },

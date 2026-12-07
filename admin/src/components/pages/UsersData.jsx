@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
-import { Activity, BarChart3, Bell, BriefcaseBusiness, Heart, Radio, RefreshCw, Star, Users } from "lucide-react";
+import { Activity, BarChart3, Bell, BriefcaseBusiness, Heart, Radio, RefreshCw, Star, Users, Megaphone } from "lucide-react";
 import CRM from "./CRM.jsx";
 import Audience from "./Audience.jsx";
 import Analytics from "./Analytics.jsx";
 import { Partners, Campaigns } from "./OtherPages.jsx";
+import MarketingCloud from "./MarketingCloud.jsx";
 import { API_BASE_URL, audienceExperienceAdminAPI } from "../../services/api.js";
 
 const shell = { display: "grid", gap: 18, color: "#2c1f14" };
@@ -12,7 +13,7 @@ const card = { background: "#fff", border: "1px solid #eee4da", borderRadius: 15
 const muted = { color: "#8b7866", fontSize: 12 };
 const elapsed = (date) => { const seconds = Math.max(0, Math.floor((Date.now() - new Date(date).getTime()) / 1000)); return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`; };
 const TABS = [
-  ["audience", "Audience", Users], ["crm", "CRM & Leads", BriefcaseBusiness], ["partners", "Partners", Users], ["campaigns", "Campaigns", Bell], ["analytics", "Analytics", BarChart3], ["live", "Live visitors", Radio], ["reviews", "Likes & Reviews", Heart], ["personalization", "Personalization", Star],
+  ["audience", "Audience", Users], ["crm", "CRM & Leads", BriefcaseBusiness], ["partners", "Partners", Users], ["marketing", "Marketing Cloud", Megaphone], ["campaigns", "Campaigns", Bell], ["analytics", "Analytics", BarChart3], ["live", "Live visitors", Radio], ["reviews", "Likes & Reviews", Heart], ["personalization", "Personalization", Star],
 ];
 
 function LiveVisitors() {
@@ -66,6 +67,6 @@ const buttonStyle = { border: "1px solid #e7dbce", borderRadius: 9, padding: "8p
 
 export default function UsersData() {
   const [tab, setTab] = useState("audience");
-  const content = { audience: <Audience/>, crm: <CRM/>, partners: <Partners/>, campaigns: <Campaigns/>, analytics: <><AudienceAnalytics/><Analytics/></>, live: <LiveVisitors/>, reviews: <ReviewsAdmin/>, personalization: <PersonalizationAdmin/> }[tab];
+  const content = { audience: <Audience/>, crm: <CRM/>, partners: <Partners/>, marketing: <MarketingCloud/>, campaigns: <Campaigns/>, analytics: <><AudienceAnalytics/><Analytics/></>, live: <LiveVisitors/>, reviews: <ReviewsAdmin/>, personalization: <PersonalizationAdmin/> }[tab];
   return <main style={{ display: "grid", gap: 18 }}><header><p className="section-tag">Savitri Livings administration</p><h1 style={{ margin: "0 0 4px", color: "#2c1f14" }}>Users Data</h1><p style={{ margin: 0, color: "#8b7866", fontSize: 13 }}>Audience profiles, relationships, campaigns, engagement and experience in one workspace.</p></header><nav aria-label="Users Data sections" style={{ display: "flex", gap: 7, overflowX: "auto", borderBottom: "1px solid #eadfd4", paddingBottom: 8 }}>{TABS.map(([id, label, Icon]) => <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? "page" : undefined} style={{ flex: "0 0 auto", display: "inline-flex", alignItems: "center", gap: 7, padding: "9px 11px", borderRadius: 10, border: tab === id ? "1px solid #b66a3d" : "1px solid #eadfd4", background: tab === id ? "#fff1e7" : "white", color: "#513e2c", fontWeight: 650, cursor: "pointer" }}><Icon size={15}/>{label}</button>)}</nav><section key={tab}>{content}</section></main>;
 }
