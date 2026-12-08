@@ -222,12 +222,15 @@ const safeConfig = (config) => ({
 const defaultAvatarProfile = {
   skinColor: "#d7a982", eyeColor: "#725039", hairColor: "#8c412a",
   hoodieColor: "#31383b", headphoneColor: "#34383c", motionIntensity: 0.55,
+  faceWidth: 1, jawWidth: 0.96, chinLength: 1, eyeScale: 1, eyeSpacing: 1,
+  noseWidth: 1, noseLength: 1, lipWidth: 1, lipFullness: 0.9, cheekFullness: 0.35, hairVolume: 1,
 };
 function safeAvatarProfile(value) {
   const profile = value && typeof value === "object" && !Array.isArray(value) ? value : {};
   const color = (key) => /^#[0-9a-f]{6}$/i.test(profile[key]) ? profile[key] : defaultAvatarProfile[key];
-  const motionIntensity = Number(profile.motionIntensity);
-  return { skinColor: color("skinColor"), eyeColor: color("eyeColor"), hairColor: color("hairColor"), hoodieColor: color("hoodieColor"), headphoneColor: color("headphoneColor"), motionIntensity: Number.isFinite(motionIntensity) ? Math.min(1, Math.max(0, motionIntensity)) : defaultAvatarProfile.motionIntensity };
+  const ranges = { motionIntensity: [0, 1], faceWidth: [0.86, 1.14], jawWidth: [0.72, 1.15], chinLength: [0.82, 1.18], eyeScale: [0.82, 1.18], eyeSpacing: [0.82, 1.18], noseWidth: [0.75, 1.25], noseLength: [0.78, 1.22], lipWidth: [0.78, 1.22], lipFullness: [0.65, 1.3], cheekFullness: [0, 1], hairVolume: [0.82, 1.2] };
+  const number = (key) => { const parsed = Number(profile[key]); const [min, max] = ranges[key]; return Number.isFinite(parsed) ? Math.max(min, Math.min(max, parsed)) : defaultAvatarProfile[key]; };
+  return { skinColor: color("skinColor"), eyeColor: color("eyeColor"), hairColor: color("hairColor"), hoodieColor: color("hoodieColor"), headphoneColor: color("headphoneColor"), ...Object.fromEntries(Object.keys(ranges).map((key) => [key, number(key)])) };
 }
 const safePublicConfig = (config) => {
   const { enabled, homepageEnabled, displayName, welcomeMessage, avatarProfile, voiceEnabled, voiceLanguage, voiceRate, voicePitch } = safeConfig(config);
@@ -245,7 +248,8 @@ router.get("/public/config", async (_req, res) => {
 
 router.get("/admin/config", protect, adminOnly, async (_req, res) => {
   const config = await AIConfig.findOne({ key: "global" }).lean();
-  return res.json({ success: true, config: safeConfig(config), providers: providerStatus() });
+  const avatarRevisions = (config?.avatarRevisions || []).slice(-20).map((revision) => ({ version: revision.version, avatarProfile: safeAvatarProfile(revision.avatarProfile), createdAt: revision.createdAt }));
+  return res.json({ success: true, config: { ...safeConfig(config), avatarRevisions }, providers: providerStatus() });
 });
 router.put("/admin/config", protect, adminOnly, async (req, res) => {
   const provider = ["gemini", "openai", "anthropic"].includes(req.body?.provider) ? req.body.provider : "";
@@ -261,13 +265,19 @@ router.put("/admin/config", protect, adminOnly, async (req, res) => {
   if (!provider || !["gemini", "openai", "anthropic"].includes(provider)) return res.status(400).json({ success: false, message: "Choose a supported AI provider." });
   if (!Number.isFinite(temperature) || temperature < 0 || temperature > 1 || !Number.isInteger(maxOutputTokens) || maxOutputTokens < 100 || maxOutputTokens > 4000) return res.status(400).json({ success: false, message: "Temperature must be 0–1 and output tokens 100–4000." });
   try {
+    const existing = await AIConfig.findOne({ key: "global" }).lean();
+    const currentAvatar = safeAvatarProfile(existing?.avatarProfile);
+    const avatarRevisions = [...(existing?.avatarRevisions || [])];
+    if (JSON.stringify(currentAvatar) !== JSON.stringify(avatarProfile)) {
+      avatarRevisions.push({ version: (avatarRevisions.at(-1)?.version || 0) + 1, avatarProfile, createdAt: new Date(), updatedBy: req.user._id });
+    }
     const config = await AIConfig.findOneAndUpdate({ key: "global" }, { $set: {
       provider, model, temperature, maxOutputTokens, ragEnabled: req.body?.ragEnabled !== false,
       enabled: req.body?.enabled !== false, homepageEnabled: req.body?.homepageEnabled !== false,
       displayName, welcomeMessage, avatarProfile, persona,
-      voiceEnabled: req.body?.voiceEnabled !== false, voiceLanguage, voiceRate, voicePitch, updatedBy: req.user._id,
+      voiceEnabled: req.body?.voiceEnabled !== false, voiceLanguage, voiceRate, voicePitch, avatarRevisions: avatarRevisions.slice(-20), updatedBy: req.user._id,
     } }, { upsert: true, new: true, runValidators: true });
-    return res.json({ success: true, config: safeConfig(config), providers: providerStatus() });
+    return res.json({ success: true, config: { ...safeConfig(config), avatarRevisions: (config.avatarRevisions || []).slice(-20).map((revision) => ({ version: revision.version, avatarProfile: safeAvatarProfile(revision.avatarProfile), createdAt: revision.createdAt })) }, providers: providerStatus() });
   } catch { return res.status(400).json({ success: false, message: "Could not save LivingsAI settings." }); }
 });
 router.post("/admin/models/test", protect, adminOnly, async (req, res) => {

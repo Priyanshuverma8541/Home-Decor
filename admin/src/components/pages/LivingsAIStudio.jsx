@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { Activity, Bot, BookOpen, CircleAlert, Cpu, Mic, Play, Plus, RefreshCw, Save, Sparkles, Trash2, UserRound, Workflow, X, GraduationCap } from "lucide-react";
+import { Activity, Bot, BookOpen, CircleAlert, Cpu, Mic, Play, Plus, RefreshCw, Save, Sparkles, Trash2, UserRound, Workflow, X, GraduationCap, ScanFace } from "lucide-react";
 import toast from "react-hot-toast";
 import { leadAPI, livingsAIAdminAPI } from "../../services/api.js";
 import LivingsAIKnowledge from "./LivingsAIKnowledge.jsx";
 import ALIADevelopmentRoadmap from "./ALIADevelopmentRoadmap.jsx";
+import ALIACharacterStudio from "./ALIACharacterStudio.jsx";
+import { ALIA_CHARACTER_IDENTITY } from "../../../../frontend/src/components/ui/aliaIdentity.js";
 
-const TABS = [["identity", "Identity & homepage", UserRound], ["voice", "Voice", Mic], ["intelligence", "Intelligence", Activity], ["models", "LLM models", Cpu], ["agents", "Agents", Bot], ["automations", "Automation studio", Workflow], ["rag", "RAG knowledge", BookOpen], ["roadmap", "Learning & roadmap", GraduationCap]];
+const TABS = [["identity", "Identity & homepage", UserRound], ["character", "Character studio", ScanFace], ["voice", "Voice", Mic], ["intelligence", "Intelligence", Activity], ["models", "LLM models", Cpu], ["agents", "Agents", Bot], ["automations", "Automation studio", Workflow], ["rag", "RAG knowledge", BookOpen], ["roadmap", "Learning & roadmap", GraduationCap]];
 const box = { background: "#fff", border: "1px solid #eee4da", borderRadius: 13, padding: 16 };
 const input = { width: "100%", minWidth: 0, boxSizing: "border-box", border: "1px solid #e7dbce", borderRadius: 8, padding: "9px 10px", font: "inherit", color: "#38271e", background: "#fff" };
 const primary = { border: 0, borderRadius: 8, padding: "9px 12px", display: "inline-flex", alignItems: "center", gap: 6, background: "#315345", color: "white", fontWeight: 700, cursor: "pointer" };
@@ -18,7 +20,7 @@ const actionNames = ["add_lead_tag", "set_follow_up", "set_lead_status"];
 
 export default function LivingsAIStudio() {
   const [tab, setTab] = useState("intelligence");
-  const [providers, setProviders] = useState([]), [config, setConfig] = useState({ provider: "gemini", model: "", temperature: 0.35, maxOutputTokens: 1100, ragEnabled: true, enabled: true, homepageEnabled: true, displayName: "ALIA", welcomeMessage: "Hi, I’m ALIA. What would you like to explore today?", avatarProfile: { skinColor: "#d7a982", eyeColor: "#725039", hairColor: "#8c412a", hoodieColor: "#31383b", headphoneColor: "#34383c", motionIntensity: 0.55 }, persona: "Be warm, attentive, natural, respectful, and concise. Use English, Hindi, or Hinglish in response to the visitor’s language. Be transparent that you are an AI assistant.", voiceEnabled: true, voiceLanguage: "en-IN", voiceRate: 0.96, voicePitch: 1.04 });
+  const [providers, setProviders] = useState([]), [config, setConfig] = useState({ provider: "gemini", model: "", temperature: 0.35, maxOutputTokens: 1100, ragEnabled: true, enabled: true, homepageEnabled: true, displayName: "ALIA", welcomeMessage: "Hi, I’m ALIA. What would you like to explore today?", avatarProfile: ALIA_CHARACTER_IDENTITY.appearance, persona: "Be warm, attentive, natural, respectful, and concise. Use English, Hindi, or Hinglish in response to the visitor’s language. Be transparent that you are an AI assistant.", voiceEnabled: true, voiceLanguage: "en-IN", voiceRate: 0.96, voicePitch: 1.04, avatarRevisions: [] });
   const [agents, setAgents] = useState([]), [availableTools, setAvailableTools] = useState([]), [automations, setAutomations] = useState([]), [runs, setRuns] = useState([]), [intelligence, setIntelligence] = useState(null), [leads, setLeads] = useState([]);
   const [agentForm, setAgentForm] = useState(blankAgent), [editingAgent, setEditingAgent] = useState(""), [automationForm, setAutomationForm] = useState(blankAutomation), [editingAutomation, setEditingAutomation] = useState("");
   const [selectedLead, setSelectedLead] = useState(""), [simulation, setSimulation] = useState(null), [busy, setBusy] = useState(false), [loading, setLoading] = useState(true), [testing, setTesting] = useState(false), [testResult, setTestResult] = useState("");
@@ -38,7 +40,8 @@ export default function LivingsAIStudio() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  const saveConfig = async (event) => { event.preventDefault(); setBusy(true); try { const { data } = await livingsAIAdminAPI.saveConfig(config); setConfig(data.config); setProviders(data.providers || providers); toast.success("ALIA settings saved."); } catch (error) { toast.error(error.response?.data?.message || "Could not save ALIA settings."); } finally { setBusy(false); } };
+  const saveConfig = async (event, nextConfig = config) => { event?.preventDefault?.(); setBusy(true); try { const { data } = await livingsAIAdminAPI.saveConfig(nextConfig); setConfig(data.config); setProviders(data.providers || providers); toast.success("ALIA settings saved."); } catch (error) { toast.error(error.response?.data?.message || "Could not save ALIA settings."); } finally { setBusy(false); } };
+  const saveAppearance = (avatarProfile) => saveConfig(undefined, { ...config, avatarProfile });
   const testProvider = async () => { setTesting(true); setTestResult(""); try { const { data } = await livingsAIAdminAPI.testModel({ provider: config.provider, model: config.model }); setTestResult(`${data.provider} · ${data.model}: ${data.response}`); } catch (error) { setTestResult(error.response?.data?.message || "Provider connection test failed."); } finally { setTesting(false); } };
 
   const editAgent = (agent) => { setEditingAgent(agent.id); setAgentForm({ key: agent.key, name: agent.name, audience: agent.audience, description: agent.description || "", instructions: agent.instructions || "", provider: agent.provider || "inherit", model: agent.model || "", tools: agent.tools || [], enabled: agent.enabled !== false }); };
@@ -81,6 +84,8 @@ export default function LivingsAIStudio() {
       <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}><input type="checkbox" checked={config.homepageEnabled !== false} onChange={(e) => setConfig({ ...config, homepageEnabled: e.target.checked })}/>Show ALIA on homepage</label>
       <button disabled={busy} style={primary}><Save size={14}/>Save ALIA identity</button>
     </form>}
+
+    {tab === "character" && <ALIACharacterStudio profile={config.avatarProfile} revisions={config.avatarRevisions || []} onSave={saveAppearance} busy={busy}/>}
 
     {tab === "voice" && <form onSubmit={saveConfig} style={{ ...box, display: "grid", gap: 12 }}>
       <div><h3 style={{ margin: 0 }}>Voice interaction</h3><p style={{ ...muted, margin: "4px 0 0" }}>The homepage uses browser speech recognition and speech synthesis with ALIA’s existing Savitri AI chat service. Browser support and available voices vary by device.</p></div>

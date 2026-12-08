@@ -5,6 +5,8 @@ export const ALIA_CHARACTER_IDENTITY = Object.freeze({
   appearance: Object.freeze({
     skinColor: "#d7a982", eyeColor: "#725039", hairColor: "#8c412a",
     hoodieColor: "#31383b", headphoneColor: "#34383c", motionIntensity: 0.55,
+    faceWidth: 1, jawWidth: 0.96, chinLength: 1, eyeScale: 1, eyeSpacing: 1,
+    noseWidth: 1, noseLength: 1, lipWidth: 1, lipFullness: 0.9, cheekFullness: 0.35, hairVolume: 1,
   }),
 });
 
