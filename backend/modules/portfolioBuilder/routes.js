@@ -26,7 +26,7 @@ const safeProfile = (input) => {
       id: text(section.id, 80) || `section-${index + 1}`,
       type: ["hero", "heading", "text", "about", "work", "skills", "services", "experience", "education", "image", "imageText", "video", "button", "products", "productCarousel", "categoryGrid", "collection", "faq", "form", "countdown", "testimonials", "socialLinks", "whatsapp", "referral", "custom", "portfolioGrid", "skillCloud", "contact", "code"].includes(section.type) ? section.type : "custom",
       title: text(section.title, 120), body: text(section.body, 1500), items: section.items.slice(0, 30).map((item) => text(item, 500)),
-      image: safeUrl(section.image), alt: text(section.alt, 240), ctaText: text(section.ctaText, 80), ctaUrl: safeUrl(section.ctaUrl),
+      image: safeUrl(section.image), alt: text(section.alt, 240), ctaText: text(section.ctaText, 80), ctaUrl: safeUrl(section.ctaUrl), successMessage: text(section.successMessage, 240, "Thanks for reaching out. Your response has been received."),
       ...(section.type === "code" ? { html: text(section.html, 30_000), css: text(section.css, 30_000), js: text(section.js, 30_000) } : {}),
     })),
   };
@@ -68,7 +68,7 @@ const toSavitriPage = (project) => {
     if (sectionType === "button") mapped.action = "link";
     if (sectionType === "whatsapp") mapped.action = "whatsapp";
     if (sectionType === "referral") mapped.action = "link";
-    if (sectionType === "form") { mapped.fields = [{ name: "name", label: "Your name", type: "text", required: true }, { name: "email", label: "Email address", type: "email", required: true }, { name: "message", label: "Project details", type: "textarea", required: true }]; mapped.submitText = "Send enquiry"; mapped.successMessage = "Thank you. Your enquiry has been received."; mapped.consents = []; }
+    if (sectionType === "form") { mapped.fields = [{ name: "name", label: "Your name", type: "text", required: true }, { name: "email", label: "Email address", type: "email", required: true }, { name: "message", label: "Project details", type: "textarea", required: true }]; mapped.submitText = "Send enquiry"; mapped.successMessage = section.successMessage || "Thank you. Your enquiry has been received."; mapped.consents = []; }
     return mapped;
   });
   return {
