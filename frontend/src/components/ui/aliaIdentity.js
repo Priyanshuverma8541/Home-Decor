@@ -1,15 +1,10 @@
 export const ALIA_CHARACTER_IDENTITY = Object.freeze({
   id: "alia-reference-v1",
   name: "ALIA",
-  identityVersion: "reference-v1",
-  defaultPortrait: "/brand/alia/neutral.webp",
-  expressions: Object.freeze({
-    neutral: "/brand/alia/neutral.webp",
-    listening: "/brand/alia/listening.webp",
-    thinking: "/brand/alia/thinking.webp",
-    smile: "/brand/alia/smile.webp",
-    excited: "/brand/alia/excited.webp",
-    concerned: "/brand/alia/concerned.webp",
+  identityVersion: "alia-3d-v1",
+  appearance: Object.freeze({
+    skinColor: "#d7a982", eyeColor: "#725039", hairColor: "#8c412a",
+    hoodieColor: "#31383b", headphoneColor: "#34383c", motionIntensity: 0.55,
   }),
 });
 
@@ -27,6 +22,3 @@ export function getAliaExpression(state) {
   return STATE_TO_EXPRESSION[String(state || "idle").toLowerCase()] || "neutral";
 }
 
-export function getAliaExpressionAssetMap(config = {}) {
-  return { ...ALIA_CHARACTER_IDENTITY.expressions, ...(config.expressionAssets || {}) };
-}

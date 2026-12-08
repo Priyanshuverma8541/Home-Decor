@@ -2,12 +2,12 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { ArrowRight, Bot, LoaderCircle, Mic, MicOff, Sparkles, Video, Volume2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { livingsAIAPI } from "../../services/api.js";
-import ALIAAvatarStage from "./ALIAAvatarStage.jsx";
 import { ALIA_CHARACTER_IDENTITY } from "./aliaIdentity.js";
 import "./ALIAAgent.css";
 
+const ALIAAvatarStage = lazy(() => import("./ALIAAvatarStage.jsx"));
 const ALIAFullScreenLive = lazy(() => import("./ALIAFullScreenLive.jsx"));
-const DEFAULT_CONFIG = { enabled: true, homepageEnabled: true, displayName: ALIA_CHARACTER_IDENTITY.name, welcomeMessage: "Hi, I’m ALIA. What would you like to explore today?", avatarUrl: ALIA_CHARACTER_IDENTITY.defaultPortrait, expressionAssets: ALIA_CHARACTER_IDENTITY.expressions, voiceEnabled: true, voiceLanguage: "en-IN", voiceRate: 0.96, voicePitch: 1.04 };
+const DEFAULT_CONFIG = { enabled: true, homepageEnabled: true, displayName: ALIA_CHARACTER_IDENTITY.name, welcomeMessage: "Hi, I’m ALIA. What would you like to explore today?", avatarProfile: ALIA_CHARACTER_IDENTITY.appearance, voiceEnabled: true, voiceLanguage: "en-IN", voiceRate: 0.96, voicePitch: 1.04 };
 const starters = ["What can I do on Savitri Livings?", "Help me find something", "Where should I start?"];
 
 export default function ALIAAgent({ section, settings = {}, sectionStyle = {} }) {
@@ -116,10 +116,10 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
         <h1 id="alia-home-title">{title}</h1>
         <p>{settings.description || section?.description || "Ask a question, explore the platform, or simply say hello."}</p>
         <div className={`alia-home-presence is-${status}`}><span className="alia-presence-dot" />{status === "listening" ? "Listening to you" : status === "thinking" ? `${name} is thinking` : status === "speaking" ? `${name} is speaking` : `${name} is here`}</div>
-        <div className={`alia-portrait is-${status}`}>
-          <div className="alia-portrait-aura" />
-          <ALIAAvatarStage state={status} config={config} className="alia-portrait-stage" compact />
-          <div className="alia-portrait-label"><b>{name}</b><span>AI ASSISTANT</span></div>
+        <div className={`alia-avatar-frame is-${status}`}>
+          <div className="alia-avatar-aura" />
+          <Suspense fallback={<div className="alia-avatar-loading" aria-hidden="true"/>}><ALIAAvatarStage state={status} config={config} className="alia-avatar-compact-stage" compact /></Suspense>
+          <div className="alia-avatar-label"><b>{name}</b><span>AI ASSISTANT</span></div>
           <div className="alia-voice-wave" aria-hidden="true">{Array.from({ length: 19 }, (_, index) => <i key={index} style={{ "--bar": (index % 5) + 1 }} />)}</div>
         </div>
       </div>

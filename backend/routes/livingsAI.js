@@ -215,29 +215,23 @@ const safeConfig = (config) => ({
   enabled: config?.enabled !== false, homepageEnabled: config?.homepageEnabled !== false,
   displayName: cleanText(config?.displayName, 60) || "ALIA",
   welcomeMessage: cleanText(config?.welcomeMessage, 500) || "Hi, I’m ALIA. What would you like to explore today?",
-  avatarUrl: safeAvatarUrl(config?.avatarUrl), expressionAssets: safeExpressionAssets(config?.expressionAssets), persona: cleanText(config?.persona, 1200) || "Be warm, attentive, natural, respectful, and concise. Use English, Hindi, or Hinglish to match the visitor. Be transparent that you are an AI assistant.",
+  avatarProfile: safeAvatarProfile(config?.avatarProfile), persona: cleanText(config?.persona, 1200) || "Be warm, attentive, natural, respectful, and concise. Use English, Hindi, or Hinglish to match the visitor. Be transparent that you are an AI assistant.",
   voiceEnabled: config?.voiceEnabled !== false, voiceLanguage: ["en-IN", "hi-IN", "en-US"].includes(config?.voiceLanguage) ? config.voiceLanguage : "en-IN",
   voiceRate: Number.isFinite(config?.voiceRate) ? config.voiceRate : 0.96, voicePitch: Number.isFinite(config?.voicePitch) ? config.voicePitch : 1.04,
 });
-function safeAvatarUrl(value) {
-  const url = cleanText(value, 500);
-  return /^\/(?!\/)[^\s]*$/.test(url) || /^https:\/\/[^\s]+$/i.test(url) ? url : "/brand/alia/neutral.webp";
-}
-const defaultExpressionAssets = {
-  neutral: "/brand/alia/neutral.webp", listening: "/brand/alia/listening.webp", thinking: "/brand/alia/thinking.webp",
-  smile: "/brand/alia/smile.webp", excited: "/brand/alia/excited.webp", concerned: "/brand/alia/concerned.webp",
+const defaultAvatarProfile = {
+  skinColor: "#d7a982", eyeColor: "#725039", hairColor: "#8c412a",
+  hoodieColor: "#31383b", headphoneColor: "#34383c", motionIntensity: 0.55,
 };
-function safeExpressionAssets(value) {
-  const assets = value && typeof value === "object" && !Array.isArray(value) ? value : {};
-  return Object.fromEntries(Object.entries(defaultExpressionAssets).map(([key, fallback]) => {
-    const candidate = cleanText(assets[key], 500);
-    const valid = /^\/(?!\/)[^\s]*$/.test(candidate) || /^https:\/\/[^\s]+$/i.test(candidate);
-    return [key, valid ? candidate : fallback];
-  }));
+function safeAvatarProfile(value) {
+  const profile = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  const color = (key) => /^#[0-9a-f]{6}$/i.test(profile[key]) ? profile[key] : defaultAvatarProfile[key];
+  const motionIntensity = Number(profile.motionIntensity);
+  return { skinColor: color("skinColor"), eyeColor: color("eyeColor"), hairColor: color("hairColor"), hoodieColor: color("hoodieColor"), headphoneColor: color("headphoneColor"), motionIntensity: Number.isFinite(motionIntensity) ? Math.min(1, Math.max(0, motionIntensity)) : defaultAvatarProfile.motionIntensity };
 }
 const safePublicConfig = (config) => {
-  const { enabled, homepageEnabled, displayName, welcomeMessage, avatarUrl, expressionAssets, voiceEnabled, voiceLanguage, voiceRate, voicePitch } = safeConfig(config);
-  return { enabled, homepageEnabled, displayName, welcomeMessage, avatarUrl, expressionAssets, voiceEnabled, voiceLanguage, voiceRate, voicePitch };
+  const { enabled, homepageEnabled, displayName, welcomeMessage, avatarProfile, voiceEnabled, voiceLanguage, voiceRate, voicePitch } = safeConfig(config);
+  return { enabled, homepageEnabled, displayName, welcomeMessage, avatarProfile, voiceEnabled, voiceLanguage, voiceRate, voicePitch };
 };
 
 router.get("/public/config", async (_req, res) => {
@@ -259,8 +253,7 @@ router.put("/admin/config", protect, adminOnly, async (req, res) => {
   const temperature = Number(req.body?.temperature), maxOutputTokens = Number(req.body?.maxOutputTokens);
   const displayName = cleanText(req.body?.displayName, 60) || "ALIA";
   const welcomeMessage = cleanText(req.body?.welcomeMessage, 500) || "Hi, I’m ALIA. What would you like to explore today?";
-  const avatarUrl = safeAvatarUrl(req.body?.avatarUrl);
-  const expressionAssets = safeExpressionAssets(req.body?.expressionAssets);
+  const avatarProfile = safeAvatarProfile(req.body?.avatarProfile);
   const persona = cleanText(req.body?.persona, 1200);
   const voiceLanguage = ["en-IN", "hi-IN", "en-US"].includes(req.body?.voiceLanguage) ? req.body.voiceLanguage : "";
   const voiceRate = Number(req.body?.voiceRate), voicePitch = Number(req.body?.voicePitch);
@@ -271,7 +264,7 @@ router.put("/admin/config", protect, adminOnly, async (req, res) => {
     const config = await AIConfig.findOneAndUpdate({ key: "global" }, { $set: {
       provider, model, temperature, maxOutputTokens, ragEnabled: req.body?.ragEnabled !== false,
       enabled: req.body?.enabled !== false, homepageEnabled: req.body?.homepageEnabled !== false,
-      displayName, welcomeMessage, avatarUrl, expressionAssets, persona,
+      displayName, welcomeMessage, avatarProfile, persona,
       voiceEnabled: req.body?.voiceEnabled !== false, voiceLanguage, voiceRate, voicePitch, updatedBy: req.user._id,
     } }, { upsert: true, new: true, runValidators: true });
     return res.json({ success: true, config: safeConfig(config), providers: providerStatus() });
