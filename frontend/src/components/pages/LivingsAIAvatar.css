@@ -1,0 +1,20 @@
+.livings-ai-workspace{grid-template-columns:minmax(270px,330px) minmax(0,1fr)}
+.livings-ai-character{display:flex;flex-direction:column;gap:10px;min-width:0;padding:14px;border-right:1px solid #eee8dd;background:linear-gradient(165deg,#f5f1e8,#fffdfa 78%)}
+.livings-ai-character-heading{display:flex;align-items:center;gap:8px;padding:1px 2px;color:#66786b;font-size:11px;font-weight:750}
+.livings-ai-character-heading .livings-ai-live-dot{flex:none}
+.livings-ai-character-stage{position:relative;flex:0 0 auto;height:clamp(270px,39vh,390px);overflow:hidden;border:1px solid #e6d5bc;border-radius:16px;background:radial-gradient(ellipse at 75% 18%,#dd986049,transparent 42%),linear-gradient(145deg,#332a25,#12191b);box-shadow:0 14px 34px #33261d22}
+.livings-ai-character-stage>.alia-avatar-stage{position:absolute;inset:0;border:0;border-radius:inherit;box-shadow:none}
+.livings-ai-character-loading{position:absolute;inset:0;background:radial-gradient(ellipse at 70% 20%,#ecad7040,transparent 37%),linear-gradient(145deg,#3c3029,#12191b)}
+.livings-ai-character-name{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 2px;color:#304638}
+.livings-ai-character-name b{font:600 19px Georgia,serif}
+.livings-ai-character-name span{color:#8a7553;font-size:8px;font-weight:800;letter-spacing:.1em}
+.livings-ai-character .livings-ai-context{padding:12px 2px 2px;border:0;border-top:1px solid #e9e1d4;background:transparent}
+.livings-ai-character .livings-ai-context b{margin-top:8px}
+.livings-ai-character-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.livings-ai-character-actions button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:7px 9px;border:1px solid #d9dfd5;border-radius:10px;background:white;color:#3b5d49;font:700 10px 'DM Sans',Arial,sans-serif;cursor:pointer}
+.livings-ai-character-actions button:hover,.livings-ai-character-actions button.is-active{border-color:#c5a469;background:#fffaf0;color:#73572c}
+.livings-ai-character-actions button.is-live{border-color:#315443;background:#315443;color:#fff}
+.livings-ai-character-note{display:flex;align-items:center;gap:5px;color:#9a9182;font-size:9px;line-height:1.4}
+.livings-ai-character-note svg{flex:none}
+@media(max-width:700px){.livings-ai-workspace{grid-template-columns:1fr}.livings-ai-character{display:grid;grid-template-columns:minmax(130px,42%) 1fr;grid-template-rows:auto auto 1fr auto;gap:8px;padding:10px;border-right:0;border-bottom:1px solid #eee8dd}.livings-ai-character-heading{grid-column:1/-1}.livings-ai-character-stage{grid-column:1;grid-row:2 / span 3;height:220px;min-height:190px}.livings-ai-character-name{grid-column:2;align-self:end;flex-direction:column;gap:2px}.livings-ai-character .livings-ai-context{grid-column:2;align-self:start;padding:8px 0;border-top:0}.livings-ai-character .livings-ai-context b{display:block;margin:5px 0 0}.livings-ai-character .livings-ai-context small{margin-top:5px}.livings-ai-character-actions{grid-column:2;align-self:end;grid-template-columns:1fr}.livings-ai-character-note{grid-column:2}.livings-ai-conversation{min-height:470px}}
+@media(max-width:390px){.livings-ai-character-stage{height:185px;min-height:175px}.livings-ai-character-actions button{min-height:34px;font-size:9px}.livings-ai-character-name b{font-size:17px}.livings-ai-character .livings-ai-context small{font-size:9px}}

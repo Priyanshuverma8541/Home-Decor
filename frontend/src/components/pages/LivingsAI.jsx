@@ -1,9 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowUp, BookOpen, Bot, ChevronRight, CircleHelp, ExternalLink, Sparkles, Trash2 } from "lucide-react";
+import { ArrowUp, BookOpen, Bot, Camera, ChevronRight, CircleHelp, ExternalLink, Mic, MicOff, Sparkles, Trash2, Video, Volume2 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { livingsAIAPI } from "../../services/api.js";
+import { ALIA_CHARACTER_IDENTITY } from "../ui/aliaIdentity.js";
 import "./LivingsAI.css";
+import "./LivingsAIAvatar.css";
+
+const ALIAAvatarStage = lazy(() => import("../ui/ALIAAvatarStage.jsx"));
+const ALIAFullScreenLive = lazy(() => import("../ui/ALIAFullScreenLive.jsx"));
 
 const suggestions = [
   "What can I do on Savitri Livings?",
@@ -57,27 +62,70 @@ export default function LivingsAI() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [assistantConfig, setAssistantConfig] = useState({ displayName: "ALIA", voiceEnabled: true, voiceLanguage: "en-IN", voiceRate: 0.96, voicePitch: 1.04, avatarProfile: ALIA_CHARACTER_IDENTITY.appearance });
+  const [voiceState, setVoiceState] = useState("idle");
+  const [liveOpen, setLiveOpen] = useState(false);
   const inputRef = useRef(null);
   const endRef = useRef(null);
+  const sendingRef = useRef(false);
+  const recognitionRef = useRef(null);
+  const startMicRef = useRef(null);
+  const voiceActiveRef = useRef(false);
+  const speechOutputRef = useRef(false);
   const audience = user?.role === "admin" ? "Savitri Livings team" : user?.role === "vendor" ? "Partner" : user ? "Customer" : "Guest";
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, sending]);
 
-  const send = async (event, suggestedText) => {
-    event?.preventDefault();
+  useEffect(() => { let active = true; livingsAIAPI.publicConfig().then(({ data }) => { if (active && data.config) setAssistantConfig((current) => ({ ...current, ...data.config })); }).catch(() => {}); return () => { active = false; }; }, []);
+  useEffect(() => () => { voiceActiveRef.current = false; recognitionRef.current?.stop?.(); window.speechSynthesis?.cancel(); }, []);
+
+  const speak = (text) => {
+    if (!assistantConfig.voiceEnabled || !window.speechSynthesis || !window.SpeechSynthesisUtterance) { setVoiceState("idle"); return; }
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = assistantConfig.voiceLanguage || "en-IN";
+    utterance.rate = Number(assistantConfig.voiceRate) || 0.96;
+    utterance.pitch = Number(assistantConfig.voicePitch) || 1.04;
+    const voices = window.speechSynthesis.getVoices();
+    utterance.voice = voices.find((voice) => voice.lang === utterance.lang && /female|zira|heera|priya|samantha/i.test(voice.name)) || voices.find((voice) => voice.lang === utterance.lang) || null;
+    speechOutputRef.current = true;
+    utterance.onstart = () => setVoiceState("speaking");
+    utterance.onend = () => { speechOutputRef.current = false; if (voiceActiveRef.current) { setVoiceState("listening"); window.setTimeout(() => startMicRef.current?.(), 300); } else setVoiceState("idle"); };
+    utterance.onerror = () => { speechOutputRef.current = false; setVoiceState("idle"); };
+    window.speechSynthesis.cancel(); window.speechSynthesis.speak(utterance);
+  };
+
+  function startMic() {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) { voiceActiveRef.current = false; setVoiceState("idle"); setError("Voice input is not available in this browser. You can still type to ALIA."); return; }
+    const recognizer = new Recognition();
+    recognizer.lang = assistantConfig.voiceLanguage || "en-IN"; recognizer.continuous = false; recognizer.interimResults = true;
+    recognitionRef.current = recognizer;
+    recognizer.onresult = (event) => { const result = event.results[event.results.length - 1]; const text = result?.[0]?.transcript?.trim(); if (text) setInput(text); if (result?.isFinal && text) { recognizer.stop(); send(undefined, text, { speakReply: true }); } };
+    recognizer.onerror = (event) => { if (["not-allowed", "service-not-allowed"].includes(event.error)) { voiceActiveRef.current = false; setVoiceState("idle"); setError("Allow microphone access in your browser to speak with ALIA."); } else if (!['no-speech', 'aborted'].includes(event.error)) setError("The microphone stopped. Try again or type your message."); };
+    recognizer.onend = () => { if (voiceActiveRef.current && !sendingRef.current && !speechOutputRef.current) window.setTimeout(() => startMicRef.current?.(), 300); };
+    try { recognizer.start(); setVoiceState("listening"); setError(""); } catch { voiceActiveRef.current = false; setVoiceState("idle"); setError("The microphone could not start. Check browser permissions and try again."); }
+  }
+  startMicRef.current = startMic;
+  const toggleVoice = () => { if (voiceActiveRef.current) { voiceActiveRef.current = false; speechOutputRef.current = false; recognitionRef.current?.stop?.(); recognitionRef.current = null; window.speechSynthesis?.cancel(); setVoiceState("idle"); } else { voiceActiveRef.current = true; startMic(); } };
+
+  const send = async (event, suggestedText, options = {}) => {
+    event?.preventDefault?.();
     const prompt = (suggestedText ?? input).trim();
-    if (!prompt || sending) return;
+    if (!prompt || sendingRef.current) return;
+    sendingRef.current = true;
     const history = messages.slice(-6).map((item) => ({ role: item.role === "assistant" ? "model" : "user", text: item.text }));
     setInput(""); setError(""); setSending(true);
     setMessages((current) => [...current, { id: crypto.randomUUID(), role: "user", text: prompt }]);
     try {
       const { data } = await livingsAIAPI.chat({ message: prompt, history, pagePath: fromPath });
       setMessages((current) => [...current, { id: crypto.randomUUID(), role: "assistant", text: data.answer, references: data.references || [] }]);
+      if (options.speakReply ?? voiceActiveRef.current) speak(data.answer || "I’m here. What would you like to explore?");
     } catch (requestError) {
       setError(requestError.response?.data?.message || "LivingsAI could not connect. Please try again.");
-    } finally { setSending(false); }
+    } finally { sendingRef.current = false; setSending(false); if (voiceActiveRef.current && !speechOutputRef.current) { setVoiceState("listening"); window.setTimeout(() => startMicRef.current?.(), 300); } }
   };
 
+  const avatarState = sending ? "thinking" : voiceState;
   return <main className="livings-ai-page">
     <div className="livings-ai-shell">
       <header className="livings-ai-heading">
@@ -87,18 +135,29 @@ export default function LivingsAI() {
       </header>
 
       <section className="livings-ai-workspace" aria-label="LivingsAI conversation">
-        <div className="livings-ai-context"><div><CircleHelp size={16}/><span>Page context</span></div><b>{currentPage}</b><small>LivingsAI uses this page name to tailor its guidance. It does not receive your private page records.</small></div>
+        <aside className="livings-ai-character">
+          <div className="livings-ai-character-heading"><span className="livings-ai-live-dot"/><span>{avatarState === "listening" ? "Listening to you" : avatarState === "thinking" ? "Thinking" : avatarState === "speaking" ? "Speaking" : "Here with you"}</span></div>
+          <div className="livings-ai-character-stage"><Suspense fallback={<div className="livings-ai-character-loading"/>}><ALIAAvatarStage state={avatarState} config={assistantConfig}/></Suspense></div>
+          <div className="livings-ai-character-name"><b>{assistantConfig.displayName || "ALIA"}</b><span>REAL-TIME 3D ASSISTANT</span></div>
+          <div className="livings-ai-context"><div><CircleHelp size={16}/><span>Page context</span></div><b>{currentPage}</b><small>ALIA uses this page name to tailor her guidance. She does not receive your private page records.</small></div>
+          <div className="livings-ai-character-actions">
+            {assistantConfig.voiceEnabled !== false && <button type="button" className={voiceActiveRef.current ? "is-active" : ""} onClick={toggleVoice}><Mic size={16}/>{voiceActiveRef.current ? "Stop voice" : "Talk by voice"}</button>}
+            <button type="button" className="is-live" onClick={() => setLiveOpen(true)}><Video size={16}/>Face-to-face</button>
+          </div>
+          <small className="livings-ai-character-note"><Volume2 size={12}/> Voice uses this browser’s speech services.</small>
+        </aside>
         <div className="livings-ai-conversation" aria-live="polite">
           {!messages.length ? <div className="livings-ai-welcome"><div className="livings-ai-welcome-icon"><Bot size={24}/></div><h2>{transportMode ? "Ask about getting around Kolkata" : careerMode ? "Explore Kolkata careers with LivingsAI" : "What would you like to know?"}</h2><p>{transportMode ? "Ask for bus routes between stops. LivingsAI checks the supplied route data and tells you when details need verification." : careerMode ? "Search the company directory, discover published roles, or prepare a role-specific pitch grounded in your own skills." : "Ask about Savitri Livings, find a feature, or get help understanding the page you came from."}</p><div className="livings-ai-suggestions">{(transportMode ? transportSuggestions : careerMode ? careerSuggestions : suggestions).map((suggestion) => <button key={suggestion} type="button" onClick={(event) => send(event, suggestion)} disabled={sending}>{suggestion}<ArrowUp size={14}/></button>)}</div></div> : <div className="livings-ai-message-list">{messages.map((message) => <article key={message.id} className={`livings-ai-message is-${message.role}`}><div className="livings-ai-avatar">{message.role === "assistant" ? <Sparkles size={15}/> : user?.fullName?.[0] || "Y"}</div><div className="livings-ai-message-body"><span className="livings-ai-message-name">{message.role === "assistant" ? "LivingsAI" : user?.fullName || "You"}</span><p>{message.text}</p><ReferenceList references={message.references}/></div></article>)}{sending && <article className="livings-ai-message is-assistant"><div className="livings-ai-avatar"><Sparkles size={15}/></div><div className="livings-ai-message-body"><span className="livings-ai-message-name">LivingsAI</span><div className="livings-ai-typing"><i/><i/><i/></div></div></article>}<div ref={endRef}/></div>}
         </div>
         <div className="livings-ai-composer-area">
           {error && <p className="livings-ai-error" role="alert">{error}</p>}
-          <form className="livings-ai-composer" onSubmit={send}><textarea ref={inputRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); } }} placeholder="Ask LivingsAI anything about Savitri Livings…" aria-label="Message LivingsAI" maxLength={1800} rows={2}/><button type="submit" aria-label="Send message" disabled={!input.trim() || sending}><ArrowUp size={18}/></button></form>
+          <form className="livings-ai-composer" onSubmit={send}><textarea ref={inputRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); } }} placeholder="Ask ALIA anything about Savitri Livings…" aria-label="Message ALIA" maxLength={1800} rows={2}/><button type="submit" aria-label="Send message to ALIA" disabled={!input.trim() || sending}><ArrowUp size={18}/></button></form>
           <div className="livings-ai-composer-meta"><span>Enter to send · Shift + Enter for a new line</span><button type="button" onClick={() => { setMessages([]); setError(""); setInput(""); inputRef.current?.focus(); }} disabled={!messages.length || sending}><Trash2 size={13}/>New conversation</button></div>
         </div>
       </section>
       <footer className="livings-ai-footer">Answers are generated by Gemini and grounded in Savitri Livings information. LivingsAI may be wrong; verify important details with the relevant team or page.</footer>
     </div>
+    <Suspense fallback={null}><ALIAFullScreenLive open={liveOpen} onClose={() => setLiveOpen(false)} config={assistantConfig}/></Suspense>
   </main>;
 }
 
