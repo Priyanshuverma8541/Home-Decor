@@ -25,10 +25,14 @@ export default function ExperienceSwitcher({ hidden = false, homepage = false })
   const { user } = useAuth();
   const config = useSiteConfig();
   const design = { background: "#17483f", textColor: "#21271f", activeColor: "#17483f", accentColor: "#e3bd68", tileBackground: "#fffdf5", maxWidth: 1500, paddingTop: 10, paddingRight: 18, paddingBottom: 10, paddingLeft: 18, marginTop: 8, gap: 12, tileWidth: 118, tilePadding: 7, tileGap: 6, imageHeight: 57, radius: 18, showDescriptions: true, ...(config.chrome?.secondaryNav || {}) };
+  const configuredMarginTop = Math.max(0, Number(design.marginTop) || 0);
+  const primaryNav = config.chrome?.primaryNav || {};
+  const primaryNavSpace = primaryNav.enabled === false ? 0 : Math.max(40, Math.min(180, Number(primaryNav.height) || 64)) + Math.max(0, Number(primaryNav.topOffset) || 0);
+  const navOffset = primaryNavSpace ? `calc(${primaryNavSpace}px + ${configuredMarginTop}px)` : `${configuredMarginTop}px`;
   const configured = Array.isArray(config.secondaryNav) && config.secondaryNav.length ? config.secondaryNav : fallbackNav;
   const tabs = configured.filter((item) => item.enabled !== false && (item.to !== "/my-crm" || Boolean(user)));
   if (hidden || design.enabled === false) return null;
-  return <nav className={`experience-switcher${homepage ? " experience-switcher-home" : ""}`} aria-label="Savitri Livings destinations" style={{ background: design.background, padding: `${design.paddingTop}px ${design.paddingRight}px ${design.paddingBottom}px ${design.paddingLeft}px`, marginTop: homepage ? design.marginTop : `calc(var(--primary-nav-height) + ${design.marginTop}px)`, marginBottom: design.marginBottom, width: homepage ? `min(100%, ${design.maxWidth}px)` : undefined, maxWidth: homepage ? design.maxWidth : undefined, borderRadius: homepage ? design.radius : undefined, color: design.textColor }}>
+  return <nav className={`experience-switcher${homepage ? " experience-switcher-home" : ""}`} aria-label="Savitri Livings destinations" style={{ background: design.background, padding: `${design.paddingTop}px ${design.paddingRight}px ${design.paddingBottom}px ${design.paddingLeft}px`, marginTop: navOffset, marginBottom: design.marginBottom, "--secondary-nav-margin-top": `${configuredMarginTop}px`, width: homepage ? `min(100%, ${design.maxWidth}px)` : undefined, maxWidth: homepage ? design.maxWidth : undefined, borderRadius: homepage ? design.radius : undefined, color: design.textColor }}>
     <div className="experience-switcher-track" style={{ maxWidth: design.maxWidth, gap: design.gap }}>
       {tabs.map((item, index) => {
         const Icon = iconMap[item.icon] || Gamepad2;
@@ -43,7 +47,7 @@ export default function ExperienceSwitcher({ hidden = false, homepage = false })
       })}
     </div>
     <style>{`
-      .experience-switcher{position:sticky;top:calc(var(--primary-nav-height) + 8px);z-index:90;min-height:112px;margin-top:calc(var(--primary-nav-height) + 8px);padding:10px 18px;background:#17483f;overflow:hidden}
+      .experience-switcher{position:sticky;top:calc(var(--primary-nav-height,64px) + var(--secondary-nav-margin-top,8px));z-index:90;min-height:112px;margin-top:calc(var(--primary-nav-height,64px) + var(--secondary-nav-margin-top,8px));padding:10px 18px;background:#17483f;overflow:hidden}
       .experience-switcher-track{width:min(100%,1500px);height:100%;min-height:92px;margin:0 auto;display:flex;align-items:center;justify-content:flex-start;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#ffffff55 transparent}
       .experience-tab{flex:0 0 118px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:7px 7px 8px;border:2px solid transparent;border-radius:17px;background:#fffdf5;color:#21271f;text-decoration:none;text-align:center;scroll-snap-align:start;box-shadow:0 4px 12px #08251f35;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
       .experience-tab:hover{transform:translateY(-3px);box-shadow:0 8px 18px #08251f55}.experience-tab.is-active{border-color:var(--secondary-active,#e3bd68);background:#fff8e7;box-shadow:0 0 0 2px #17483f,0 0 0 4px var(--secondary-active,#e3bd68)}
