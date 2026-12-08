@@ -124,6 +124,7 @@ app.use("/api/earn", require("./routes/earn"));
 app.use("/api/wallet", require("./routes/wallet"));
 app.use("/api/portfolio-builder", require("./modules/portfolioBuilder/routes"));
 app.use("/api/modules", require("./routes/modules"));
+app.use("/api/developer-community", require("./routes/developerCommunity"));
 app.use("/api/media-downloader", require("./routes/mediaDownloader"));
 
 // ── 404 & ERROR ───────────────────────────────────────────────────────────────
@@ -138,9 +139,63 @@ const io = new Server(server, {
   cors: { origin: ALLOWED, methods: ["GET","POST"], credentials: true },
 });
 
+io.use(async (socket, next) => {
+  try {
+    const token = socket.handshake.auth?.token;
+    if (token) {
+      const jwt = require("jsonwebtoken");
+      const User = require("./models/User");
+      const decoded = jwt.verify(String(token), process.env.JWT_SECRET);
+      const user = await User.findById(decoded.id).select("fullName email isActive").lean();
+      if (user && user.isActive !== false) socket.data.developerUser = user;
+    }
+  } catch (_error) { /* Existing guest sockets remain available; developer events require auth. */ }
+  next();
+});
+
 io.on("connection", (socket) => {
   console.log("🔌 Socket connected:", socket.id);
   socket.on("joinRoom", (roomId) => { socket.join(String(roomId)); console.log(`👤 ${socket.id} → room ${roomId}`); });
+  socket.on("developer:join", async (room, acknowledge = () => {}) => {
+    try {
+      const user = socket.data.developerUser;
+      if (!user) return acknowledge({ success: false, message: "Sign in to join developer chat." });
+      const value = String(room || "");
+      if (value !== "community" && !/^dm:[a-f\d]{24}:[a-f\d]{24}$/i.test(value)) return acknowledge({ success: false, message: "Invalid chat room." });
+      if (value.startsWith("dm:")) {
+        const [, left, right] = value.split(":"); const id = String(user._id);
+        if (![left, right].includes(id)) return acknowledge({ success: false, message: "This is not your conversation." });
+        const DeveloperFriend = require("./models/DeveloperFriend");
+        const pair = [left, right].sort();
+        const relation = await DeveloperFriend.findOne({ requester: { $in: pair }, recipient: { $in: pair }, status: "accepted" }).lean();
+        if (!relation || !pair.includes(String(relation.requester)) || !pair.includes(String(relation.recipient))) return acknowledge({ success: false, message: "Connect before messaging privately." });
+      }
+      if (socket.data.developerRoom) socket.leave(socket.data.developerRoom);
+      socket.data.developerRoom = value;
+      socket.join(value);
+      acknowledge({ success: true, room: value });
+      const participants = await io.in(value).fetchSockets();
+      io.to(value).emit("developer:presence", { online: new Set(participants.map((participant) => String(participant.data.developerUser?._id || "")).filter(Boolean)).size });
+    } catch (_error) { acknowledge({ success: false, message: "Could not join developer chat." }); }
+  });
+  socket.on("developer:message", async (body, acknowledge = () => {}) => {
+    try {
+      const user = socket.data.developerUser; const room = socket.data.developerRoom;
+      const message = String(body || "").trim().slice(0, 1200);
+      if (!user || !room) return acknowledge({ success: false, message: "Join a developer chat before sending a message." });
+      if (!message) return acknowledge({ success: false, message: "Type a message first." });
+      const now = Date.now(); const recent = (socket.data.developerMessageTimes || []).filter((time) => now - time < 60_000);
+      if (recent.length >= 30) return acknowledge({ success: false, message: "You’re sending messages quickly. Wait a moment and try again." });
+      recent.push(now); socket.data.developerMessageTimes = recent;
+      const DeveloperMessage = require("./models/DeveloperMessage");
+      const DeveloperProfile = require("./models/DeveloperProfile");
+      const profile = await DeveloperProfile.findOne({ userId: user._id }).select("headline").lean();
+      const saved = await DeveloperMessage.create({ room, sender: user._id, senderName: user.fullName, senderHeadline: profile?.headline || "Developer", body: message });
+      const result = { _id: String(saved._id), room, senderId: String(user._id), senderName: saved.senderName, senderHeadline: saved.senderHeadline, body: saved.body, createdAt: saved.createdAt };
+      io.to(room).emit("developer:message", result);
+      acknowledge({ success: true, message: result });
+    } catch (_error) { acknowledge({ success: false, message: "Message could not be sent." }); }
+  });
   socket.on("audience:admin:join", async (token, acknowledge = () => {}) => {
     try {
       const jwt = require("jsonwebtoken");

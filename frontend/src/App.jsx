@@ -75,7 +75,8 @@ function AppShell() {
   const hiddenElements = siteConfig.interactions?.hideTemplateElements || [];
   const isHitMachar = pathname === "/games/hit-machar";
   const isImmersiveGame = isHitMachar || pathname === "/games/modi-dash";
-  const showLivingsAILauncher = !isImmersiveGame && pathname !== "/livings-ai" && !pathname.startsWith("/login") && !pathname.startsWith("/register") && !pathname.startsWith("/tools/developer-zone/checklist");
+  const isDeveloperWorkspace = pathname === "/tools/developer-zone";
+  const showLivingsAILauncher = !isImmersiveGame && !isDeveloperWorkspace && pathname !== "/livings-ai" && !pathname.startsWith("/login") && !pathname.startsWith("/register") && !pathname.startsWith("/tools/developer-zone/checklist");
   const [permissionOpen, setPermissionOpen] = useState(false);
   const [privacyLauncherVisible, setPrivacyLauncherVisible] = useState(
     () => localStorage.getItem("savitri-hide-privacy-launcher") !== "true"
@@ -148,7 +149,7 @@ function AppShell() {
 
       {showLivingsAILauncher && !hiddenElements.includes("ai-launcher") && <Link to="/livings-ai" state={{ from: pathname }} aria-label="Open ALIA" style={{ position:"fixed", right:18, bottom:"calc(150px + env(safe-area-inset-bottom,0px))", zIndex:80, display:"flex", alignItems:"center", gap:8, minHeight:44, padding:"0 15px", border:"1px solid rgba(244,206,124,.55)", borderRadius:999, background:"linear-gradient(135deg,#315443,#1a3c34)", boxShadow:"0 12px 28px rgba(26,60,52,.28)", color:"white", textDecoration:"none", fontSize:13, fontWeight:700 }}><Sparkles size={16} color="#f4ce7c"/>Talk to ALIA</Link>}
 
-      {privacyLauncherVisible && !isImmersiveGame && !hiddenElements.includes("privacy-launcher") && (
+      {privacyLauncherVisible && !isImmersiveGame && !isDeveloperWorkspace && !hiddenElements.includes("privacy-launcher") && (
         <div style={{ position: "fixed", right: 18, bottom: "calc(88px + env(safe-area-inset-bottom,0px))", zIndex: 1000 }}>
           <button
             type="button"
@@ -196,7 +197,7 @@ function AppShell() {
 
       <PermissionCenter open={permissionOpen} onClose={() => setPermissionOpen(false)} />
       <AudienceTracker />
-      <PersonalizationExperience showRecommendations={pathname === "/"} />
+      {!isDeveloperWorkspace && <PersonalizationExperience showRecommendations={pathname === "/"} />}
       <EngagementPrompts />
     </>
   );

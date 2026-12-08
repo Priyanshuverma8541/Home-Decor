@@ -147,6 +147,15 @@ export const skillUpAPI = {
   createBlog: (data) => api.post("/api/skillup/blogs", data),
 };
 export const earnAPI = { opportunities: () => api.get("/api/earn/opportunities") };
+export const developerCommunityAPI = {
+  profile: () => api.get("/api/developer-community/profile"),
+  saveProfile: (data) => api.patch("/api/developer-community/profile", data),
+  members: () => api.get("/api/developer-community/members"),
+  friends: () => api.get("/api/developer-community/friends"),
+  requestFriend: (userId) => api.post(`/api/developer-community/friends/${encodeURIComponent(userId)}`),
+  respondFriend: (userId, status) => api.patch(`/api/developer-community/friends/${encodeURIComponent(userId)}`, { status }),
+  messages: (room) => api.get(`/api/developer-community/rooms/${encodeURIComponent(room)}/messages`),
+};
 export const walletAPI = {
   summary: () => api.get("/api/wallet"),
   startGame: () => api.post("/api/wallet/games/start"),
