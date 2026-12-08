@@ -27,6 +27,9 @@ function sanitizeSections(value) {
     const style = {};
     for (const key of ["background", "color", "accent"]) if (/^#[0-9a-f]{6}$/i.test(String(section.style?.[key] || ""))) style[key] = section.style[key];
     for (const key of ["padding", "radius", "blur", "opacity"]) if (Number.isFinite(Number(section.style?.[key]))) style[key] = Math.max(0, Math.min(key === "blur" ? 32 : key === "radius" ? 48 : key === "padding" ? 100 : 1, Number(section.style[key])));
+    for (const key of ["marginTop", "marginRight", "marginBottom", "marginLeft", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "gap", "minHeight"]) if (Number.isFinite(Number(section.style?.[key]))) style[key] = Math.max(0, Math.min(key === "minHeight" ? 1200 : 240, Number(section.style[key])));
+    if (Number.isFinite(Number(section.style?.maxWidth))) style.maxWidth = Math.max(320, Math.min(1920, Number(section.style.maxWidth)));
+    if (["left", "center", "right"].includes(section.style?.alignment)) style.alignment = section.style.alignment;
     const validDate = (value) => value && Number.isFinite(Date.parse(value)) ? new Date(value) : null;
     return { id: cleanText(section.id || `section-${i+1}`, 80), type: section.type, visible: section.visible !== false, order: Number(section.order) || i, layoutVariant: cleanText(section.layoutVariant || "default", 40), content, style, schedule: { startAt: validDate(section.schedule?.startAt), endAt: validDate(section.schedule?.endAt) }, dataSource: ["products", "listings", "buildhub"].includes(section.dataSource?.type) ? { type: section.dataSource.type, limit: Math.max(1, Math.min(24, Number(section.dataSource.limit) || 8)), category: cleanText(section.dataSource.category, 80) } : null };
   });

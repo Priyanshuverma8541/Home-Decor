@@ -8,7 +8,7 @@ const ALIAFullScreenLive = lazy(() => import("./ALIAFullScreenLive.jsx"));
 const DEFAULT_CONFIG = { enabled: true, homepageEnabled: true, displayName: "ALIA", welcomeMessage: "Hi, I’m ALIA. What would you like to explore today?", avatarUrl: "/brand/alia-portrait.png", voiceEnabled: true, voiceLanguage: "en-IN", voiceRate: 0.96, voicePitch: 1.04 };
 const starters = ["What can I do on Savitri Livings?", "Help me find something", "Where should I start?"];
 
-export default function ALIAAgent({ section, settings = {} }) {
+export default function ALIAAgent({ section, settings = {}, sectionStyle = {} }) {
   const navigate = useNavigate();
   const [config, setConfig] = useState(DEFAULT_CONFIG);
   const [messages, setMessages] = useState([]);
@@ -106,7 +106,7 @@ export default function ALIAAgent({ section, settings = {} }) {
   const title = /livings\s*ai/i.test(configuredTitle) ? `Meet ${name}` : configuredTitle || `Meet ${name}`;
   const languageNames = { "en-IN": "English (India)", "hi-IN": "Hindi / Hinglish", "en-US": "English (US)" };
 
-  return <section className="alia-home" aria-labelledby="alia-home-title">
+  return <section className="alia-home" aria-labelledby="alia-home-title" style={sectionStyle}>
     <div className="alia-home-backdrop" aria-hidden="true" />
     <div className="alia-home-main">
       <div className="alia-home-identity">

@@ -4,6 +4,7 @@
 @tailwind utilities;
 
 :root {
+  --primary-nav-height: 64px;
   /* Savitri Livings — ivory, champagne gold and soft cocoa */
   --teal:    #593c20;
   --teal2:   #76522c;
@@ -209,7 +210,7 @@ html[data-sl-hide-elements~="carousel"] .sl-v2-carousel-section{display:none!imp
 .sl-home-recovery>span{font-size:12px;font-weight:800;letter-spacing:.16em}.sl-home-recovery h1{max-width:850px;margin:0;font-size:clamp(38px,7vw,82px);line-height:1.02}.sl-home-recovery h1 em{color:#f5d59c;font-family:Georgia,serif;font-weight:500}.sl-home-recovery p{max-width:600px;font-size:17px;line-height:1.6;color:#f7eee0}.sl-home-recovery>div{display:flex;gap:10px;flex-wrap:wrap}.sl-home-recovery a{padding:11px 15px;border-radius:999px;background:#fff;color:#203c32;text-decoration:none;font-size:13px;font-weight:800}
 .sl-managed-eyebrow,.sl-managed-badge{display:inline-block;margin-bottom:7px;color:var(--sl-page-accent,#c96030);font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .sl-managed-hero-image,.sl-managed-banner-image{display:block;width:100%;max-height:min(55vh,560px);object-fit:cover;border-radius:inherit;margin-top:14px}
-.sl-managed-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}
+.sl-managed-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--sl-managed-gap,12px);margin-top:16px}
 .sl-managed-items[data-layout="2x2"]{grid-template-columns:repeat(2,minmax(0,1fr))}.sl-managed-items[data-layout="3x3"]{grid-template-columns:repeat(3,minmax(0,1fr))}.sl-managed-items[data-layout="4x2"]{grid-template-columns:repeat(4,minmax(0,1fr))}
 .sl-managed-items[data-layout="rail"],.sl-managed-items[data-layout="horizontalRail"]{display:flex;overflow:auto;scroll-snap-type:x mandatory}.sl-managed-items[data-layout="rail"] .sl-managed-card,.sl-managed-items[data-layout="horizontalRail"] .sl-managed-card{flex:0 0 min(72vw,230px);scroll-snap-align:start}
 .sl-managed-card{display:flex;min-width:0;flex-direction:column;overflow:hidden;border-radius:var(--sl-page-radius,var(--sl-radius,18px));background:var(--sl-page-surface,var(--sl-surface,#fff));color:var(--sl-page-text,var(--sl-text,#2c1f14));text-decoration:none;box-shadow:0 8px 24px rgba(37,27,17,.08);transition:transform .2s,box-shadow .2s}.sl-managed-card:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgba(37,27,17,.14)}

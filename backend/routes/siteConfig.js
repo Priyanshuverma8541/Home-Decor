@@ -54,6 +54,12 @@ function cleanHomeSettings(settings = {}) {
   for (const key of ["image"]) if (settings[key] !== undefined) result[key] = safeImageUrl(settings[key], "");
   for (const key of ["buttonUrl", "primaryUrl", "secondaryUrl", "ctaUrl"]) if (settings[key] !== undefined) result[key] = safeInternalPath(settings[key], "/");
   for (const key of ["background", "textColor"]) if (/^#[0-9a-f]{6}$/i.test(String(settings[key] || ""))) result[key] = settings[key];
+  for (const key of ["marginTop", "marginRight", "marginBottom", "marginLeft", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "gap", "radius", "minHeight"]) {
+    if (settings[key] !== undefined && Number.isFinite(Number(settings[key]))) result[key] = Math.max(0, Math.min(key === "minHeight" ? 1200 : 240, Number(settings[key])));
+  }
+  if (settings.maxWidth !== undefined) result.maxWidth = Math.max(320, Math.min(1920, Number(settings.maxWidth) || 1320));
+  if (["left", "center", "right"].includes(settings.alignment)) result.alignment = settings.alignment;
+  if (["contained", "wide", "full"].includes(settings.widthMode)) result.widthMode = settings.widthMode;
   if (Array.isArray(settings.suggestions)) result.suggestions = settings.suggestions.slice(0, 6).map((value) => String(value).slice(0, 120));
   if (Array.isArray(settings.items)) result.items = settings.items.slice(0, 20).map(cleanHomeItem).filter((item) => item.title);
   if (Array.isArray(settings.groups)) result.groups = settings.groups.slice(0, 12).map((group) => ({ title: String(group.title || "").slice(0, 100), items: Array.isArray(group.items) ? group.items.slice(0, 12).map(cleanHomeItem).filter((item) => item.title) : [] })).filter((group) => group.title);

@@ -1375,6 +1375,14 @@
   background: #fff;
   box-shadow: 0 8px 28px #382d1c0a;
 }
+.sl-home-section .sl-home-category-groups { gap: var(--sl-home-gap, 12px); }
+.sl-home-section .sl-home-link-grid { gap: var(--sl-home-gap, 12px); }
+.sl-home-section .sl-home-link-grid.is-category { gap: var(--sl-home-gap, 10px); }
+.sl-home-section .sl-v2-product-rail { gap: var(--sl-home-gap, 14px); }
+.sl-home-section .sl-home-personal-actions { gap: var(--sl-home-gap, 8px); }
+.sl-v2-hero-copy > div { gap: var(--sl-home-gap, 10px); }
+.sl-home-game-spotlight[style],
+.sl-home-personal[style] { gap: var(--sl-home-gap, 22px); }
 .sl-home-section .sl-v2-heading {
   margin-bottom: 16px;
 }

@@ -42,7 +42,7 @@ export default function ExperienceSwitcher({ hidden = false, homepage = false })
       })}
     </div>
     <style>{`
-      .experience-switcher{position:sticky;top:64px;z-index:90;min-height:112px;margin-top:64px;padding:10px 18px;background:#17483f;overflow:hidden}
+      .experience-switcher{position:sticky;top:calc(var(--primary-nav-height) + 8px);z-index:90;min-height:112px;margin-top:calc(var(--primary-nav-height) + 8px);padding:10px 18px;background:#17483f;overflow:hidden}
       .experience-switcher-track{width:min(100%,1500px);height:100%;min-height:92px;margin:0 auto;display:flex;align-items:center;justify-content:flex-start;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#ffffff55 transparent}
       .experience-tab{flex:0 0 118px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:7px 7px 8px;border:2px solid transparent;border-radius:17px;background:#fffdf5;color:#21271f;text-decoration:none;text-align:center;scroll-snap-align:start;box-shadow:0 4px 12px #08251f35;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
       .experience-tab:hover{transform:translateY(-3px);box-shadow:0 8px 18px #08251f55}.experience-tab.is-active{border-color:#e3bd68;background:#fff8e7;box-shadow:0 0 0 2px #17483f,0 0 0 4px #e3bd68}

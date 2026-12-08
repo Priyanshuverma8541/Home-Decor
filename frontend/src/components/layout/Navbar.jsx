@@ -46,7 +46,7 @@ export default function Navbar() {
   return (
     <>
       <header style={{
-        position:"fixed", top:0, left:0, right:0, zIndex:100, height:64,
+        position:"fixed", top:0, left:0, right:0, zIndex:100, height:"var(--primary-nav-height)",
         // background: scrolled || open ? "rgba(26,60,52,.97)" : "transparent",
         background: scrolled || open ? "rgba(91,60,29,.97)" : "rgba(91,60,29,.94)",
         backdropFilter: scrolled ? "blur(14px)" : "none",
