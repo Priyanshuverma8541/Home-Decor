@@ -85,7 +85,7 @@ function Eye({ x, skin, iris, eyeRef, scale = 1 }) {
 }
 
 function Face({ state, profile, skin }) {
-  const head = useRef(), leftEye = useRef(), rightEye = useRef(), mouth = useRef(), mouthOpen = useRef(), browL = useRef(), browR = useRef(), cornerL = useRef(), cornerR = useRef();
+  const head = useRef(), leftEye = useRef(), rightEye = useRef(), mouthOpen = useRef(), teeth = useRef(), upperLip = useRef(), lowerLip = useRef(), browL = useRef(), browR = useRef(), cornerL = useRef(), cornerR = useRef(), hairMotion = useRef();
   const expression = getAliaExpression(state);
   const headGeometry = useMemo(() => createHeadGeometry(profile), [profile.faceWidth, profile.jawWidth, profile.chinLength]);
   const noseGeometry = useMemo(() => new THREE.LatheGeometry([
@@ -155,26 +155,39 @@ function Face({ state, profile, skin }) {
       head.current.rotation.y = THREE.MathUtils.damp(head.current.rotation.y, (thinking ? 0.075 : 0) + Math.sin(t * 0.37) * 0.014 * intensity, 4, delta);
       head.current.position.y = THREE.MathUtils.damp(head.current.position.y, 1.64 + Math.sin(t * 0.82) * 0.012 * intensity, 4, delta);
     }
-    const blinkPhase = (t + 1.7) % 4.15;
-    const blink = Math.max(0, 1 - Math.abs(blinkPhase - 4.04) / 0.11);
-    const gaze = Math.sin(t * 0.71) * 0.012;
+    // A relaxed blink cadence with occasional paired blinks and small gaze shifts.
+    const blinkCycle = (t + 1.7) % 4.15;
+    const blink = Math.max(0, 1 - Math.abs(blinkCycle - 4.04) / 0.105, 1 - Math.abs(blinkCycle - 3.84) / 0.075);
+    const gaze = Math.sin(t * 0.43) * 0.01 + Math.sin(t * 0.17 + 1.2) * 0.006;
+    const momentarySmile = expression === "neutral" && (t % 13.5) < 1.8;
     const eyeScale = Number(profile.eyeScale ?? defaults.eyeScale), eyeSpacing = Number(profile.eyeSpacing ?? defaults.eyeSpacing);
     for (const [eye, baseX] of [[leftEye.current, -0.225], [rightEye.current, 0.225]]) if (eye) { eye.scale.y = eyeScale * (1 - blink * 0.92); eye.position.x = baseX * eyeSpacing + gaze; }
-    if (mouth.current) {
-      const target = state === "speaking" ? 0.12 + Math.abs(Math.sin(t * 8.2)) * 0.16 : expression === "smile" || expression === "excited" ? 0.06 : 0.018;
-      mouth.current.scale.y = THREE.MathUtils.damp(mouth.current.scale.y, target, 13, delta);
-    }
     if (browL.current && browR.current) {
-      const lift = expression === "excited" || expression === "curious" ? 0.035 : expression === "thinking" ? 0.015 : 0;
-      browL.current.position.y = THREE.MathUtils.damp(browL.current.position.y, 0.395 + lift, 5, delta);
+      const curious = expression === "excited" || expression === "curious";
+      const concerned = expression === "concerned";
+      const lift = curious ? 0.035 : expression === "thinking" ? 0.012 : concerned ? 0.018 : 0;
+      const browTilt = curious ? 0.13 : concerned ? -0.1 : expression === "thinking" ? 0.055 : 0.06 * Math.sin(t * 0.7) * intensity;
+      browL.current.position.y = THREE.MathUtils.damp(browL.current.position.y, 0.395 + lift + Math.sin(t * 0.8) * 0.003 * intensity, 5, delta);
       browR.current.position.y = THREE.MathUtils.damp(browR.current.position.y, 0.395 + lift, 5, delta);
+      browL.current.rotation.z = THREE.MathUtils.damp(browL.current.rotation.z, browTilt, 5, delta);
+      browR.current.rotation.z = THREE.MathUtils.damp(browR.current.rotation.z, -browTilt, 5, delta);
     }
-    const smile = expression === "smile" || expression === "excited";
+    const smile = expression === "smile" || expression === "excited" || momentarySmile;
     if (cornerL.current && cornerR.current) {
-      cornerL.current.position.y = THREE.MathUtils.damp(cornerL.current.position.y, -0.385 + (smile ? 0.035 : 0), 6, delta);
-      cornerR.current.position.y = THREE.MathUtils.damp(cornerR.current.position.y, -0.385 + (smile ? 0.035 : 0), 6, delta);
+      const smileLift = expression === "excited" ? 0.035 : momentarySmile ? 0.012 : smile ? 0.026 : 0;
+      cornerL.current.position.y = THREE.MathUtils.damp(cornerL.current.position.y, -0.385 + smileLift, 6, delta);
+      cornerR.current.position.y = THREE.MathUtils.damp(cornerR.current.position.y, -0.385 + smileLift, 6, delta);
     }
-    if (mouthOpen.current) mouthOpen.current.scale.y = THREE.MathUtils.damp(mouthOpen.current.scale.y, state === "speaking" ? 0.07 + Math.abs(Math.sin(t * 8.2)) * 0.16 : 0.025, 14, delta);
+    const syllable = (Math.sin(t * 6.1) + Math.sin(t * 9.7 + 0.8) * 0.45 + Math.sin(t * 3.3 + 1.7) * 0.3) / 1.75;
+    const opening = state === "speaking" ? 0.012 + (0.5 + 0.5 * syllable) * 0.09 : 0.009;
+    if (mouthOpen.current) mouthOpen.current.scale.y = THREE.MathUtils.damp(mouthOpen.current.scale.y, opening, 17, delta);
+    if (teeth.current) teeth.current.scale.y = THREE.MathUtils.damp(teeth.current.scale.y, state === "speaking" ? 0.004 + opening * 0.2 : 0.001, 15, delta);
+    if (upperLip.current) upperLip.current.position.y = THREE.MathUtils.damp(upperLip.current.position.y, state === "speaking" ? 0.006 : 0, 12, delta);
+    if (lowerLip.current) lowerLip.current.position.y = THREE.MathUtils.damp(lowerLip.current.position.y, state === "speaking" ? -opening * 0.34 : 0, 12, delta);
+    if (hairMotion.current) {
+      hairMotion.current.rotation.z = THREE.MathUtils.damp(hairMotion.current.rotation.z, Math.sin(t * 0.8) * 0.014 * intensity + (listen ? -0.006 : 0), 2.8, delta);
+      hairMotion.current.rotation.y = THREE.MathUtils.damp(hairMotion.current.rotation.y, Math.sin(t * 0.53 + 0.7) * 0.018 * intensity, 2.2, delta);
+    }
   });
 
   return <group ref={head} position={[0, 1.64, 0]}>
@@ -184,14 +197,16 @@ function Face({ state, profile, skin }) {
     <mesh ref={browR} position={[0.23 * Number(profile.eyeSpacing ?? defaults.eyeSpacing), 0.39, 0.403]} rotation={[0, 0, -0.06]} scale={[0.17 * Number(profile.eyeScale ?? defaults.eyeScale), 0.029, 0.022]}><sphereGeometry args={[1, 32, 20]}/><meshStandardMaterial color="#594037" roughness={0.9}/></mesh>
     {[-1, 1].map((side) => <mesh key={`cheek-${side}`} position={[side * 0.305, -0.055, 0.365]} scale={[0.1 + Number(profile.cheekFullness ?? defaults.cheekFullness) * 0.13, 0.06 + Number(profile.cheekFullness ?? defaults.cheekFullness) * 0.06, 0.015 + Number(profile.cheekFullness ?? defaults.cheekFullness) * 0.025]}><sphereGeometry args={[1, 32, 24]}/><meshPhysicalMaterial color="#c78373" roughness={0.9} transparent opacity={0.04 + Number(profile.cheekFullness ?? defaults.cheekFullness) * 0.25} depthWrite={false}/></mesh>)}
     <mesh geometry={noseGeometry} position={[0, 0.015, 0.408]} scale={[Number(profile.noseWidth ?? defaults.noseWidth), Number(profile.noseLength ?? defaults.noseLength), 1]}><primitive object={skin} attach="material"/></mesh>
+    <mesh position={[0, -0.145, 0.484]} scale={[0.052 * Number(profile.noseWidth ?? defaults.noseWidth), 0.042, 0.032]}><sphereGeometry args={[1, 32, 24]}/><primitive object={skin} attach="material"/></mesh>
     {[-1, 1].map((side) => <mesh key={side} position={[side * 0.057, -0.164, 0.493]} rotation={[0, 0, side * -0.18]} scale={[0.022, 0.008, 0.006]}><sphereGeometry args={[1, 20, 14]}/><meshStandardMaterial color="#8e5b4e" roughness={0.86}/></mesh>)}
-    <mesh ref={mouthOpen} position={[0, -0.392, 0.468]} scale={[0.145 * Number(profile.lipWidth ?? defaults.lipWidth), 0.012, 0.012]}><sphereGeometry args={[1, 32, 20]}/><meshStandardMaterial color="#401c20" roughness={0.8}/></mesh>
-    <mesh geometry={upperLipGeometry} position={[0, 0, 0.474]} scale={[Number(profile.lipWidth ?? defaults.lipWidth), Number(profile.lipFullness ?? defaults.lipFullness), 1]}><meshPhysicalMaterial color="#99554e" roughness={0.47} clearcoat={0.12}/></mesh>
-    <mesh geometry={lowerLipGeometry} position={[0, 0, 0.474]} scale={[Number(profile.lipWidth ?? defaults.lipWidth), Number(profile.lipFullness ?? defaults.lipFullness), 1]}><meshPhysicalMaterial color="#a7635b" roughness={0.47} clearcoat={0.14}/></mesh>
+    <mesh ref={mouthOpen} position={[0, -0.392, 0.52]} scale={[0.13 * Number(profile.lipWidth ?? defaults.lipWidth), 0.009, 0.012]}><sphereGeometry args={[1, 32, 20]}/><meshStandardMaterial color="#401c20" roughness={0.8}/></mesh>
+    <mesh ref={teeth} position={[0, -0.381, 0.533]} scale={[0.086 * Number(profile.lipWidth ?? defaults.lipWidth), 0.001, 0.003]}><sphereGeometry args={[1, 28, 16]}/><meshStandardMaterial color="#f5e6d6" roughness={0.42}/></mesh>
+    <mesh ref={upperLip} geometry={upperLipGeometry} position={[0, 0, 0.51]} scale={[Number(profile.lipWidth ?? defaults.lipWidth), Number(profile.lipFullness ?? defaults.lipFullness), 1]}><meshPhysicalMaterial color="#99554e" roughness={0.47} clearcoat={0.12}/></mesh>
+    <mesh ref={lowerLip} geometry={lowerLipGeometry} position={[0, 0, 0.51]} scale={[Number(profile.lipWidth ?? defaults.lipWidth), Number(profile.lipFullness ?? defaults.lipFullness), 1]}><meshPhysicalMaterial color="#a7635b" roughness={0.47} clearcoat={0.14}/></mesh>
     <mesh ref={cornerL} position={[-0.153, -0.374, 0.487]} scale={[0.012, 0.009, 0.007]}><sphereGeometry args={[1, 16, 12]}/><meshPhysicalMaterial color="#99554e" roughness={0.5}/></mesh>
     <mesh ref={cornerR} position={[0.153, -0.374, 0.487]} scale={[0.012, 0.009, 0.007]}><sphereGeometry args={[1, 16, 12]}/><meshPhysicalMaterial color="#99554e" roughness={0.5}/></mesh>
     {[-1, 1].map((side) => <group key={`ear-${side}`} position={[side * 0.575, 0.01, 0]}><mesh scale={[0.13, 0.23, 0.105]}><sphereGeometry args={[1, 24, 18]}/><primitive object={skin} attach="material"/></mesh><mesh position={[0, 0, 0.09]} scale={[0.05, 0.105, 0.018]}><sphereGeometry args={[1, 20, 14]}/><meshStandardMaterial color="#a66e58" roughness={0.78}/></mesh></group>)}
-    <primitive object={hairGeometry}/>
+    <primitive ref={hairMotion} object={hairGeometry}/>
   </group>;
 }
 
