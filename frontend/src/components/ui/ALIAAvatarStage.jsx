@@ -69,8 +69,8 @@ function Eye({ x, skin, iris, eyeRef }) {
   </group>;
 }
 
-function Face({ state, profile, skin, mouthOpen }) {
-  const head = useRef(), leftEye = useRef(), rightEye = useRef(), mouth = useRef(), browL = useRef(), browR = useRef(), cornerL = useRef(), cornerR = useRef();
+function Face({ state, profile, skin }) {
+  const head = useRef(), leftEye = useRef(), rightEye = useRef(), mouth = useRef(), mouthOpen = useRef(), browL = useRef(), browR = useRef(), cornerL = useRef(), cornerR = useRef();
   const expression = getAliaExpression(state);
   const headGeometry = useMemo(createHeadGeometry, []);
   const hairColor = profile.hairColor || defaults.hairColor;
