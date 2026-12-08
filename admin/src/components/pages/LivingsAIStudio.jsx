@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Activity, Bot, BookOpen, CircleAlert, Cpu, Mic, Play, Plus, RefreshCw, Save, Sparkles, Trash2, UserRound, Workflow, X, GraduationCap } from "lucide-react";
 import toast from "react-hot-toast";
-import { leadAPI, livingsAIAdminAPI } from "../../services/api.js";
+import { leadAPI, livingsAIAdminAPI, sitePagesAPI } from "../../services/api.js";
 import LivingsAIKnowledge from "./LivingsAIKnowledge.jsx";
 import ALIADevelopmentRoadmap from "./ALIADevelopmentRoadmap.jsx";
 
@@ -18,7 +18,9 @@ const actionNames = ["add_lead_tag", "set_follow_up", "set_lead_status"];
 
 export default function LivingsAIStudio() {
   const [tab, setTab] = useState("intelligence");
-  const [providers, setProviders] = useState([]), [config, setConfig] = useState({ provider: "gemini", model: "", temperature: 0.35, maxOutputTokens: 1100, ragEnabled: true, enabled: true, homepageEnabled: true, displayName: "ALIA", welcomeMessage: "Hi, I’m ALIA. What would you like to explore today?", avatarUrl: "/brand/alia-portrait.png", persona: "Be warm, attentive, natural, respectful, and concise. Use English, Hindi, or Hinglish in response to the visitor’s language. Be transparent that you are an AI assistant.", voiceEnabled: true, voiceLanguage: "en-IN", voiceRate: 0.96, voicePitch: 1.04 });
+  const [providers, setProviders] = useState([]), [config, setConfig] = useState({ provider: "gemini", model: "", temperature: 0.35, maxOutputTokens: 1100, ragEnabled: true, enabled: true, homepageEnabled: true, displayName: "ALIA", welcomeMessage: "Hi, I’m ALIA. What would you like to explore today?", avatarUrl: "/brand/alia/neutral.webp", expressionAssets: { neutral: "/brand/alia/neutral.webp", listening: "/brand/alia/listening.webp", thinking: "/brand/alia/thinking.webp", smile: "/brand/alia/smile.webp", excited: "/brand/alia/excited.webp", concerned: "/brand/alia/concerned.webp" }, persona: "Be warm, attentive, natural, respectful, and concise. Use English, Hindi, or Hinglish in response to the visitor’s language. Be transparent that you are an AI assistant.", voiceEnabled: true, voiceLanguage: "en-IN", voiceRate: 0.96, voicePitch: 1.04 });
+  const [expressionPreview, setExpressionPreview] = useState("neutral");
+  const [uploadingExpression, setUploadingExpression] = useState("");
   const [agents, setAgents] = useState([]), [availableTools, setAvailableTools] = useState([]), [automations, setAutomations] = useState([]), [runs, setRuns] = useState([]), [intelligence, setIntelligence] = useState(null), [leads, setLeads] = useState([]);
   const [agentForm, setAgentForm] = useState(blankAgent), [editingAgent, setEditingAgent] = useState(""), [automationForm, setAutomationForm] = useState(blankAutomation), [editingAutomation, setEditingAutomation] = useState("");
   const [selectedLead, setSelectedLead] = useState(""), [simulation, setSimulation] = useState(null), [busy, setBusy] = useState(false), [loading, setLoading] = useState(true), [testing, setTesting] = useState(false), [testResult, setTestResult] = useState("");
@@ -39,6 +41,7 @@ export default function LivingsAIStudio() {
   useEffect(() => { load(); }, [load]);
 
   const saveConfig = async (event) => { event.preventDefault(); setBusy(true); try { const { data } = await livingsAIAdminAPI.saveConfig(config); setConfig(data.config); setProviders(data.providers || providers); toast.success("ALIA settings saved."); } catch (error) { toast.error(error.response?.data?.message || "Could not save ALIA settings."); } finally { setBusy(false); } };
+  const uploadExpression = async (key, file, event) => { if (!file) return; if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) { toast.error("Choose an image under 5 MB."); event.target.value = ""; return; } setUploadingExpression(key); try { const form = new FormData(); form.append("image", file); const { data } = await sitePagesAPI.upload(form); setConfig((current) => ({ ...current, expressionAssets: { ...(current.expressionAssets || {}), [key]: data.url } })); toast.success(`${key[0].toUpperCase() + key.slice(1)} portrait uploaded.`); } catch (error) { toast.error(error.response?.data?.message || "Portrait upload failed."); } finally { setUploadingExpression(""); event.target.value = ""; } };
   const testProvider = async () => { setTesting(true); setTestResult(""); try { const { data } = await livingsAIAdminAPI.testModel({ provider: config.provider, model: config.model }); setTestResult(`${data.provider} · ${data.model}: ${data.response}`); } catch (error) { setTestResult(error.response?.data?.message || "Provider connection test failed."); } finally { setTesting(false); } };
 
   const editAgent = (agent) => { setEditingAgent(agent.id); setAgentForm({ key: agent.key, name: agent.name, audience: agent.audience, description: agent.description || "", instructions: agent.instructions || "", provider: agent.provider || "inherit", model: agent.model || "", tools: agent.tools || [], enabled: agent.enabled !== false }); };
@@ -64,11 +67,18 @@ export default function LivingsAIStudio() {
     {tab === "roadmap" && <ALIADevelopmentRoadmap/>}
 
     {tab === "identity" && <form onSubmit={saveConfig} style={{ ...box, display: "grid", gap: 12 }}>
-      <div><h3 style={{ margin: 0 }}>ALIA identity and homepage</h3><p style={{ ...muted, margin: "4px 0 0" }}>These public settings control the ALIA assistant shown directly below the Savitri homepage destination bar. API keys stay in backend environment settings.</p></div>
+      <div><h3 style={{ margin: 0 }}>ALIA identity and homepage</h3><p style={{ ...muted, margin: "4px 0 0" }}>These public settings control ALIA’s canonical portrait and expression mapping on the homepage and face-to-face preview. The supplied portraits preserve one consistent identity; this portrait mode does not simulate facial rigging or lip sync.</p></div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 10 }}>
         <label style={smallLabel}>Assistant name<input required maxLength={60} style={input} value={config.displayName || "ALIA"} onChange={(e) => setConfig({ ...config, displayName: e.target.value })}/></label>
-        <label style={smallLabel}>Portrait URL<input maxLength={500} style={input} value={config.avatarUrl || ""} onChange={(e) => setConfig({ ...config, avatarUrl: e.target.value })} placeholder="/brand/alia-portrait.png"/></label>
+        <label style={smallLabel}>Portrait fallback URL<input maxLength={500} style={input} value={config.avatarUrl || ""} onChange={(e) => setConfig({ ...config, avatarUrl: e.target.value })} placeholder="/brand/alia/neutral.webp"/></label>
       </div>
+      <section style={{ ...box, display: "grid", gap: 10, background: "#fbfaf7" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}><div><b>Expression portraits</b><p style={{ ...muted, margin: "3px 0 0" }}>Map each conversation state to an approved ALIA portrait. Use a site-relative image path or HTTPS URL.</p></div><label style={{ ...smallLabel, minWidth: 180 }}>Preview state<select style={input} value={expressionPreview} onChange={(e) => setExpressionPreview(e.target.value)}>{["neutral", "listening", "thinking", "smile", "excited", "concerned"].map((key) => <option key={key} value={key}>{key}</option>)}</select></label></div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 9 }}>
+          {["neutral", "listening", "thinking", "smile", "excited", "concerned"].map((key) => <div key={key} style={{ display: "grid", alignContent: "start", gap: 5, fontSize: 12, fontWeight: 700 }}><label style={smallLabel}>{key[0].toUpperCase() + key.slice(1)} portrait<input maxLength={500} style={input} value={config.expressionAssets?.[key] || ""} onChange={(e) => setConfig({ ...config, expressionAssets: { ...(config.expressionAssets || {}), [key]: e.target.value } })} placeholder={`/brand/alia/${key}.webp`}/></label><label style={{ ...secondary, justifyContent: "center", cursor: uploadingExpression === key ? "wait" : "pointer" }}>{uploadingExpression === key ? "Uploading…" : "Upload image"}<input type="file" accept="image/*" disabled={!!uploadingExpression} onChange={(e) => uploadExpression(key, e.target.files?.[0], e)} style={{ display: "none" }}/></label></div>)}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 92, padding: 10, border: "1px solid #eee4da", borderRadius: 11, background: "#fff" }}><img src={config.expressionAssets?.[expressionPreview] || "/brand/alia/neutral.webp"} alt={`${expressionPreview} ALIA expression preview`} style={{ width: 72, height: 82, objectFit: "cover", objectPosition: "center 20%", borderRadius: 9, background: "#252323" }}/><span><b style={{ textTransform: "capitalize" }}>{expressionPreview} preview</b><small style={{ display: "block", ...muted }}>The live experience uses the same image mapping.</small></span></div>
+      </section>
       <label style={smallLabel}>Greeting<textarea maxLength={500} rows={2} style={{ ...input, resize: "vertical" }} value={config.welcomeMessage || ""} onChange={(e) => setConfig({ ...config, welcomeMessage: e.target.value })}/></label>
       <label style={smallLabel}>Personality guidance<textarea maxLength={1200} rows={4} style={{ ...input, resize: "vertical" }} value={config.persona || ""} onChange={(e) => setConfig({ ...config, persona: e.target.value })}/><small style={muted}>This guides response style. Platform safety, source grounding and permissions still take precedence.</small></label>
       <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}><input type="checkbox" checked={config.enabled !== false} onChange={(e) => setConfig({ ...config, enabled: e.target.checked })}/>Enable ALIA conversations</label>
@@ -124,3 +134,4 @@ export default function LivingsAIStudio() {
 const smallLabel = { display: "grid", gap: 5, fontSize: 12, fontWeight: 700, color: "#715c43" };
 const rowHead = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 9, flexWrap: "wrap" };
 const ruleRow = { display: "grid", gridTemplateColumns: "minmax(140px,1.1fr) minmax(100px,.8fr) minmax(150px,1fr) auto", gap: 7, marginTop: 7 };
+

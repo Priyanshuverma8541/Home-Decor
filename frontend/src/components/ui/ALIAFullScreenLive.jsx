@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Camera, CameraOff, ChevronDown, CircleAlert, Mic, MicOff, Minimize2, Send, Sparkles, Video, Volume2, X } from "lucide-react";
 import { livingsAIAPI } from "../../services/api.js";
-import ALIAAvatar3D from "./ALIAAvatar3D.jsx";
+import ALIAAvatarStage from "./ALIAAvatarStage.jsx";
 import "./ALIAFullScreenLive.css";
 
 const initialMessage = { role: "assistant", text: "Hi, I’m ALIA. I’m here with you. What would you like to explore?" };
@@ -157,11 +157,11 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
     </header>
 
     <main className="alia-live-layout">
-      <section className={`alia-live-stage is-${state}`} aria-label="Animated 3D ALIA avatar">
+      <section className={`alia-live-stage is-${state}`} aria-label="ALIA portrait expression preview">
         <div className="alia-live-stage-grid" aria-hidden="true" />
         <div className="alia-live-aura" aria-hidden="true" />
-        <ALIAAvatar3D state={state}/>
-        <div className="alia-live-stage-caption"><b>{name}</b><span>3D DIGITAL HUMAN · {state.toUpperCase()}</span></div>
+        <ALIAAvatarStage state={state} config={config}/>
+        <div className="alia-live-stage-caption"><b>{name}</b><span>REFERENCE PORTRAIT · {state.toUpperCase()}</span></div>
         <div className="alia-live-wave" aria-hidden="true">{Array.from({ length: 35 }, (_, index) => <i key={index} style={{ "--n": (index * 7 % 13) + 3 }} />)}</div>
         {camera && <div className="alia-live-user-video"><video ref={videoRef} autoPlay playsInline muted className={cameraPaused ? "is-paused" : ""}/>{cameraPaused && <span><Video size={14}/> Camera paused</span>}<small>YOU · {cameraPaused ? "PAUSED" : "CAMERA ON"}</small></div>}
         {!camera && <div className="alia-live-camera-hint"><Camera size={15}/> Camera is off</div>}
