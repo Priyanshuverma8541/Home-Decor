@@ -46,6 +46,34 @@ const cleanHomeItem = (item = {}) => ({
   title: String(item.title || "").slice(0, 100), description: String(item.description || "").slice(0, 180),
   image: safeImageUrl(item.image, ""), to: safeInternalPath(item.to, "/"), badge: String(item.badge || "").slice(0, 32),
 });
+const cleanChrome = (input = {}, current = {}) => {
+  const result = {};
+  const color = (value, fallback) => /^#[0-9a-f]{6}$/i.test(String(value || "")) ? value : fallback;
+  const number = (value, fallback, max = 240, min = 0) => Number.isFinite(Number(value)) ? Math.max(min, Math.min(max, Number(value))) : fallback;
+  for (const [name, defaults] of Object.entries({
+    primaryNav: { enabled: true, background: "#5b3c1d", textColor: "#ffffff", activeColor: "#f4ce7c", borderColor: "#ffffff", height: 64, topOffset: 0, paddingTop: 0, paddingBottom: 0, contentMaxWidth: 1280, horizontalPadding: 16, itemGap: 4, itemPaddingX: 14, fontSize: 14, fontFamily: "DM Sans", radius: 0, logoSize: 34, logoTitle: "Savitri", logoSubtitle: "Livings", logoImage: "/brand/savitri-jewellers-mark.png", showLogo: true, showNotifications: true, sticky: true },
+    secondaryNav: { enabled: true, background: "#17483f", textColor: "#21271f", activeColor: "#17483f", accentColor: "#e3bd68", tileBackground: "#fffdf5", maxWidth: 1500, paddingTop: 10, paddingRight: 18, paddingBottom: 10, paddingLeft: 18, marginTop: 8, gap: 12, tileWidth: 118, tilePadding: 7, tileGap: 6, imageHeight: 57, radius: 18, showDescriptions: true },
+    footer: { enabled: true, background: "#2d2118", textColor: "#fff5e6", accentColor: "#e7c489", maxWidth: 1260, marginTop: 0, paddingTop: 36, paddingRight: 36, paddingBottom: 28, paddingLeft: 36, columnGap: 36, linkGap: 12, invitationVisible: true, invitationBadge: "ONE CONNECTED WORLD", invitationTitle: "There’s more to Savitri Livings.", invitationDescription: "Shop, discover your city, find business resources and explore what’s next.", primaryCtaLabel: "Explore the Mall", primaryCtaUrl: "/mall", secondaryCtaLabel: "Explore our ecosystem", secondaryCtaUrl: "/ecosystem", brandName: "Savitri Livings", brandTagline: "A growing home for shopping, local discovery, business resources and new ways to connect. Lifestyle · Living · More.", phone: process.env.VITE_WHATSAPP || "6207855397", email: process.env.VITE_CONTACT_EMAIL || "savitrilivings@gmail.com", location: "Serving customers across India", instagram: process.env.VITE_INSTAGRAM || "livingcrafts__", copyright: "All rights reserved.", bottomMessage: "Made for a life with more in it.", groups: [] },
+  })) {
+    const source = input[name] || {};
+    const old = current[name] || {};
+    const output = { ...old };
+    for (const key of Object.keys(defaults)) if (source[key] !== undefined || old[key] === undefined) output[key] = old[key] !== undefined && source[key] === undefined ? old[key] : defaults[key];
+    for (const key of ["background", "textColor", "activeColor", "borderColor", "accentColor", "tileBackground"]) if (source[key] !== undefined) output[key] = color(source[key], old[key] || defaults[key] || "#ffffff");
+    const numericKeys = name === "primaryNav" ? ["height", "topOffset", "paddingTop", "paddingBottom", "contentMaxWidth", "horizontalPadding", "itemGap", "itemPaddingX", "fontSize", "radius", "logoSize"] : name === "secondaryNav" ? ["maxWidth", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "marginTop", "marginBottom", "gap", "tileWidth", "tilePadding", "tileGap", "imageHeight", "radius"] : ["maxWidth", "marginTop", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "columnGap", "linkGap"];
+    for (const key of numericKeys) if (source[key] !== undefined) output[key] = number(source[key], old[key] ?? defaults[key], key === "height" ? 180 : key === "fontSize" ? 32 : key === "maxWidth" || key === "contentMaxWidth" ? 1920 : 240, key === "maxWidth" || key === "contentMaxWidth" ? 320 : 0);
+    for (const key of ["enabled", "showLogo", "showNotifications", "sticky", "showDescriptions", "invitationVisible"]) if (source[key] !== undefined) output[key] = Boolean(source[key]);
+    for (const key of ["logoTitle", "logoSubtitle", "invitationBadge", "invitationTitle", "invitationDescription", "primaryCtaLabel", "secondaryCtaLabel", "brandName", "brandTagline", "phone", "email", "location", "instagram", "copyright", "bottomMessage"]) if (source[key] !== undefined) output[key] = String(source[key]).slice(0, 400);
+    if (name === "primaryNav" && source.fontFamily !== undefined) output.fontFamily = ["DM Sans", "Inter", "Poppins", "Georgia", "Arial"].includes(source.fontFamily) ? source.fontFamily : "DM Sans";
+    if (source.logoImage !== undefined) output.logoImage = safeImageUrl(source.logoImage, "");
+    if (["primaryCtaUrl", "secondaryCtaUrl"].some((key) => source[key] !== undefined)) {
+      for (const key of ["primaryCtaUrl", "secondaryCtaUrl"]) if (source[key] !== undefined) output[key] = safeInternalPath(source[key], old[key] || "/");
+    }
+    if (name === "footer" && Array.isArray(source.groups)) output.groups = source.groups.slice(0, 8).map((group) => ({ title: String(group.title || "").slice(0, 80), links: (Array.isArray(group.links) ? group.links : []).slice(0, 20).map((link) => ({ label: String(link.label || "").slice(0, 80), to: safeInternalPath(link.to, "/"), href: /^https:\/\//i.test(String(link.href || "")) ? String(link.href).slice(0, 500) : "" })).filter((link) => link.label && (link.href || link.to !== "/")) })).filter((group) => group.title);
+    result[name] = output;
+  }
+  return result;
+};
 function cleanHomeSettings(settings = {}) {
   const result = {};
   for (const key of ["placeholder", "buttonLabel", "productCategory", "emptyMessage", "primaryLabel", "secondaryLabel", "ctaLabel", "layout"]) {
@@ -98,6 +126,7 @@ router.put("/", protect, adminOnly, async (req, res) => {
     }
     if (input.primaryNav) current.primaryNav = cleanLinks(input.primaryNav);
     if (input.secondaryNav) current.secondaryNav = cleanLinks(input.secondaryNav);
+    if (input.chrome) current.chrome = cleanChrome(input.chrome, current.chrome || {});
     if (input.homepage) {
       const home = input.homepage;
       for (const key of ["eyebrow", "title", "description", "heroImage", "primaryLabel", "primaryUrl", "secondaryLabel", "secondaryUrl"]) {

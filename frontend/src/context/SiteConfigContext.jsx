@@ -30,6 +30,7 @@ export function SiteConfigProvider({ children }) {
     root.style.setProperty("--sl-text", theme.text || defaults.theme.text);
     root.style.setProperty("--sl-font", `'${String(theme.font || "DM Sans").replace(/[^\w -]/g, "")}', sans-serif`);
     root.style.setProperty("--sl-radius", `${Math.max(0, Math.min(40, Number(theme.radius) || 18))}px`);
-  }, [config.theme]);
+    root.style.setProperty("--primary-nav-height", `${Math.max(40, Math.min(180, Number(config.chrome?.primaryNav?.height) || 64)) + Math.max(0, Number(config.chrome?.primaryNav?.topOffset) || 0)}px`);
+  }, [config.theme, config.chrome]);
   return <SiteConfigContext.Provider value={config}>{children}</SiteConfigContext.Provider>;
 }

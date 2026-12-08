@@ -24,20 +24,21 @@ export default function ExperienceSwitcher({ hidden = false, homepage = false })
   const { pathname } = useLocation();
   const { user } = useAuth();
   const config = useSiteConfig();
+  const design = { background: "#17483f", textColor: "#21271f", activeColor: "#17483f", accentColor: "#e3bd68", tileBackground: "#fffdf5", maxWidth: 1500, paddingTop: 10, paddingRight: 18, paddingBottom: 10, paddingLeft: 18, marginTop: 8, gap: 12, tileWidth: 118, tilePadding: 7, tileGap: 6, imageHeight: 57, radius: 18, showDescriptions: true, ...(config.chrome?.secondaryNav || {}) };
   const configured = Array.isArray(config.secondaryNav) && config.secondaryNav.length ? config.secondaryNav : fallbackNav;
   const tabs = configured.filter((item) => item.enabled !== false && (item.to !== "/my-crm" || Boolean(user)));
-  if (hidden) return null;
-  return <nav className={`experience-switcher${homepage ? " experience-switcher-home" : ""}`} aria-label="Savitri Livings destinations">
-    <div className="experience-switcher-track">
+  if (hidden || design.enabled === false) return null;
+  return <nav className={`experience-switcher${homepage ? " experience-switcher-home" : ""}`} aria-label="Savitri Livings destinations" style={{ background: design.background, padding: `${design.paddingTop}px ${design.paddingRight}px ${design.paddingBottom}px ${design.paddingLeft}px`, marginTop: homepage ? design.marginTop : `calc(var(--primary-nav-height) + ${design.marginTop}px)`, marginBottom: design.marginBottom, width: homepage ? `min(100%, ${design.maxWidth}px)` : undefined, maxWidth: homepage ? design.maxWidth : undefined, borderRadius: homepage ? design.radius : undefined, color: design.textColor }}>
+    <div className="experience-switcher-track" style={{ maxWidth: design.maxWidth, gap: design.gap }}>
       {tabs.map((item, index) => {
         const Icon = iconMap[item.icon] || Gamepad2;
         const active = pathname === item.to || (item.to === "/shop" && (pathname === "/" || pathname.startsWith("/product/")));
         const className = `experience-tab${active ? " is-active" : ""}`;
-        return <NavLink key={`${item.to}-${item.label}`} to={item.to || "/"} title={item.description || item.label} className={className} aria-current={active ? "page" : undefined}>
-          <span className="experience-tab-art" style={{ backgroundColor: tileBackgrounds[index % tileBackgrounds.length] }}>
+        return <NavLink key={`${item.to}-${item.label}`} to={item.to || "/"} title={item.description || item.label} className={className} aria-current={active ? "page" : undefined} style={{ flexBasis: design.tileWidth, padding: design.tilePadding, gap: design.tileGap, borderRadius: design.radius, background: design.tileBackground, color: active ? design.activeColor : design.textColor, "--secondary-active": design.accentColor, "--secondary-active-text": design.activeColor }}>
+          <span className="experience-tab-art" style={{ backgroundColor: tileBackgrounds[index % tileBackgrounds.length], height: design.imageHeight }}>
             {item.image ? <img src={item.image} alt="" loading="lazy"/> : <Icon aria-hidden="true" size={34} strokeWidth={1.7}/>}
           </span>
-          <span className="experience-tab-copy"><strong>{item.label}</strong>{item.description && <small>{item.description}</small>}</span>
+          <span className="experience-tab-copy"><strong>{item.label}</strong>{design.showDescriptions && item.description && <small>{item.description}</small>}</span>
         </NavLink>;
       })}
     </div>
@@ -45,7 +46,7 @@ export default function ExperienceSwitcher({ hidden = false, homepage = false })
       .experience-switcher{position:sticky;top:calc(var(--primary-nav-height) + 8px);z-index:90;min-height:112px;margin-top:calc(var(--primary-nav-height) + 8px);padding:10px 18px;background:#17483f;overflow:hidden}
       .experience-switcher-track{width:min(100%,1500px);height:100%;min-height:92px;margin:0 auto;display:flex;align-items:center;justify-content:flex-start;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#ffffff55 transparent}
       .experience-tab{flex:0 0 118px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:7px 7px 8px;border:2px solid transparent;border-radius:17px;background:#fffdf5;color:#21271f;text-decoration:none;text-align:center;scroll-snap-align:start;box-shadow:0 4px 12px #08251f35;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
-      .experience-tab:hover{transform:translateY(-3px);box-shadow:0 8px 18px #08251f55}.experience-tab.is-active{border-color:#e3bd68;background:#fff8e7;box-shadow:0 0 0 2px #17483f,0 0 0 4px #e3bd68}
+      .experience-tab:hover{transform:translateY(-3px);box-shadow:0 8px 18px #08251f55}.experience-tab.is-active{border-color:var(--secondary-active,#e3bd68);background:#fff8e7;box-shadow:0 0 0 2px #17483f,0 0 0 4px var(--secondary-active,#e3bd68)}
       .experience-tab-art{width:100%;height:57px;display:grid;place-items:center;border-radius:12px;overflow:hidden;color:#315443}.experience-tab-art img{width:100%;height:100%;object-fit:cover}.experience-tab-copy{display:grid;gap:2px;width:100%;line-height:1.1}.experience-tab-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 .76rem 'DM Sans',sans-serif}.experience-tab-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#776d5e;font:500 .59rem 'DM Sans',sans-serif}
       .experience-switcher-home{position:relative;top:auto;z-index:2;width:min(100%,1500px);min-height:112px;margin:8px auto 0;padding:10px 18px;border-radius:18px}
       .experience-switcher-home .experience-switcher-track{justify-content:flex-start}

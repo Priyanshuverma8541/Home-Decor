@@ -17,12 +17,15 @@ export default function Navbar() {
   const { isAuthenticated, user, logout } = useAuth();
   const { city, selectCity, cities } = useCity();
   const siteConfig = useSiteConfig();
+  const primary = { background: "#5b3c1d", textColor: "#ffffff", activeColor: "#f4ce7c", borderColor: "#ffffff", height: 64, contentMaxWidth: 1280, horizontalPadding: 16, itemGap: 4, itemPaddingX: 14, fontSize: 14, fontFamily: "DM Sans", radius: 0, logoSize: 34, logoTitle: "Savitri", logoSubtitle: "Livings", logoImage: "/brand/savitri-jewellers-mark.png", showLogo: true, showNotifications: true, sticky: true, ...(siteConfig.chrome?.primaryNav || {}) };
   const NAV = (siteConfig.primaryNav || []).filter((item) => item.enabled !== false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const userRef = useRef(null);
   const cityRef = useRef(null);
   const ecosystemRef = useRef(null);
+
+  if (primary.enabled === false) return null;
 
   useEffect(() => { setOpen(false); setUserMenu(false); setCityMenu(false); setEcosystemMenu(false); }, [pathname]);
   useEffect(() => {
@@ -46,33 +49,33 @@ export default function Navbar() {
   return (
     <>
       <header style={{
-        position:"fixed", top:0, left:0, right:0, zIndex:100, height:"var(--primary-nav-height)",
+        position:primary.sticky === false ? "absolute" : "fixed", top:`${primary.topOffset || 0}px`, left:0, right:0, zIndex:100, height:`${primary.height}px`,
         // background: scrolled || open ? "rgba(26,60,52,.97)" : "transparent",
-        background: scrolled || open ? "rgba(91,60,29,.97)" : "rgba(91,60,29,.94)",
+        background: primary.background,
         backdropFilter: scrolled ? "blur(14px)" : "none",
-        borderBottom: scrolled ? "1px solid rgba(255,255,255,.1)" : "none",
+        borderBottom: scrolled ? `1px solid ${primary.borderColor}44` : "none",
         transition:"all .3s",
       }}>
-        <div style={{ maxWidth:1280, margin:"0 auto", padding:"0 1rem", height:"100%", display:"flex", alignItems:"center", justifyContent:"space-between", gap:8 }}>
+        <div style={{ maxWidth:primary.contentMaxWidth, margin:"0 auto", padding:`${primary.paddingTop || 0}px ${primary.horizontalPadding}px ${primary.paddingBottom || 0}px`, boxSizing:"border-box", height:"100%", display:"flex", alignItems:"center", justifyContent:"space-between", gap:primary.itemGap }}>
 
           {/* Logo */}
-          <Link to="/" style={{ display:"flex", alignItems:"center", gap:8, textDecoration:"none", flexShrink:0 }}>
-            <div style={{ width:34, height:34, borderRadius:"50%", background:"#f5dfb8", overflow:"hidden", display:"flex", alignItems:"center", justifyContent:"center", boxShadow:"0 4px 16px rgba(26,60,52,.3)" }}>
-              <img src="/brand/savitri-jewellers-mark.png" alt="Savitri Livings" style={{ width:"126%", height:"126%", objectFit:"cover", mixBlendMode:"multiply" }}/>
+          {primary.showLogo !== false && <Link to="/" style={{ display:"flex", alignItems:"center", gap:8, textDecoration:"none", flexShrink:0 }}>
+            <div style={{ width:primary.logoSize, height:primary.logoSize, borderRadius:"50%", background:"#f5dfb8", overflow:"hidden", display:"flex", alignItems:"center", justifyContent:"center", boxShadow:"0 4px 16px rgba(26,60,52,.3)" }}>
+              {primary.logoImage && <img src={primary.logoImage} alt={`${primary.logoTitle} ${primary.logoSubtitle}`} style={{ width:"126%", height:"126%", objectFit:"cover", mixBlendMode:"multiply" }}/>}
             </div>
             <div style={{ lineHeight:1.1 }}>
-              <p style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"1.1rem", fontWeight:600, color:"white" }}>Savitri</p>
-              <p style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"1.1rem", fontWeight:600, color:"#f4ce7c", marginTop:-4 }}>Livings</p>
+              <p style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"1.1rem", fontWeight:600, color:primary.textColor, margin:0 }}>{primary.logoTitle}</p>
+              <p style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"1.1rem", fontWeight:600, color:primary.activeColor, marginTop:-4, marginBottom:0 }}>{primary.logoSubtitle}</p>
             </div>
-          </Link>
+          </Link>}
 
           {/* Desktop nav */}
-          <nav style={{ display:"none", alignItems:"stretch", height:"100%", gap:4 }} className="desk-nav">
+          <nav style={{ display:"none", alignItems:"stretch", height:"100%", gap:primary.itemGap }} className="desk-nav">
             {NAV.map(({ to, label, end }) => (
               label === "Ecosystem" ? (
                 <div key={to} ref={ecosystemRef} style={{ position:"relative", display:"flex", alignItems:"stretch" }}>
                   <button type="button" onClick={() => setEcosystemMenu((value) => !value)} aria-haspopup="menu" aria-expanded={ecosystemMenu}
-                    style={{ display:"flex", alignItems:"center", gap:5, padding:"0 0.875rem", fontSize:"0.875rem", fontWeight:500, fontFamily:"'DM Sans',sans-serif", color: pathname === to ? "#f4ce7c" : "rgba(255,255,255,.76)", border:0, borderBottom: pathname === to ? "2px solid #f4ce7c" : "2px solid transparent", background:"transparent", cursor:"pointer", transition:"color .2s" }}>
+                    style={{ display:"flex", alignItems:"center", gap:5, padding:`0 ${primary.itemPaddingX}px`, fontSize:`${primary.fontSize}px`, fontWeight:500, fontFamily:`'${primary.fontFamily}',sans-serif`, color: pathname === to ? primary.activeColor : primary.textColor, border:0, borderBottom: pathname === to ? `2px solid ${primary.activeColor}` : "2px solid transparent", borderRadius:primary.radius, background:"transparent", cursor:"pointer", transition:"color .2s" }}>
                     {label}<ChevronDown style={{ width:13, height:13, transform:ecosystemMenu ? "rotate(180deg)" : "none", transition:"transform .2s" }}/>
                   </button>
                   <AnimatePresence>
@@ -94,10 +97,10 @@ export default function Navbar() {
               ) : (
                 <NavLink key={to} to={to} end={end}
                   style={({ isActive }) => ({
-                    display:"flex", alignItems:"center", padding:"0 0.875rem",
-                    fontSize:"0.875rem", fontWeight:500, textDecoration:"none",
-                    color: isActive ? "#f4ce7c" : "rgba(255,255,255,.76)",
-                    borderBottom: isActive ? "2px solid #f4ce7c" : "2px solid transparent",
+                    display:"flex", alignItems:"center", padding:`0 ${primary.itemPaddingX}px`,
+                    fontSize:`${primary.fontSize}px`, fontWeight:500, fontFamily:`'${primary.fontFamily}',sans-serif`, textDecoration:"none",
+                    color: isActive ? primary.activeColor : primary.textColor,
+                    borderBottom: isActive ? `2px solid ${primary.activeColor}` : "2px solid transparent", borderRadius:primary.radius,
                     transition:"color .2s",
                   })}>{label}</NavLink>
               )
@@ -106,7 +109,7 @@ export default function Navbar() {
 
           {/* Right side */}
           <div style={{ display:"flex", alignItems:"center", gap:6 }}>
-            <NotificationButton />
+            {primary.showNotifications !== false && <NotificationButton />}
             {/* City selector */}
             <div ref={cityRef} style={{ position:"relative" }} className="desk-nav">
               <button onClick={() => setCityMenu(!cityMenu)}
@@ -174,7 +177,7 @@ export default function Navbar() {
 
             {/* Hamburger */}
             <button className="mob-only" onClick={() => setOpen(!open)}
-              style={{ width:40, height:40, borderRadius:"50%", border:"none", background:"rgba(255,255,255,.1)", cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", color:"white" }}>
+              style={{ width:40, height:40, borderRadius:"50%", border:"none", background:`${primary.textColor}22`, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", color:primary.textColor }}>
               {open ? <X style={{ width:18, height:18 }}/> : <Menu style={{ width:18, height:18 }}/>}
             </button>
           </div>
@@ -190,11 +193,11 @@ export default function Navbar() {
               style={{ position:"fixed", inset:0, zIndex:90, background:"rgba(0,0,0,.5)", backdropFilter:"blur(4px)" }}/>
             <motion.div key="dr" initial={{ x:"100%" }} animate={{ x:0 }} exit={{ x:"100%" }}
               transition={{ type:"tween", duration:.26 }}
-              style={{ position:"fixed", top:0, right:0, bottom:0, zIndex:110, width:"82vw", maxWidth:300, background:"#5b3c1d", display:"flex", flexDirection:"column" }}>
-              <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"0 1.25rem", height:64, borderBottom:"1px solid rgba(255,255,255,.1)", flexShrink:0 }}>
+              style={{ position:"fixed", top:0, right:0, bottom:0, zIndex:110, width:"82vw", maxWidth:300, background:primary.background, display:"flex", flexDirection:"column" }}>
+              <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:`0 ${primary.horizontalPadding}px`, height:primary.height, borderBottom:`1px solid ${primary.borderColor}33`, flexShrink:0 }}>
                 <div style={{ display:"flex", alignItems:"center", gap:8 }}>
-                  <img src="/brand/savitri-jewellers-mark.png" alt="" style={{ width:24, height:24, borderRadius:"50%", objectFit:"cover", mixBlendMode:"multiply" }}/>
-                  <span style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"1.1rem", color:"white" }}>Savitri Livings</span>
+                  {primary.logoImage && <img src={primary.logoImage} alt="" style={{ width:24, height:24, borderRadius:"50%", objectFit:"cover", mixBlendMode:"multiply" }}/ >}
+                  <span style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"1.1rem", color:primary.textColor }}>{primary.logoTitle} {primary.logoSubtitle}</span>
                 </div>
                 <button onClick={() => setOpen(false)} style={{ width:30, height:30, borderRadius:"50%", border:"none", background:"rgba(255,255,255,.1)", cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>
                   <X style={{ width:14, height:14, color:"white" }}/>
@@ -214,12 +217,12 @@ export default function Navbar() {
                 </div>
               </div>
 
-              <nav style={{ flex:1, overflowY:"auto", padding:"1rem 0.875rem" }}>
+              <nav style={{ flex:1, overflowY:"auto", padding:`1rem ${primary.horizontalPadding}px` }}>
                 {NAV.map(({ to, label, end }) => (
                   label === "Ecosystem" ? (
                     <div key={to}>
                       <button type="button" onClick={() => setEcosystemMenu((value) => !value)} aria-haspopup="menu" aria-expanded={ecosystemMenu}
-                        style={{ display:"flex", alignItems:"center", justifyContent:"space-between", width:"100%", padding:"0.875rem 1rem", border:0, borderRadius:"0.75rem", fontSize:"0.9rem", fontWeight:500, fontFamily:"'DM Sans',sans-serif", color:pathname === to ? "#30ac90" : "rgba(255,255,255,.7)", background:ecosystemMenu || pathname === to ? "rgba(48,172,144,.12)" : "transparent", textAlign:"left", cursor:"pointer", marginBottom:2 }}>
+                        style={{ display:"flex", alignItems:"center", justifyContent:"space-between", width:"100%", padding:`${primary.itemPaddingX}px`, border:0, borderRadius:primary.radius || 12, fontSize:`${primary.fontSize}px`, fontWeight:500, fontFamily:`'${primary.fontFamily}',sans-serif`, color:pathname === to ? primary.activeColor : primary.textColor, background:ecosystemMenu || pathname === to ? `${primary.activeColor}22` : "transparent", textAlign:"left", cursor:"pointer", marginBottom:2 }}>
                         {label}<ChevronDown style={{ width:15, height:15, transform:ecosystemMenu ? "rotate(180deg)" : "none", transition:"transform .2s" }}/>
                       </button>
                       {ecosystemMenu && (
@@ -237,10 +240,10 @@ export default function Navbar() {
                   ) : (
                     <NavLink key={to} to={to} end={end}
                       style={({ isActive }) => ({
-                        display:"flex", alignItems:"center", padding:"0.875rem 1rem",
-                        borderRadius:"0.75rem", fontSize:"0.9rem", fontWeight:500,
-                        color: isActive ? "#30ac90" : "rgba(255,255,255,.7)",
-                        background: isActive ? "rgba(48,172,144,.12)" : "transparent",
+                        display:"flex", alignItems:"center", padding:`${primary.itemPaddingX}px`,
+                        borderRadius:primary.radius || 12, fontSize:`${primary.fontSize}px`, fontFamily:`'${primary.fontFamily}',sans-serif`, fontWeight:500,
+                        color: isActive ? primary.activeColor : primary.textColor,
+                        background: isActive ? `${primary.activeColor}22` : "transparent",
                         textDecoration:"none", marginBottom:2,
                       })}>{label}</NavLink>
                   )
