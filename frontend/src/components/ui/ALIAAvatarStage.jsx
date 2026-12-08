@@ -23,7 +23,7 @@ function makeSkinMaterial(color) {
   pores.wrapS = pores.wrapT = THREE.RepeatWrapping;
   pores.repeat.set(3, 3);
   pores.needsUpdate = true;
-  return new THREE.MeshPhysicalMaterial({ color, roughness: 0.56, metalness: 0, sheen: 0.2, sheenColor: "#eebd9f", bumpMap: pores, bumpScale: 0.012 });
+  return new THREE.MeshPhysicalMaterial({ color, roughness: 0.64, metalness: 0, sheen: 0.12, sheenColor: "#eebd9f", bumpMap: pores, bumpScale: 0.008 });
 }
 
 function createHeadGeometry() {
@@ -59,13 +59,23 @@ function curve(points, radius, material, parent, tubularSegments = 32) {
   const strand = new THREE.Mesh(geometry, material); parent.add(strand); return strand;
 }
 
+function makeTube(points, radius, segments = 24) {
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((point) => new THREE.Vector3(...point))), segments, radius, 8, false);
+}
+
 function Eye({ x, skin, iris, eyeRef }) {
+  const lids = useMemo(() => ({
+    upper: makeTube([[-0.13, 0, 0.032], [-0.09, 0.052, 0.035], [-0.025, 0.067, 0.036], [0.055, 0.06, 0.035], [0.13, 0.006, 0.032]], 0.008),
+    lower: makeTube([[-0.13, 0, 0.03], [-0.075, -0.037, 0.034], [0.015, -0.048, 0.034], [0.09, -0.032, 0.033], [0.13, 0.006, 0.032]], 0.005),
+  }), []);
   return <group ref={eyeRef} position={[x, 0.27, 0.368]}>
-    <mesh scale={[0.153, 0.09, 0.073]}><sphereGeometry args={[1, 36, 28]}/><meshPhysicalMaterial color="#eee9df" roughness={0.23} clearcoat={0.32}/></mesh>
-    <mesh position={[0.006, -0.004, 0.067]} scale={[0.061, 0.063, 0.025]}><sphereGeometry args={[1, 32, 24]}/><meshPhysicalMaterial color={iris} roughness={0.25} clearcoat={0.6}/></mesh>
-    <mesh position={[0.006, -0.004, 0.088]} scale={[0.028, 0.041, 0.013]}><sphereGeometry args={[1, 24, 20]}/><meshPhysicalMaterial color="#171311" roughness={0.15}/></mesh>
-    <mesh position={[-0.011, 0.019, 0.101]} scale={[0.014, 0.014, 0.008]}><sphereGeometry args={[1, 16, 14]}/><meshBasicMaterial color="#fff8eb"/></mesh>
-    <mesh position={[-0.043, 0.084, 0.015]} rotation={[0, 0, -0.04]} scale={[0.18, 0.078, 0.073]}><sphereGeometry args={[1, 24, 16]}/><primitive object={skin} attach="material"/></mesh>
+    <mesh scale={[0.132, 0.068, 0.042]}><sphereGeometry args={[1, 40, 28]}/><meshPhysicalMaterial color="#eee9df" roughness={0.28} clearcoat={0.18}/></mesh>
+    <mesh position={[0.006, -0.003, 0.037]} scale={[0.049, 0.052, 0.018]}><sphereGeometry args={[1, 36, 28]}/><meshPhysicalMaterial color={iris} roughness={0.3} clearcoat={0.35}/></mesh>
+    <mesh position={[0.006, -0.003, 0.052]} scale={[0.022, 0.035, 0.009]}><sphereGeometry args={[1, 28, 22]}/><meshPhysicalMaterial color="#171311" roughness={0.2}/></mesh>
+    <mesh position={[-0.006, 0.013, 0.06]} scale={[0.009, 0.009, 0.005]}><sphereGeometry args={[1, 16, 14]}/><meshBasicMaterial color="#fff8eb"/></mesh>
+    <mesh geometry={lids.upper}><meshStandardMaterial color="#704a3c" roughness={0.82}/></mesh>
+    <mesh geometry={lids.lower}><meshStandardMaterial color="#b88770" roughness={0.84}/></mesh>
+    <mesh position={[-0.045, 0.076, 0.006]} rotation={[0, 0, -0.035]} scale={[0.15, 0.05, 0.032]}><sphereGeometry args={[1, 28, 20]}/><primitive object={skin} attach="material"/></mesh>
   </group>;
 }
 
@@ -73,14 +83,46 @@ function Face({ state, profile, skin }) {
   const head = useRef(), leftEye = useRef(), rightEye = useRef(), mouth = useRef(), mouthOpen = useRef(), browL = useRef(), browR = useRef(), cornerL = useRef(), cornerR = useRef();
   const expression = getAliaExpression(state);
   const headGeometry = useMemo(createHeadGeometry, []);
+  const noseGeometry = useMemo(() => new THREE.LatheGeometry([
+    new THREE.Vector2(0.022, -0.205), new THREE.Vector2(0.052, -0.192), new THREE.Vector2(0.076, -0.166),
+    new THREE.Vector2(0.066, -0.137), new THREE.Vector2(0.048, -0.082), new THREE.Vector2(0.041, 0.01),
+    new THREE.Vector2(0.032, 0.115), new THREE.Vector2(0.021, 0.19),
+  ], 40), []);
+  const upperLipGeometry = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.16, -0.365);
+    shape.bezierCurveTo(-0.12, -0.35, -0.085, -0.315, -0.04, -0.337);
+    shape.bezierCurveTo(-0.02, -0.345, -0.012, -0.349, 0, -0.343);
+    shape.bezierCurveTo(0.02, -0.349, 0.03, -0.345, 0.045, -0.337);
+    shape.bezierCurveTo(0.09, -0.315, 0.12, -0.35, 0.16, -0.365);
+    shape.bezierCurveTo(0.12, -0.394, 0.055, -0.401, 0, -0.395);
+    shape.bezierCurveTo(-0.065, -0.401, -0.12, -0.394, -0.16, -0.365);
+    shape.closePath();
+    return new THREE.ExtrudeGeometry(shape, { depth: 0.012, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.004, bevelThickness: 0.004, curveSegments: 20 });
+  }, []);
+  const lowerLipGeometry = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.155, -0.382);
+    shape.bezierCurveTo(-0.12, -0.414, -0.07, -0.46, 0, -0.463);
+    shape.bezierCurveTo(0.07, -0.46, 0.12, -0.414, 0.155, -0.382);
+    shape.bezierCurveTo(0.11, -0.399, 0.05, -0.402, 0, -0.4);
+    shape.bezierCurveTo(-0.055, -0.402, -0.11, -0.399, -0.155, -0.382);
+    shape.closePath();
+    return new THREE.ExtrudeGeometry(shape, { depth: 0.014, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.004, bevelThickness: 0.004, curveSegments: 20 });
+  }, []);
   const hairColor = profile.hairColor || defaults.hairColor;
   const iris = profile.eyeColor || defaults.eyeColor;
-  const hairMaterials = useMemo(() => ["#5d3028", hairColor, "#b5653d", "#d08a4d", "#75402c"].map((color) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.31, metalness: 0.03, sheen: 0.45, sheenColor: "#e7ad71" })), [hairColor]);
+  const hairMaterials = useMemo(() => ["#5d3028", hairColor, "#b5653d", "#bd8051", "#75402c"].map((color) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.48, metalness: 0.01, sheen: 0.28, sheenColor: "#e7ad71" })), [hairColor]);
   const hairGeometry = useMemo(() => {
     const details = new THREE.Group();
     details.position.y = -1.64;
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 32, 0, Math.PI * 2, 0, 1.43), hairMaterials[0]);
-    cap.position.set(0, 2.35, -0.04); cap.scale.set(0.63, 0.66, 0.53); details.add(cap);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32, 0, Math.PI * 2, 0, 1.58), hairMaterials[0]);
+    cap.position.set(0, 2.36, -0.1); cap.scale.set(0.6, 0.62, 0.48); details.add(cap);
+    for (const side of [-1, 1]) for (let n = 0; n < 17; n++) {
+      const strand = n / 16;
+      const x0 = side * (0.012 + strand * 0.15), x1 = side * (0.1 + strand * 0.28), x2 = side * (0.28 + strand * 0.28), x3 = side * (0.46 + strand * 0.12);
+      curve([[x0, 2.94 - strand * 0.015, -0.07], [x1, 2.85 - strand * 0.035, 0.16], [x2, 2.68 - strand * 0.045, 0.29], [x3, 2.43 - strand * 0.08, 0.19], [side * (0.43 + strand * 0.11), 2.18 - strand * 0.12, 0.08]], 0.012 + (n % 3) * 0.002, hairMaterials[(n + 2) % hairMaterials.length], details, 24);
+    }
     for (let side of [-1, 1]) for (let n = 0; n < 15; n++) {
       const offset = n / 14;
       const x0 = side * (0.1 + offset * 0.37), x1 = side * (0.28 + offset * 0.33), x2 = side * (0.32 + offset * 0.28);
@@ -89,7 +131,8 @@ function Face({ state, profile, skin }) {
     }
     for (let n = 0; n < 10; n++) {
       const x = -0.41 + n * 0.091;
-      curve([[x, 2.68, 0.08], [x + 0.07, 2.51, 0.28], [x + 0.13, 2.36, 0.39], [x + 0.2, 2.29, 0.35]], 0.013, hairMaterials[(n + 2) % hairMaterials.length], details, 18);
+      const side = x < 0 ? -1 : 1;
+      curve([[x, 2.68, 0.08], [x + side * 0.035, 2.51, 0.28], [x + side * 0.09, 2.36, 0.39], [x + side * 0.17, 2.29, 0.35]], 0.012 + (n % 2) * 0.002, hairMaterials[(n + 2) % hairMaterials.length], details, 20);
     }
     return details;
   }, [hairMaterials]);
@@ -128,21 +171,17 @@ function Face({ state, profile, skin }) {
 
   return <group ref={head} position={[0, 1.64, 0]}>
     <mesh geometry={headGeometry} position={[0, 0, 0]}><primitive object={skin} attach="material"/></mesh>
-    <mesh position={[-0.31, 0.04, 0.32]} scale={[0.22, 0.21, 0.11]}><sphereGeometry args={[1, 28, 22]}/><primitive object={skin} attach="material"/></mesh>
-    <mesh position={[0.31, 0.04, 0.32]} scale={[0.22, 0.21, 0.11]}><sphereGeometry args={[1, 28, 22]}/><primitive object={skin} attach="material"/></mesh>
     <Eye x={-0.225} skin={skin} iris={iris} eyeRef={leftEye}/><Eye x={0.225} skin={skin} iris={iris} eyeRef={rightEye}/>
-    <mesh ref={browL} position={[-0.23, 0.395, 0.405]} rotation={[0, 0, 0.08]} scale={[0.205, 0.047, 0.038]}><sphereGeometry args={[1, 24, 16]}/><meshStandardMaterial color="#49332a" roughness={0.84}/></mesh>
-    <mesh ref={browR} position={[0.23, 0.395, 0.405]} rotation={[0, 0, -0.08]} scale={[0.205, 0.047, 0.038]}><sphereGeometry args={[1, 24, 16]}/><meshStandardMaterial color="#49332a" roughness={0.84}/></mesh>
-    <mesh position={[0, 0.04, 0.455]} scale={[0.075, 0.24, 0.11]}><sphereGeometry args={[1, 26, 20]}/><primitive object={skin} attach="material"/></mesh>
-    <mesh position={[0, -0.15, 0.555]} scale={[0.135, 0.095, 0.12]}><sphereGeometry args={[1, 28, 20]}/><primitive object={skin} attach="material"/></mesh>
-    {[-1, 1].map((side) => <mesh key={side} position={[side * 0.082, -0.187, 0.638]} rotation={[0, side * 0.08, 0]} scale={[0.034, 0.014, 0.012]}><sphereGeometry args={[1, 16, 12]}/><meshStandardMaterial color="#8e5b4e" roughness={0.76}/></mesh>)}
-    <mesh position={[0, -0.39, 0.462]} scale={[0.226, 0.125, 0.035]}><sphereGeometry args={[1, 28, 20]}/><meshStandardMaterial color="#522d2d" roughness={0.55}/></mesh>
-    <mesh position={[0, -0.35, 0.495]} scale={[0.225, 0.045, 0.032]}><sphereGeometry args={[1, 28, 18]}/><meshPhysicalMaterial color="#a65855" roughness={0.38} clearcoat={0.24}/></mesh>
-    <mesh position={[0, -0.435, 0.495]} scale={[0.205, 0.045, 0.03]}><sphereGeometry args={[1, 28, 18]}/><meshPhysicalMaterial color="#9d504f" roughness={0.4} clearcoat={0.2}/></mesh>
-    <mesh ref={cornerL} position={[-0.208, -0.385, 0.494]} scale={[0.035, 0.025, 0.02]}><sphereGeometry args={[1, 20, 14]}/><meshPhysicalMaterial color="#a65855" roughness={0.4}/></mesh>
-    <mesh ref={cornerR} position={[0.208, -0.385, 0.494]} scale={[0.035, 0.025, 0.02]}><sphereGeometry args={[1, 20, 14]}/><meshPhysicalMaterial color="#a65855" roughness={0.4}/></mesh>
-    <mesh ref={mouthOpen} position={[0, -0.395, 0.501]} scale={[0.207, 0.025, 0.025]}><sphereGeometry args={[1, 24, 18]}/><meshStandardMaterial color="#401c20" roughness={0.78}/></mesh>
-    <group ref={mouth}><mesh position={[0, -0.375, 0.515]} scale={[0.13, 0.018, 0.012]}><boxGeometry args={[1, 1, 1]}/><meshStandardMaterial color="#f4eadb" roughness={0.3}/></mesh></group>
+    <mesh ref={browL} position={[-0.23, 0.39, 0.403]} rotation={[0, 0, 0.06]} scale={[0.17, 0.029, 0.022]}><sphereGeometry args={[1, 32, 20]}/><meshStandardMaterial color="#594037" roughness={0.9}/></mesh>
+    <mesh ref={browR} position={[0.23, 0.39, 0.403]} rotation={[0, 0, -0.06]} scale={[0.17, 0.029, 0.022]}><sphereGeometry args={[1, 32, 20]}/><meshStandardMaterial color="#594037" roughness={0.9}/></mesh>
+    {[-1, 1].map((side) => <mesh key={`cheek-${side}`} position={[side * 0.305, -0.055, 0.365]} scale={[0.145, 0.082, 0.025]}><sphereGeometry args={[1, 32, 24]}/><meshPhysicalMaterial color="#c78373" roughness={0.9} transparent opacity={0.13} depthWrite={false}/></mesh>)}
+    <mesh geometry={noseGeometry} position={[0, 0.015, 0.408]}><primitive object={skin} attach="material"/></mesh>
+    {[-1, 1].map((side) => <mesh key={side} position={[side * 0.057, -0.164, 0.493]} rotation={[0, 0, side * -0.18]} scale={[0.022, 0.008, 0.006]}><sphereGeometry args={[1, 20, 14]}/><meshStandardMaterial color="#8e5b4e" roughness={0.86}/></mesh>)}
+    <mesh ref={mouthOpen} position={[0, -0.392, 0.468]} scale={[0.145, 0.012, 0.012]}><sphereGeometry args={[1, 32, 20]}/><meshStandardMaterial color="#401c20" roughness={0.8}/></mesh>
+    <mesh geometry={upperLipGeometry} position={[0, 0, 0.474]}><meshPhysicalMaterial color="#99554e" roughness={0.47} clearcoat={0.12}/></mesh>
+    <mesh geometry={lowerLipGeometry} position={[0, 0, 0.474]}><meshPhysicalMaterial color="#a7635b" roughness={0.47} clearcoat={0.14}/></mesh>
+    <mesh ref={cornerL} position={[-0.153, -0.374, 0.487]} scale={[0.012, 0.009, 0.007]}><sphereGeometry args={[1, 16, 12]}/><meshPhysicalMaterial color="#99554e" roughness={0.5}/></mesh>
+    <mesh ref={cornerR} position={[0.153, -0.374, 0.487]} scale={[0.012, 0.009, 0.007]}><sphereGeometry args={[1, 16, 12]}/><meshPhysicalMaterial color="#99554e" roughness={0.5}/></mesh>
     {[-1, 1].map((side) => <group key={`ear-${side}`} position={[side * 0.575, 0.01, 0]}><mesh scale={[0.13, 0.23, 0.105]}><sphereGeometry args={[1, 24, 18]}/><primitive object={skin} attach="material"/></mesh><mesh position={[0, 0, 0.09]} scale={[0.05, 0.105, 0.018]}><sphereGeometry args={[1, 20, 14]}/><meshStandardMaterial color="#a66e58" roughness={0.78}/></mesh></group>)}
     <primitive object={hairGeometry}/>
   </group>;
