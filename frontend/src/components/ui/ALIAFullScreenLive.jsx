@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Camera, CameraOff, ChevronDown, CircleAlert, Mic, MicOff, Minimize2, Send, Sparkles, Video, Volume2, X } from "lucide-react";
 import { livingsAIAPI } from "../../services/api.js";
+import { useAliaAvatarSync } from "../../alia-avatar/useAliaAvatarSync.js";
 import ALIAAvatarStage from "./ALIAAvatarStage.jsx";
 import "./ALIAFullScreenLive.css";
 
@@ -22,6 +23,8 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
   const cameraRef = useRef(null);
   const micRef = useRef(false);
   const bottomRef = useRef(null);
+  const latestReply = [...messages].reverse().find((item) => item.role === "assistant")?.text || "";
+  useAliaAvatarSync(state, latestReply, config.voiceRate, open);
 
   useEffect(() => { cameraRef.current = camera; }, [camera]);
   useEffect(() => { micRef.current = micActive; }, [micActive]);

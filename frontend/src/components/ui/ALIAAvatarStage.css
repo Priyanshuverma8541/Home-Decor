@@ -1,5 +1,6 @@
 .alia-avatar-stage{position:relative;z-index:3;isolation:isolate;display:grid;place-items:center;min-width:0;min-height:0;overflow:hidden;border:1px solid #ffffff65;border-radius:inherit;background:radial-gradient(ellipse at 70% 28%,#ffad6530,transparent 36%),linear-gradient(145deg,#252323,#111a20);box-shadow:0 18px 48px #0003,inset 0 1px #ffffff14}
 .alia-avatar-stage>div{position:absolute!important;inset:0;width:100%!important;height:100%!important}
+.alia-avatar-stage>.alia-realistic-avatar{min-height:0!important}
 .alia-avatar-stage canvas{position:absolute!important;z-index:1;inset:0;width:100%!important;height:100%!important;display:block}
 .alia-webgl-fallback{position:absolute;inset:0;display:grid;place-items:center;padding:18px;color:#eee2d2;background:radial-gradient(ellipse at 50% 20%,#96583c,#1b1919);font:600 12px/1.5 'DM Sans',sans-serif;text-align:center}
 .alia-avatar-state{position:absolute;z-index:3;left:12px;bottom:11px;padding:5px 9px;border:1px solid #ffffff27;border-radius:99px;color:#f7f1e8;background:#1118228c;font:600 10px/1.2 'DM Sans',sans-serif;text-transform:capitalize;backdrop-filter:blur(8px);pointer-events:none}

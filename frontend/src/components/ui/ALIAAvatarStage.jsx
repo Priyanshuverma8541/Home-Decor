@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { ALIA_CHARACTER_IDENTITY, getAliaExpression } from "./aliaIdentity.js";
+import AliaAvatarSwitch from "../../alia-avatar/AliaAvatarSwitch.jsx";
 import "./ALIAAvatarStage.css";
 
 const defaults = { skinColor: "#d7a982", eyeColor: "#725039", hairColor: "#8c412a", hoodieColor: "#31383b", headphoneColor: "#34383c", motionIntensity: 0.55, faceWidth: 1, jawWidth: 0.96, chinLength: 1, eyeScale: 1, eyeSpacing: 1, noseWidth: 1, noseLength: 1, lipWidth: 1, lipFullness: 0.9, cheekFullness: 0.35, hairVolume: 1 };
@@ -258,13 +259,26 @@ function CameraTarget() {
   return null;
 }
 
-export default function ALIAAvatarStage({ state = "idle", config = {}, className = "", compact = false }) {
-  const name = config.displayName || ALIA_CHARACTER_IDENTITY.name;
-  return <div className={`alia-avatar-stage ${compact ? "is-compact" : ""} is-${state} ${className}`.trim()} role="img" aria-label={`${name}, animated 3D avatar, ${getAliaExpression(state)} expression`}>
+function ProceduralALIAAvatarStage({ state = "idle", config = {}, className = "", compact = false }) {
+  return <>
     <Canvas fallback={<div className="alia-webgl-fallback">3D avatar rendering is unavailable in this browser.</div>} dpr={[1, 1.6]} camera={{ position: [0, 1.58, compact ? 5.8 : 4.7], fov: compact ? 32 : 36 }} gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}>
       <CameraTarget/>
       <Scene state={state} config={config}/>
     </Canvas>
+  </>;
+}
+
+export default function ALIAAvatarStage({ state = "idle", config = {}, className = "", compact = false }) {
+  const name = config.displayName || ALIA_CHARACTER_IDENTITY.name;
+  const classes = `alia-avatar-stage ${compact ? "is-compact" : ""} is-${state} ${className}`.trim();
+  return <div className={classes} role="img" aria-label={`${name}, animated 3D avatar, ${getAliaExpression(state)} expression`}>
+    <AliaAvatarSwitch
+      state={state}
+      config={config}
+      compact={compact}
+      className="alia-realistic-avatar"
+      fallback={<ProceduralALIAAvatarStage state={state} config={config} compact={compact}/>}
+    />
     <span className="alia-avatar-state" aria-hidden="true">{state === "idle" ? "ALIA" : String(state).replaceAll("_", " ")}</span>
   </div>;
 }

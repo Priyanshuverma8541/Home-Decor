@@ -1,0 +1,9 @@
+Place the avatar file here as:  alia.glb
+
+Requirements (check with:  node frontend/scripts/check-glb-morphs.mjs frontend/public/alia-avatar/models/alia.glb)
+ - Humanoid GLB (Ready Player Me style rig / Mixamo-compatible bone names)
+ - ARKit blendshapes (eyeBlinkLeft, eyeBlinkRight, jawOpen, mouthSmileLeft, ... all 52)
+ - Oculus visemes: viseme_sil, viseme_PP, viseme_FF, viseme_TH, viseme_DD, viseme_kk, viseme_CH,
+   viseme_SS, viseme_nn, viseme_RR, viseme_aa, viseme_E, viseme_I, viseme_O, viseme_U
+ - Face/skin textures 2K, normal map included. Keep file under ~15 MB for fast loading.
+ - Use a face you are licensed to use. Do not use a real person's likeness without their written consent.

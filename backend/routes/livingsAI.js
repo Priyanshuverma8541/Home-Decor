@@ -137,15 +137,16 @@ router.post("/chat", optionalProtect, publicRateLimit({ windowMs: 60 * 1000, max
     "For public transport, use only the retrieved transit route candidates as static possibilities. Say clearly that they are unverified route listings, not live service. Never invent times, fares, real-time locations, service operation, or accessible boarding. If no route is found, do not conclude that no service exists; point to /transport and ask for a nearby named stop.",
     `Reference material:\n${sourceBlock || "No approved reference material is available for this question."}`,
   ].join("\n\n");
+  const selectedProvider = agent?.provider && agent.provider !== "inherit" ? agent.provider : aiConfig?.provider || process.env.LIVINGS_AI_PROVIDER || "gemini";
   try {
     const result = await generate({
-      provider: agent?.provider && agent.provider !== "inherit" ? agent.provider : aiConfig?.provider || process.env.LIVINGS_AI_PROVIDER || "gemini",
+      provider: selectedProvider,
       model: agent?.model || aiConfig?.model,
       systemPrompt: systemText,
       messages: [...history.map((item) => ({ role: item.role === "model" ? "assistant" : "user", content: item.parts.map((part) => part.text).join("\n") })), { role: "user", content: message }],
       temperature: aiConfig?.temperature ?? 0.35,
       maxOutputTokens: aiConfig?.maxOutputTokens ?? 1100,
-      timeoutMs: 25000,
+      timeoutMs: selectedProvider === "cloudflare" ? 60000 : 25000,
     });
     const answer = result.text;
     if (!answer) return res.status(502).json({ success: false, message: "LivingsAI could not form a reply. Please try again." });
@@ -252,7 +253,7 @@ router.get("/admin/config", protect, adminOnly, async (_req, res) => {
   return res.json({ success: true, config: { ...safeConfig(config), avatarRevisions }, providers: providerStatus() });
 });
 router.put("/admin/config", protect, adminOnly, async (req, res) => {
-  const provider = ["gemini", "openai", "anthropic"].includes(req.body?.provider) ? req.body.provider : "";
+  const provider = ["gemini", "openai", "anthropic", "nvidia", "cloudflare"].includes(req.body?.provider) ? req.body.provider : "";
   const model = cleanText(req.body?.model, 120);
   const temperature = Number(req.body?.temperature), maxOutputTokens = Number(req.body?.maxOutputTokens);
   const displayName = cleanText(req.body?.displayName, 60) || "ALIA";
@@ -262,7 +263,7 @@ router.put("/admin/config", protect, adminOnly, async (req, res) => {
   const voiceLanguage = ["en-IN", "hi-IN", "en-US"].includes(req.body?.voiceLanguage) ? req.body.voiceLanguage : "";
   const voiceRate = Number(req.body?.voiceRate), voicePitch = Number(req.body?.voicePitch);
   if (!displayName || !voiceLanguage || !Number.isFinite(voiceRate) || voiceRate < 0.75 || voiceRate > 1.25 || !Number.isFinite(voicePitch) || voicePitch < 0.75 || voicePitch > 1.25) return res.status(400).json({ success: false, message: "Check the assistant name, voice language, rate and pitch." });
-  if (!provider || !["gemini", "openai", "anthropic"].includes(provider)) return res.status(400).json({ success: false, message: "Choose a supported AI provider." });
+  if (!provider || !["gemini", "openai", "anthropic", "nvidia", "cloudflare"].includes(provider)) return res.status(400).json({ success: false, message: "Choose a supported AI provider." });
   if (!Number.isFinite(temperature) || temperature < 0 || temperature > 1 || !Number.isInteger(maxOutputTokens) || maxOutputTokens < 100 || maxOutputTokens > 4000) return res.status(400).json({ success: false, message: "Temperature must be 0–1 and output tokens 100–4000." });
   try {
     const existing = await AIConfig.findOne({ key: "global" }).lean();
@@ -281,10 +282,11 @@ router.put("/admin/config", protect, adminOnly, async (req, res) => {
   } catch { return res.status(400).json({ success: false, message: "Could not save LivingsAI settings." }); }
 });
 router.post("/admin/models/test", protect, adminOnly, async (req, res) => {
-  const provider = ["gemini", "openai", "anthropic"].includes(req.body?.provider) ? req.body.provider : "";
+  const provider = ["gemini", "openai", "anthropic", "nvidia", "cloudflare"].includes(req.body?.provider) ? req.body.provider : "";
   if (!provider || !providerStatus().find((item) => item.id === provider)?.configured) return res.status(400).json({ success: false, message: "That provider is not configured on the backend." });
   try {
-    const result = await generate({ provider, model: cleanText(req.body?.model, 120), systemPrompt: "You are performing a short provider connection check. Reply with exactly: LivingsAI connection successful.", messages: [{ role: "user", content: "Run the connection check." }], temperature: 0, maxOutputTokens: 80, timeoutMs: 12000 });
+    const isCloudflare = provider === "cloudflare";
+    const result = await generate({ provider, model: cleanText(req.body?.model, 120), systemPrompt: "You are performing a short provider connection check. Reply with exactly: LivingsAI connection successful.", messages: [{ role: "user", content: "Run the connection check." }], temperature: 0, maxOutputTokens: isCloudflare ? 256 : 80, timeoutMs: isCloudflare ? 60000 : 12000 });
     return res.json({ success: true, provider: result.provider, model: result.model, response: result.text.slice(0, 160) });
   } catch (error) { return res.status(502).json({ success: false, message: error.code === "PROVIDER_NOT_CONFIGURED" ? "Provider credentials are missing." : "Provider test failed. Check backend credentials, model availability, quota and network access." }); }
 });
@@ -298,7 +300,7 @@ router.get("/admin/tools", protect, adminOnly, (_req, res) => res.json({ success
 router.post("/admin/agents", protect, adminOnly, async (req, res) => {
   const key = cleanText(req.body?.key, 60).toLowerCase(), name = cleanText(req.body?.name, 100), instructions = cleanText(req.body?.instructions, 4000);
   const audience = ["public", "internal"].includes(req.body?.audience) ? req.body.audience : "";
-  const provider = ["inherit", "gemini", "openai", "anthropic"].includes(req.body?.provider) ? req.body.provider : "inherit";
+  const provider = ["inherit", "gemini", "openai", "anthropic", "nvidia", "cloudflare"].includes(req.body?.provider) ? req.body.provider : "inherit";
   const model = cleanText(req.body?.model, 120);
   const tools = Array.isArray(req.body?.tools) ? [...new Set(req.body.tools.filter((item) => toolDefinitions.some((tool) => tool.key === item)))].slice(0, 5) : [];
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(key) || !name || !instructions || !audience) return res.status(400).json({ success: false, message: "Use a valid key, name, instructions and audience." });
@@ -315,7 +317,7 @@ router.patch("/admin/agents/:id", protect, adminOnly, async (req, res) => {
   if (update.model !== undefined) update.model = cleanText(update.model, 120);
   if (req.body.tools !== undefined) update.tools = Array.isArray(req.body.tools) ? [...new Set(req.body.tools.filter((item) => toolDefinitions.some((tool) => tool.key === item)))].slice(0, 5) : [];
   if (update.audience !== undefined && !["public", "internal"].includes(update.audience)) return res.status(400).json({ success: false, message: "Invalid agent audience." });
-  if (update.provider !== undefined && !["inherit", "gemini", "openai", "anthropic"].includes(update.provider)) return res.status(400).json({ success: false, message: "Invalid provider." });
+  if (update.provider !== undefined && !["inherit", "gemini", "openai", "anthropic", "nvidia", "cloudflare"].includes(update.provider)) return res.status(400).json({ success: false, message: "Invalid provider." });
   update.updatedBy = req.user._id;
   try { const agent = await Agent.findByIdAndUpdate(req.params.id, { $set: update }, { new: true, runValidators: true }); if (!agent) return res.status(404).json({ success: false, message: "Agent not found." }); return res.json({ success: true, agent: safeAgent(agent) }); }
   catch { return res.status(400).json({ success: false, message: "Could not update the agent." }); }

@@ -6,7 +6,7 @@ const schema = new mongoose.Schema({
   description: { type: String, trim: true, maxlength: 400, default: "" },
   audience: { type: String, enum: ["public", "internal"], default: "internal", index: true },
   instructions: { type: String, required: true, trim: true, maxlength: 4000 },
-  provider: { type: String, enum: ["inherit", "gemini", "openai", "anthropic"], default: "inherit" },
+  provider: { type: String, enum: ["inherit", "gemini", "openai", "anthropic", "nvidia", "cloudflare"], default: "inherit" },
   model: { type: String, trim: true, maxlength: 120, default: "" },
   tools: { type: [{ type: String, enum: ["lead_funnel", "lead_sources", "follow_up_health", "marketing_consent_health", "workspace_summary"] }], default: [] },
   enabled: { type: Boolean, default: true, index: true },

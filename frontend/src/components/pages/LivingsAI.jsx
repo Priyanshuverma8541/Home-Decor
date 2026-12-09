@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { ArrowUp, BookOpen, Bot, Camera, ChevronRight, CircleHelp, ExternalLink, Mic, MicOff, Sparkles, Trash2, Video, Volume2 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { livingsAIAPI } from "../../services/api.js";
+import { useAliaAvatarSync } from "../../alia-avatar/useAliaAvatarSync.js";
 import { ALIA_CHARACTER_IDENTITY } from "../ui/aliaIdentity.js";
 import "./LivingsAI.css";
 import "./LivingsAIAvatar.css";
@@ -126,6 +127,8 @@ export default function LivingsAI() {
   };
 
   const avatarState = sending ? "thinking" : voiceState;
+  const latestReply = [...messages].reverse().find((item) => item.role === "assistant")?.text || "";
+  useAliaAvatarSync(avatarState, latestReply, assistantConfig.voiceRate);
   return <main className="livings-ai-page">
     <div className="livings-ai-shell">
       <header className="livings-ai-heading">

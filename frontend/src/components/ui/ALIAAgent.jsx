@@ -3,6 +3,7 @@ import { ArrowRight, Bot, LoaderCircle, Mic, MicOff, Sparkles, Video, Volume2 } 
 import { useNavigate } from "react-router-dom";
 import { livingsAIAPI } from "../../services/api.js";
 import { ALIA_CHARACTER_IDENTITY } from "./aliaIdentity.js";
+import { useAliaAvatarSync } from "../../alia-avatar/useAliaAvatarSync.js";
 import "./ALIAAgent.css";
 
 const ALIAAvatarStage = lazy(() => import("./ALIAAvatarStage.jsx"));
@@ -31,6 +32,8 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
     return () => { active = false; };
   }, []);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [messages, status]);
+  const latestReply = [...messages].reverse().find((item) => item.role === "assistant")?.text || "";
+  useAliaAvatarSync(status, latestReply, config.voiceRate);
 
   const speak = useCallback((text) => {
     if (!config.voiceEnabled || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
