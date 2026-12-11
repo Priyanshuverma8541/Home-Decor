@@ -15,8 +15,8 @@ export function AuthProvider({ children }) {
     setLoading(true);
     try {
       const { data } = await authAPI.login({ identifier, password });
-      if (!["admin"].includes(data.user?.role))
-        return { success: false, message: "Admin access required" };
+      if (!["admin", "developer"].includes(data.user?.role))
+        return { success: false, message: "Admin or developer access required" };
       localStorage.setItem("sl_admin_token", data.token);
       localStorage.setItem("sl_admin_user",  JSON.stringify(data.user));
       setToken(data.token); setUser(data.user);

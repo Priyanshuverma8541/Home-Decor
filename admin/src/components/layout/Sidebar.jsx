@@ -1,6 +1,7 @@
 import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
-import { Activity, BarChart2, Bot, Blocks, BookOpen, BriefcaseBusiness, Compass, ContactRound, ExternalLink, FileSpreadsheet, FileText, Gamepad2, Hammer, KeyRound, LayoutDashboard, Leaf, LogOut, Package, Paintbrush, ShieldCheck, ShoppingBag, Store, TrendingUp, UserCheck, Users, WalletCards, Workflow, Settings, Search, Building2 } from "lucide-react";
+import { Activity, BarChart2, Bot, Blocks, BookOpen, BriefcaseBusiness, Compass, ContactRound, ExternalLink, FileSpreadsheet, FileText, Gamepad2, Hammer, KeyRound, LayoutDashboard, Leaf, LogOut, Package, Paintbrush, ShieldCheck, ShoppingBag, Store, TrendingUp, UserCheck, Users, WalletCards, Workflow, Settings, Search, Building2, UserCog } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { hasAdminPathAccess } from "../../auth/access.js";
 import "./Sidebar.css";
 
 const GROUPS = [
@@ -51,6 +52,7 @@ const GROUPS = [
     { to: "/developer-zone/checklists", Icon: FileSpreadsheet, label: "SFMC Checklists" },
     { to: "/livings-ai", Icon: BookOpen, label: "Knowledge Centre" },
     { to: "/settings", Icon: Settings, label: "Settings" },
+    { to: "/team-access", Icon: UserCog, label: "Developer access", adminOnly: true },
   ] },
 ];
 
@@ -69,10 +71,12 @@ export default function Sidebar({ onClose }) {
     <div className="admin-sidebar-user"><div className="admin-user-avatar">{user?.fullName?.[0] || "S"}</div><span><b>{user?.fullName || "Admin"}</b><small>{user?.phone || user?.email}</small></span><span className="admin-user-online" title="Signed in"/></div>
     <nav className="admin-sidebar-nav" aria-label="Admin sections">
       {GROUPS.map((group) => {
-        const active = group.links.some((link) => link.to === "/" ? pathname === "/" : link.to && (pathname === link.to || pathname.startsWith(`${link.to}/`)));
+        const links = group.links.filter((link) => user?.role === "admin" || (!link.adminOnly && link.to && hasAdminPathAccess(user, link.to)));
+        if (!links.length) return null;
+        const active = links.some((link) => link.to === "/" ? pathname === "/" : link.to && (pathname === link.to || pathname.startsWith(`${link.to}/`)));
         return <details className="admin-nav-group" key={group.title} open={active || undefined}>
           <summary><span className="admin-group-icon"><group.Icon size={14}/></span><span className="admin-group-title">{group.title}<small>{group.hint}</small></span><span className="admin-group-chevron"/></summary>
-          <div className="admin-nav-links">{group.links.map(({ to, href, Icon, label, end, external }) => external ? <a key={href} href={href} target="_blank" rel="noopener noreferrer" className="admin-nav-link" onClick={onClose}><Icon size={15}/><span>{label}</span><ExternalLink className="admin-external-icon" size={12}/></a> : <NavLink key={to} to={to} end={end} onClick={onClose} className={({ isActive }) => `admin-nav-link${isActive ? " is-active" : ""}`}><Icon size={15}/><span>{label}</span></NavLink>)}</div>
+          <div className="admin-nav-links">{links.map(({ to, href, Icon, label, end, external }) => external ? <a key={href} href={href} target="_blank" rel="noopener noreferrer" className="admin-nav-link" onClick={onClose}><Icon size={15}/><span>{label}</span><ExternalLink className="admin-external-icon" size={12}/></a> : <NavLink key={to} to={to} end={end} onClick={onClose} className={({ isActive }) => `admin-nav-link${isActive ? " is-active" : ""}`}><Icon size={15}/><span>{label}</span></NavLink>)}</div>
         </details>;
       })}
     </nav>

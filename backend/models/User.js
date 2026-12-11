@@ -6,7 +6,9 @@ const userSchema = new mongoose.Schema({
   phone:             { type: String, unique: true, sparse: true },
   email:             { type: String, unique: true, sparse: true, lowercase: true },
   password:          { type: String },
-  role:              { type: String, enum: ["customer","admin","delivery","vendor"], default: "customer" },
+  role:              { type: String, enum: ["customer","admin","developer","delivery","vendor"], default: "customer" },
+  // Admin panel staff receive only the sections explicitly assigned by a super admin.
+  adminPermissions:  { type: [String], default: [] },
   city:              { type: String, trim: true, default: "" },
   address:           { type: String },
   instagramHandle:   { type: String },

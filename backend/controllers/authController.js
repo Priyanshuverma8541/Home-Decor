@@ -107,7 +107,7 @@ exports.login = async (req, res) => {
     const user = await User.findOne({
       $or: [{ phone: identifier }, { email: identifier }],
     });
-    if (!user || !(await user.matchPassword(password)))
+    if (!user || ["admin", "developer"].includes(user.role) || !(await user.matchPassword(password)))
       return res.status(401).json({ success: false, message: "Invalid credentials" });
 
     if (!user.isActive)
@@ -118,6 +118,20 @@ exports.login = async (req, res) => {
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
+};
+
+// POST /api/auth/admin/login — isolated login flow for platform staff.
+exports.adminLogin = async (req, res) => {
+  try {
+    const { identifier, password } = req.body;
+    if (!identifier || !password) return res.status(400).json({ success: false, message: "Email/phone and password required" });
+    const user = await User.findOne({ $or: [{ phone: identifier }, { email: String(identifier).trim().toLowerCase() }] });
+    if (!user || !["admin", "developer"].includes(user.role) || !(await user.matchPassword(password)))
+      return res.status(401).json({ success: false, message: "Invalid credentials" });
+    if (!user.isActive) return res.status(403).json({ success: false, message: "Account deactivated" });
+    const token = signToken(user._id);
+    res.json({ success: true, token, user: { _id: user._id, fullName: user.fullName, phone: user.phone, email: user.email, role: user.role, adminPermissions: user.adminPermissions || [], city: user.city } });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 };
 
 // GET /api/auth/me

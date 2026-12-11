@@ -80,6 +80,53 @@
 const User   = require("../models/User");
 const bcrypt = require("bcryptjs");
 
+const ADMIN_PERMISSION_KEYS = ["dashboard", "commerce", "customers", "marketing", "analytics", "growth", "content", "ai", "platform", "privacy", "settings"];
+
+exports.getDevelopers = async (_req, res) => {
+  try {
+    const developers = await User.find({ role: "developer" }).select("-password").sort({ createdAt: -1 });
+    res.json({ success: true, developers, permissions: ADMIN_PERMISSION_KEYS });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+};
+
+exports.createDeveloper = async (req, res) => {
+  try {
+    const fullName = String(req.body.fullName || "").trim();
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const password = String(req.body.password || "");
+    const adminPermissions = [...new Set(Array.isArray(req.body.adminPermissions) ? req.body.adminPermissions : [])];
+    if (!fullName || !email || !/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ success: false, message: "Enter a name and valid email address" });
+    if (password.length < 12) return res.status(400).json({ success: false, message: "Use an initial password with at least 12 characters" });
+    if (!adminPermissions.length || adminPermissions.some((permission) => !ADMIN_PERMISSION_KEYS.includes(permission))) return res.status(400).json({ success: false, message: "Choose at least one valid admin section" });
+    if (await User.findOne({ email })) return res.status(409).json({ success: false, message: "An account with that email already exists" });
+    const developer = await User.create({ fullName, email, password, role: "developer", adminPermissions, isActive: true, source: "direct" });
+    const result = developer.toObject(); delete result.password;
+    res.status(201).json({ success: true, developer: result });
+  } catch (err) { res.status(500).json({ success: false, message: err.code === 11000 ? "An account with that email already exists" : err.message }); }
+};
+
+exports.updateDeveloper = async (req, res) => {
+  try {
+    const developer = await User.findOne({ _id: req.params.id, role: "developer" });
+    if (!developer) return res.status(404).json({ success: false, message: "Developer account not found" });
+    if (req.body.fullName !== undefined) developer.fullName = String(req.body.fullName).trim();
+    if (req.body.email !== undefined) developer.email = String(req.body.email).trim().toLowerCase();
+    if (req.body.adminPermissions !== undefined) {
+      const permissions = [...new Set(Array.isArray(req.body.adminPermissions) ? req.body.adminPermissions : [])];
+      if (permissions.some((permission) => !ADMIN_PERMISSION_KEYS.includes(permission))) return res.status(400).json({ success: false, message: "Invalid admin section" });
+      developer.adminPermissions = permissions;
+    }
+    if (req.body.password !== undefined && req.body.password !== "") {
+      if (String(req.body.password).length < 12) return res.status(400).json({ success: false, message: "Use a password with at least 12 characters" });
+      developer.password = String(req.body.password);
+    }
+    if (req.body.isActive !== undefined) developer.isActive = Boolean(req.body.isActive);
+    await developer.save();
+    const result = developer.toObject(); delete result.password;
+    res.json({ success: true, developer: result });
+  } catch (err) { res.status(500).json({ success: false, message: err.code === 11000 ? "An account with that email already exists" : err.message }); }
+};
+
 // GET /api/users — admin: all users with role filter
 exports.getAll = async (req, res) => {
   try {

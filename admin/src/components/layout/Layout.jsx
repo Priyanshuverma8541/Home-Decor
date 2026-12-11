@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import Sidebar from "./Sidebar.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { hasAdminPathAccess } from "../../auth/access.js";
 import "./Layout.css";
 
 const PAGE_TITLES = { "/": "Storefront dashboard", "/orders": "Orders", "/products": "Products", "/marketplace": "Marketplace", "/savinexa": "SaviNexa talent", "/savinexa/website": "SaviNexa website", "/arcade": "Arcade admin controls", "/arcade/modi-dash": "Modi Dash settings", "/platform": "Platform apps & keys", "/modules": "Product & module management", "/agent": "ALIA agent control", "/explorer": "Savitri Explorer", "/career-growth": "Career Growth", "/skillup-earn": "SkillUp, Earn & Wallet", "/site-studio": "Site Studio", "/pages": "Savitri Pages", "/analytics": "Analytics", "/settings": "Settings" };
@@ -60,7 +61,9 @@ export function Layout() {
 }
 
 export function ProtectedRoute({ children }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const { pathname } = useLocation();
   if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!hasAdminPathAccess(user, pathname)) return <div style={{ minHeight:"100vh", display:"grid", placeItems:"center", padding:24, color:"#563326", background:"#f8f2eb" }}><div style={{ maxWidth:480, textAlign:"center" }}><h1 style={{ fontSize:24, marginBottom:8 }}>This section isn’t assigned to your account</h1><p>Ask your Savitri Livings administrator to grant access to this part of the Admin panel.</p></div></div>;
   return children;
 }

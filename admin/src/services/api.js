@@ -28,7 +28,7 @@ api.interceptors.response.use(
 );
 
 export const authAPI = {
-  login: (d) => api.post("/api/auth/login", d),
+  login: (d) => api.post("/api/auth/admin/login", d),
   me:    ()  => api.get("/api/auth/me"),
 };
 export const productAPI = {
@@ -60,6 +60,11 @@ export const userAPI = {
   createPartner:   (d) => api.post("/api/users/partner", d),
   update:          (id, d) => api.patch(`/api/users/${id}`, d),
   toggle:          (id)=> api.patch(`/api/users/${id}/toggle`),
+};
+export const developerAccessAPI = {
+  list: () => api.get("/api/users/admin/developers"),
+  create: (data) => api.post("/api/users/admin/developers", data),
+  update: (id, data) => api.patch(`/api/users/admin/developers/${encodeURIComponent(id)}`, data),
 };
 export const campaignAPI = {
   getAll:  ()  => api.get("/api/campaigns"),
