@@ -28,7 +28,8 @@ api.interceptors.response.use(
 );
 
 export const authAPI = {
-  login: (d) => api.post("/api/auth/admin/login", d),
+  // Keep the established admin login route so existing deployments/backends remain compatible.
+  login: (d) => api.post("/api/auth/login", d),
   me:    ()  => api.get("/api/auth/me"),
 };
 export const productAPI = {

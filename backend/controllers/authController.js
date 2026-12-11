@@ -107,14 +107,14 @@ exports.login = async (req, res) => {
     const user = await User.findOne({
       $or: [{ phone: identifier }, { email: identifier }],
     });
-    if (!user || ["admin", "developer"].includes(user.role) || !(await user.matchPassword(password)))
+    if (!user || !(await user.matchPassword(password)))
       return res.status(401).json({ success: false, message: "Invalid credentials" });
 
     if (!user.isActive)
       return res.status(403).json({ success: false, message: "Account deactivated" });
 
     const token = signToken(user._id);
-    res.json({ success: true, token, user: { _id: user._id, fullName: user.fullName, phone: user.phone, email: user.email, role: user.role, city: user.city } });
+    res.json({ success: true, token, user: { _id: user._id, fullName: user.fullName, phone: user.phone, email: user.email, role: user.role, adminPermissions: user.adminPermissions || [], city: user.city } });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
