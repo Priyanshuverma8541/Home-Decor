@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
-import { Activity, BarChart3, Bell, BriefcaseBusiness, Heart, Radio, RefreshCw, Star, Users, Megaphone, Building2, Package, Sparkles, ShieldCheck } from "lucide-react";
+import { Activity, BarChart3, Bell, BriefcaseBusiness, Heart, Radio, RefreshCw, Star, Users, Megaphone, Building2, Package, Sparkles, ShieldCheck, UserCog } from "lucide-react";
 import CRM from "./CRM.jsx";
 import Audience from "./Audience.jsx";
 import Analytics from "./Analytics.jsx";
@@ -10,6 +10,8 @@ import ClientStores from "./ClientStores.jsx";
 import Products from "./Products.jsx";
 import LivingsAIStudio from "./LivingsAIStudio.jsx";
 import PrivacyDataCenter from "./PrivacyDataCenter.jsx";
+import DeveloperAccess from "./DeveloperAccess.jsx";
+import { useAuth } from "../../context/AuthContext.jsx";
 import { API_BASE_URL, audienceExperienceAdminAPI } from "../../services/api.js";
 
 const shell = { display: "grid", gap: 18, color: "#2c1f14" };
@@ -70,7 +72,9 @@ function AudienceAnalytics() {
 const buttonStyle = { border: "1px solid #e7dbce", borderRadius: 9, padding: "8px 10px", cursor: "pointer", fontWeight: 650 };
 
 export default function UsersData() {
+  const { user } = useAuth();
   const [tab, setTab] = useState("audience");
-  const content = { workspace: <ClientStores/>, audience: <Audience/>, crm: <CRM/>, products: <Products/>, partners: <Partners/>, marketing: <MarketingCloud/>, campaigns: <Campaigns/>, analytics: <><AudienceAnalytics/><Analytics/></>, live: <LiveVisitors/>, reviews: <ReviewsAdmin/>, personalization: <PersonalizationAdmin/>, knowledge: <LivingsAIStudio/>, governance: <PrivacyDataCenter/> }[tab];
-  return <main style={{ display: "grid", gap: 18 }}><header><p className="section-tag">Savitri Livings administration</p><h1 style={{ margin: "0 0 4px", color: "#2c1f14" }}>Users Data</h1><p style={{ margin: 0, color: "#8b7866", fontSize: 13 }}>Audience profiles, relationships, campaigns, engagement and experience in one workspace.</p></header><nav aria-label="Users Data sections" style={{ display: "flex", gap: 7, overflowX: "auto", borderBottom: "1px solid #eadfd4", paddingBottom: 8 }}>{TABS.map(([id, label, Icon]) => <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? "page" : undefined} style={{ flex: "0 0 auto", display: "inline-flex", alignItems: "center", gap: 7, padding: "9px 11px", borderRadius: 10, border: tab === id ? "1px solid #b66a3d" : "1px solid #eadfd4", background: tab === id ? "#fff1e7" : "white", color: "#513e2c", fontWeight: 650, cursor: "pointer" }}><Icon size={15}/>{label}</button>)}</nav><section key={tab}>{content}</section></main>;
+  const tabs = user?.role === "admin" ? [["developers", "Developer access", UserCog], ...TABS] : TABS;
+  const content = { workspace: <ClientStores/>, audience: <Audience/>, crm: <CRM/>, products: <Products/>, partners: <Partners/>, marketing: <MarketingCloud/>, campaigns: <Campaigns/>, analytics: <><AudienceAnalytics/><Analytics/></>, live: <LiveVisitors/>, reviews: <ReviewsAdmin/>, personalization: <PersonalizationAdmin/>, knowledge: <LivingsAIStudio/>, governance: <PrivacyDataCenter/>, developers: <DeveloperAccess/> }[tab];
+  return <main style={{ display: "grid", gap: 18 }}><header><p className="section-tag">Savitri Livings administration</p><h1 style={{ margin: "0 0 4px", color: "#2c1f14" }}>Users Data</h1><p style={{ margin: 0, color: "#8b7866", fontSize: 13 }}>Audience profiles, relationships, campaigns, engagement and experience in one workspace.</p></header><nav aria-label="Users Data sections" style={{ display: "flex", gap: 7, overflowX: "auto", borderBottom: "1px solid #eadfd4", paddingBottom: 8 }}>{tabs.map(([id, label, Icon]) => <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? "page" : undefined} style={{ flex: "0 0 auto", display: "inline-flex", alignItems: "center", gap: 7, padding: "9px 11px", borderRadius: 10, border: tab === id ? "1px solid #b66a3d" : "1px solid #eadfd4", background: tab === id ? "#fff1e7" : "white", color: "#513e2c", fontWeight: 650, cursor: "pointer" }}><Icon size={15}/>{label}</button>)}</nav><section key={tab}>{content}</section></main>;
 }
