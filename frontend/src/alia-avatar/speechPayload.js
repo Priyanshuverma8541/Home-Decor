@@ -86,3 +86,25 @@ export function buildGenericVisemes(durationMs) {
   }
   return { visemes, vtimes, vdurations };
 }
+
+/** Map a spoken word to a crude viseme target for the procedural avatar's mouth. */
+const VOWEL_VISEME = { a: 'aa', e: 'E', i: 'I', o: 'O', u: 'U' };
+const CLOSED = ['m', 'b', 'p'];
+
+export function wordToViseme(word) {
+  const w = String(word || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (!w) return 'rest';
+  if (CLOSED.includes(w[0]) && w.length <= 4) return 'M';
+  for (const ch of w) if (VOWEL_VISEME[ch]) return VOWEL_VISEME[ch];
+  return 'rest';
+}
+
+/** Turn text + duration into a time-ordered viseme timeline the avatar can play. */
+export function buildVisemeTimeline(text, durationMs) {
+  const { words, wtimes } = buildWordTimings(text, durationMs);
+  return words.map((w, i) => ({
+    t: wtimes[i],
+    viseme: wordToViseme(w),
+    weight: wordToViseme(w) === 'rest' ? 0.45 : 1,
+  }));
+}

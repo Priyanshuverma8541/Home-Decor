@@ -163,7 +163,7 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
       <section className={`alia-live-stage is-${state}`} aria-label="ALIA portrait expression preview">
         <div className="alia-live-stage-grid" aria-hidden="true" />
         <div className="alia-live-aura" aria-hidden="true" />
-        <ALIAAvatarStage state={state} config={config}/>
+        <ALIAAvatarStage state={state} config={config} text={latestReply} voiceRate={config.voiceRate}/>
         <div className="alia-live-stage-caption"><b>{name}</b><span>REAL-TIME 3D CHARACTER · {state.toUpperCase()}</span></div>
         <div className="alia-live-wave" aria-hidden="true">{Array.from({ length: 35 }, (_, index) => <i key={index} style={{ "--n": (index * 7 % 13) + 3 }} />)}</div>
         {camera && <div className="alia-live-user-video"><video ref={videoRef} autoPlay playsInline muted className={cameraPaused ? "is-paused" : ""}/>{cameraPaused && <span><Video size={14}/> Camera paused</span>}<small>YOU · {cameraPaused ? "PAUSED" : "CAMERA ON"}</small></div>}

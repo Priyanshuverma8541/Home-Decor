@@ -62,6 +62,15 @@ export const aliaAvatar = {
 
   /** Show a one-off reaction (emoji such as 😊 😮 😢). */
   react(emoji) { emit({ type: 'react', emoji }); },
+
+  /** Drive a viseme mouth shape on the procedural avatar (weight 0..1). */
+  setViseme(viseme, weight = 1) { emit({ type: 'viseme', viseme, weight: Math.max(0, Math.min(1, weight)) }); },
+
+  /** Set a named facial expression on the procedural avatar. */
+  setExpression(expression) { emit({ type: 'expression', expression }); },
+
+  /** Suggest a gaze target in normalized screen space (-1..1, -1..1). */
+  setGaze(x, y) { emit({ type: 'gaze', x: Number(x), y: Number(y) }); },
 };
 
 // Optional: any non-React code can drive the avatar via window events.

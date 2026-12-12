@@ -1,8 +1,8 @@
-.alia-avatar-stage{position:relative;z-index:3;isolation:isolate;display:grid;place-items:center;min-width:0;min-height:0;overflow:hidden;border:1px solid #ffffff65;border-radius:inherit;background:radial-gradient(ellipse at 70% 28%,#ffad6530,transparent 36%),linear-gradient(145deg,#252323,#111a20);box-shadow:0 18px 48px #0003,inset 0 1px #ffffff14}
+.alia-avatar-stage{position:relative;z-index:3;isolation:isolate;display:grid;place-items:center;min-width:0;min-height:0;overflow:hidden;border:1px solid #ffffff52;border-radius:inherit;background:radial-gradient(ellipse at 70% 26%,#ffad654d,transparent 40%),linear-gradient(145deg,#241f1e,#0f1418);box-shadow:0 26px 64px #0006,inset 0 1px #ffffff1c;outline:none}
 .alia-avatar-stage>div{position:absolute!important;inset:0;width:100%!important;height:100%!important}
 .alia-avatar-stage>.alia-realistic-avatar{min-height:0!important}
 .alia-avatar-stage canvas{position:absolute!important;z-index:1;inset:0;width:100%!important;height:100%!important;display:block}
 .alia-webgl-fallback{position:absolute;inset:0;display:grid;place-items:center;padding:18px;color:#eee2d2;background:radial-gradient(ellipse at 50% 20%,#96583c,#1b1919);font:600 12px/1.5 'DM Sans',sans-serif;text-align:center}
-.alia-avatar-state{position:absolute;z-index:3;left:12px;bottom:11px;padding:5px 9px;border:1px solid #ffffff27;border-radius:99px;color:#f7f1e8;background:#1118228c;font:600 10px/1.2 'DM Sans',sans-serif;text-transform:capitalize;backdrop-filter:blur(8px);pointer-events:none}
-.alia-avatar-stage.is-compact .alia-avatar-state{left:7px;bottom:7px;padding:4px 6px;font-size:8px}
+.alia-avatar-state{position:absolute;z-index:4;left:12px;bottom:12px;padding:6px 10px;border:1px solid #ffffff2f;border-radius:999px;color:#f7f1e8;background:#0b0c0dcc;font:600 10px/1.2 'DM Sans',sans-serif;text-transform:capitalize;backdrop-filter:blur(10px);pointer-events:none;letter-spacing:0.4px;box-shadow:0 6px 18px #0005}
+.alia-avatar-stage.is-compact .alia-avatar-state{left:8px;bottom:8px;padding:4px 7px;font-size:8px}
 @media(prefers-reduced-motion:reduce){.alia-avatar-stage *{animation:none!important}}

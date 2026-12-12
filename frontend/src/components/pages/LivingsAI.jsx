@@ -140,7 +140,7 @@ export default function LivingsAI() {
       <section className="livings-ai-workspace" aria-label="LivingsAI conversation">
         <aside className="livings-ai-character">
           <div className="livings-ai-character-heading"><span className="livings-ai-live-dot"/><span>{avatarState === "listening" ? "Listening to you" : avatarState === "thinking" ? "Thinking" : avatarState === "speaking" ? "Speaking" : "Here with you"}</span></div>
-          <div className="livings-ai-character-stage"><Suspense fallback={<div className="livings-ai-character-loading"/>}><ALIAAvatarStage state={avatarState} config={assistantConfig}/></Suspense></div>
+          <div className="livings-ai-character-stage"><Suspense fallback={<div className="livings-ai-character-loading"/>}><ALIAAvatarStage state={avatarState} config={assistantConfig} text={latestReply} voiceRate={assistantConfig.voiceRate}/></Suspense></div>
           <div className="livings-ai-character-name"><b>{assistantConfig.displayName || "ALIA"}</b><span>REAL-TIME 3D ASSISTANT</span></div>
           <div className="livings-ai-context"><div><CircleHelp size={16}/><span>Page context</span></div><b>{currentPage}</b><small>ALIA uses this page name to tailor her guidance. She does not receive your private page records.</small></div>
           <div className="livings-ai-character-actions">
