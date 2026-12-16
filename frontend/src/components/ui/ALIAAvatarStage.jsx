@@ -2,14 +2,12 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useCallback } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import {
-  ALIA_CHARACTER_IDENTITY,
-  getAliaExpression,
-  ALIA_EXPRESSIONS,
-  isPositiveExpression,
-} from "./aliaIdentity.js";
+import { ALIA_CHARACTER_IDENTITY, getAliaExpression } from "./aliaIdentity.js";
 import AliaAvatarSwitch from "../../alia-avatar/AliaAvatarSwitch.jsx";
-import { buildVisemeTimeline, estimateSpeechSeconds } from "../../alia-avatar/speechPayload.js";
+import { estimateSpeechSeconds, boundariesToWords, buildPhonemeVisemeTimelineFromBoundaries } from "../../alia-avatar/speechPayload.js";
+import { visemeToTargets } from "../../alia-avatar/phonemeViseme.js";
+import { ALIAFaceController } from "../../alia-avatar/aliaFaceController.js";
+import { inferMood } from "../../alia-avatar/emotionMapper.js";
 import "./ALIAAvatarStage.css";
 
 const DEFAULTS = {
@@ -139,40 +137,6 @@ function makeEyeMaterial(color) {
   });
 }
 
-/* ---------- viseme targets (mouth shape weights) ---------- */
-const VISEMES = {
-  rest: { jaw: 0, open: 0, upperY: 0, lowerY: 0, cornerLift: 0, cheek: 0, width: 1, fullness: 1 },
-  M: { jaw: 0, open: 0, upperY: 0.006, lowerY: -0.004, cornerLift: 0, cheek: 0, width: 1.03, fullness: 1.06 },
-  aa: { jaw: 0.12, open: 0.10, upperY: 0.01, lowerY: -0.115, cornerLift: 0, cheek: 0.05, width: 0.94, fullness: 0.9 },
-  E: { jaw: 0.05, open: 0.03, upperY: 0.005, lowerY: -0.02, cornerLift: 0.035, cheek: 0.1, width: 1.14, fullness: 0.84 },
-  I: { jaw: 0.04, open: 0.02, upperY: 0.004, lowerY: -0.015, cornerLift: 0.025, cheek: 0.07, width: 1.08, fullness: 0.9 },
-  O: { jaw: 0.06, open: 0.06, upperY: 0.007, lowerY: -0.055, cornerLift: -0.01, cheek: 0.03, width: 1, fullness: 1.08 },
-  U: { jaw: 0.03, open: 0.02, upperY: 0.004, lowerY: -0.025, cornerLift: -0.025, cheek: 0.02, width: 0.9, fullness: 1.12 },
-  smile: { jaw: 0, open: 0.015, upperY: 0.003, lowerY: -0.025, cornerLift: 0.05, cheek: 0.16, width: 1.18, fullness: 0.94 },
-};
-
-function expressionTargets(expression) {
-  const b = {
-    browLift: 0, browFurrow: 0, cornerLift: 0, cheek: 0, jaw: 0, squint: 0,
-    headTilt: 0, smile: 0, lidDroop: 0,
-  };
-  switch (expression) {
-    case "smile": b.cornerLift = 0.03; b.cheek = 0.12; b.smile = 0.9; break;
-    case "excited": b.cornerLift = 0.045; b.cheek = 0.2; b.smile = 1; b.browLift = 0.015; break;
-    case "grateful": b.cornerLift = 0.022; b.cheek = 0.09; b.smile = 0.7; b.browLift = 0.01; break;
-    case "reassured": b.cornerLift = 0.018; b.cheek = 0.07; b.smile = 0.55; break;
-    case "confident": b.cornerLift = 0.025; b.cheek = 0.1; b.smile = 0.8; break;
-    case "concerned": b.browFurrow = 0.05; b.cornerLift = -0.014; b.cheek = 0.03; b.headTilt = 0.035; break;
-    case "empathetic": b.browLift = 0.014; b.cornerLift = 0.014; b.cheek = 0.06; b.smile = 0.45; break;
-    case "surprised": b.browLift = 0.05; b.jaw = 0.03; b.squint = -0.025; break;
-    case "thoughtful": b.browLift = 0.01; b.cornerLift = -0.006; b.headTilt = 0.025; break;
-    case "listening": b.browLift = 0.006; b.smile = 0.2; break;
-    case "neutral": b.smile = 0.15; break;
-    default: break;
-  }
-  return b;
-}
-
 function Eye({ x, skin, irisColor, eyeRef, upperLidRef, irisRef, pupilRef, scale = 1 }) {
   return (
     <group ref={eyeRef} position={[x, 0.262, 0.435]} scale={[scale, scale, scale]}>
@@ -259,9 +223,9 @@ function createHeadGeometry(profile = DEFAULTS) {
   return geometry;
 }
 
-function Face({ state, profile, text, voiceRate = 1, skin, irisColor }) {
-  const expression = getAliaExpression(state);
-  const ex = expressionTargets(expression);
+function Face({ state, profile, text, voiceRate = 1, skin, irisColor,
+                expression = "neutral", boundaries = [], speakStartTime = null }) {
+
   const isSpeaking = state === "speaking";
 
   const headRef = useRef();
@@ -280,33 +244,35 @@ function Face({ state, profile, text, voiceRate = 1, skin, irisColor }) {
   const eyeSpacing = Number(profile.eyeSpacing ?? DEFAULTS.eyeSpacing);
   const baseX = 0.225 * eyeSpacing;
 
-  /* ---------- viseme lip-sync timeline (syncs with ALIA's speech) ---------- */
-  const visemeEventsRef = useRef([]);
+  const controllerRef = useRef(null);
+  const prevExpressionRef = useRef(expression);
   const speakStartRef = useRef(null);
-  const prevStateRef = useRef(state);
-  const mouthTargetRef = useRef({ viseme: "rest", weight: 0 });
-  const mouthCurRef = useRef({ jaw: 0, open: 0, upperY: 0, lowerY: 0, cornerLift: 0, cheek: 0, width: 1, fullness: 1 });
 
   useEffect(() => {
-    const started = isSpeaking && prevStateRef.current !== "speaking";
-    prevStateRef.current = state;
-    if (started && text) {
-      const durationMs = estimateSpeechSeconds(text, 2.5 * Math.max(0.5, voiceRate)) * 1000;
-      visemeEventsRef.current = buildVisemeTimeline(text, durationMs);
-      speakStartRef.current = performance.now();
+    if (!controllerRef.current) {
+      controllerRef.current = new ALIAFaceController({ intensity });
+      controllerRef.current.setMood(inferMood(text || "").mood);
+      controllerRef.current.setState(state);
+      if (expression) controllerRef.current.setExpression(expression);
+    } else {
+      controllerRef.current.opts.intensity = intensity;
+      controllerRef.current.setState(state);
+      if (expression !== prevExpressionRef.current) {
+        controllerRef.current.setExpression(expression);
+        prevExpressionRef.current = expression;
+      }
     }
-    if (!isSpeaking) {
+    if (state === "speaking" && text && speakStartRef.current === null) {
+      const start = speakStartTime != null ? speakStartTime : performance.now();
+      controllerRef.current.setSpeech(text, boundaries, start);
+      speakStartRef.current = start;
+    }
+    if (state !== "speaking") {
       speakStartRef.current = null;
-      visemeEventsRef.current = [];
-      mouthTargetRef.current = { viseme: "rest", weight: 0 };
     }
-  }, [state, text, voiceRate, isSpeaking]);
+  }, [state, text, boundaries, speakStartTime, expression, intensity]);
 
-  /* ---------- idle life: blinks and gaze saccades ---------- */
-  const blinkRef = useRef(0);
-  const saccadeRef = useRef(0);
-  const saccadeTargetRef = useRef({ x: 0, y: 0, __next: 2200 });
-  const saccadeCurRef = useRef({ x: 0, y: 0 });
+  /* ---------- idle life handled by controller ---------- */
 
   const upperLipGeometry = useMemo(() => {
     const shape = new THREE.Shape();
@@ -332,109 +298,57 @@ function Face({ state, profile, text, voiceRate = 1, skin, irisColor }) {
   }, []);
 
   useFrame(({ clock }, delta) => {
-    const t = clock.elapsedTime;
     const now = performance.now();
-    const speaking = isSpeaking && !!text;
+    const face = controllerRef.current ? controllerRef.current.update() : null;
+    if (!face) return;
 
-    /* ---- viseme target from timeline ---- */
-    let target = { ...VISEMES.rest };
-    if (speaking && visemeEventsRef.current.length && speakStartRef.current) {
-      const elapsed = now - speakStartRef.current;
-      const events = visemeEventsRef.current;
-      let active = null;
-      for (const e of events) {
-        const end = e.t + (e.duration || 260);
-        if (elapsed >= e.t && elapsed <= end) { active = e; break; }
-        if (elapsed >= e.t) active = e;
-      }
-      if (active) {
-        const inWindow = elapsed >= active.t && elapsed <= active.t + (active.duration || 260);
-        target = { ...VISEMES[active.viseme] || VISEMES.rest, weight: active.weight * (inWindow ? 1 : 0.35) };
-      }
-      if (elapsed > events[events.length - 1].t + (events[events.length - 1].duration || 260) + 300) {
-        speakStartRef.current = null;
-        visemeEventsRef.current = [];
-      }
-    }
+    const mc = face.mouth;
 
-    /* ---- blend mouth toward target + expression modifiers ---- */
-    const mt = mouthTargetRef.current;
-    const mc = mouthCurRef.current;
-    const blend = (k, v) => (mc[k] = damp(mc[k], v, 14, delta));
-    const w = Math.max(0, Math.min(1, mt.weight));
-    blend("jaw", (target.jaw * w) + ex.jaw * 0.6);
-    blend("open", target.open * w);
-    blend("upperY", target.upperY * w);
-    blend("lowerY", target.lowerY * w);
-    blend("cornerLift", (target.cornerLift * w) + ex.cornerLift);
-    blend("cheek", (target.cheek * w) + ex.cheek);
-    blend("width", 1 + (target.width - 1) * w);
-    blend("fullness", 1 + (target.fullness - 1) * w);
-
-    /* ---- head: breathing + idle sway + expression tilt ---- */
-    const breath = Math.sin(t * 0.3) * 0.012 * intensity;
-    const sway = Math.sin(t * 0.37 + 1) * 0.018 * intensity + (expression === "thinking" ? 0.05 : 0);
-    const nod = Math.sin(t * 0.29 + 0.7) * 0.008 * intensity;
+    /* ---- head: breathing + sway + nod + tilt (from controller) ---- */
     if (headRef.current) {
-      headRef.current.position.y = damp(headRef.current.position.y, 1.64 + breath, 3.2, delta);
-      headRef.current.rotation.z = damp(headRef.current.rotation.z, ex.headTilt + Math.sin(t * 0.55) * 0.016 * intensity, 3, delta);
-      headRef.current.rotation.y = damp(headRef.current.rotation.y, sway, 3, delta);
-      headRef.current.rotation.x = damp(headRef.current.rotation.x, nod, 2.8, delta);
+      headRef.current.position.y = damp(headRef.current.position.y, 1.64 + face.head.pos[1], 3.2, delta);
+      headRef.current.rotation.z = damp(headRef.current.rotation.z, face.head.rot[2], 3, delta);
+      headRef.current.rotation.y = damp(headRef.current.rotation.y, face.head.rot[1], 3, delta);
+      headRef.current.rotation.x = damp(headRef.current.rotation.x, face.head.rot[0], 2.8, delta);
+      headRef.current.position.x = damp(headRef.current.position.x, face.head.pos[0], 3, delta);
     }
 
-    /* ---- blinks (occasional self-triggered blinks) ---- */
-    let blink = blinkRef.current;
-    if (Math.random() < 0.0018) blinkRef.current = 1;
-    if (blink > 0) {
-      blink = damp(blink, 0, 9, delta);
-      const phase = Math.sin((1 - blink) * Math.PI);
-      blinkRef.current = blink;
-      blink = phase;
-    }
-    const squint = Math.max(0, ex.squint, isPositiveExpression(expression) ? 0.18 : 0);
-    const lidAmount = Math.min(1, blink + squint * 0.5);
-    if (lidLRef.current) lidLRef.current.rotation.x = damp(lidLRef.current.rotation.x ?? 0, lidAmount * 0.52, 10, delta);
-    if (lidRRef.current) lidRRef.current.rotation.x = damp(lidRRef.current.rotation.x ?? 0, lidAmount * 0.52, 10, delta);
+    /* ---- blinks (per-lid, from controller) ---- */
+    const lidAmountL = face.lids.left;
+    const lidAmountR = face.lids.right;
+    if (lidLRef.current) lidLRef.current.rotation.x = damp(lidLRef.current.rotation.x ?? 0, lidAmountL * 0.52, 10, delta);
+    if (lidRRef.current) lidRRef.current.rotation.x = damp(lidRRef.current.rotation.x ?? 0, lidAmountR * 0.52, 10, delta);
 
-    /* ---- gaze saccades ---- */
-    if (now - saccadeRef.current > saccadeTargetRef.current.__next) {
-      saccadeTargetRef.current = { x: (Math.random() - 0.5) * 0.12, y: (Math.random() - 0.5) * 0.08, __next: 1800 + Math.random() * 3000 };
-      saccadeRef.current = now;
-    }
-    saccadeCurRef.current.x = damp(saccadeCurRef.current.x, saccadeTargetRef.current.x, 2.2, delta);
-    saccadeCurRef.current.y = damp(saccadeCurRef.current.y, saccadeTargetRef.current.y, 2.2, delta);
-    const gx = saccadeCurRef.current.x;
-    const gy = saccadeCurRef.current.y;
+    /* ---- gaze: independent left/right eyes + convergence (from controller) ---- */
     const eyeGazeRange = 0.026;
-    for (const [eye, iris, pupil] of [[eyeLRef, irisLRef, pupilLRef], [eyeRRef, irisRRef, pupilRRef]]) {
+    const eyes = [[eyeLRef, irisLRef, pupilLRef, face.eyes.left], [eyeRRef, irisRRef, pupilRRef, face.eyes.right]];
+    for (const [eye, iris, pupil, e] of eyes) {
       if (!eye || !iris || !pupil) continue;
-      eye.current.rotation.y = damp(eye.current.rotation.y ?? 0, gx * 0.12, 3, delta);
-      eye.current.rotation.x = damp(eye.current.rotation.x ?? 0, -gy * 0.1, 3, delta);
-      const offX = gx * eyeGazeRange;
-      const offY = gy * eyeGazeRange;
+      const conv = face.eyes.convergence;
+      const sign = eye === eyeLRef ? -1 : 1;
+      eye.current.rotation.y = damp(eye.current.rotation.y ?? 0, e.x - sign * conv * 0.5, 3, delta);
+      eye.current.rotation.x = damp(eye.current.rotation.x ?? 0, -e.y, 3, delta);
+      const offX = e.x * eyeGazeRange;
+      const offY = e.y * eyeGazeRange;
       iris.current.position.x = damp(iris.current.position.x, 0.006 + offX, 5, delta);
       iris.current.position.y = damp(iris.current.position.y, -0.002 + offY, 5, delta);
       pupil.current.position.x = damp(pupil.current.position.x, 0.006 + offX, 5, delta);
       pupil.current.position.y = damp(pupil.current.position.y, -0.002 + offY, 5, delta);
     }
 
-    /* ---- brows ---- */
-    const browLift = ex.browLift + (expression === "thinking" ? 0.006 : 0);
-    const browFurrow = ex.browFurrow;
-    const browTilt = (expression === "concerned" ? -0.12 : expression === "excited" ? 0.14 : 0.06 * Math.sin(t * 0.7) * intensity);
+    /* ---- brows (from controller) ---- */
     if (browLRef.current) {
-      browLRef.current.position.y = damp(browLRef.current.position.y, 0.395 + browLift + Math.sin(t * 0.8) * 0.003 * intensity, 5, delta);
-      browLRef.current.rotation.z = damp(browLRef.current.rotation.z, browTilt - browFurrow * 0.5, 5, delta);
+      browLRef.current.position.y = damp(browLRef.current.position.y, 0.395 + face.brows.left.lift + face.brows.left.furrow * 0.5, 5, delta);
+      browLRef.current.rotation.z = damp(browLRef.current.rotation.z, face.brows.left.tilt - face.brows.left.furrow * 0.5, 5, delta);
     }
     if (browRRef.current) {
-      browRRef.current.position.y = damp(browRRef.current.position.y, 0.395 + browLift, 5, delta);
-      browRRef.current.rotation.z = damp(browRRef.current.rotation.z, -browTilt - browFurrow * 0.5, 5, delta);
+      browRRef.current.position.y = damp(browRRef.current.position.y, 0.395 + face.brows.right.lift + face.brows.right.furrow * 0.5, 5, delta);
+      browRRef.current.rotation.z = damp(browRRef.current.rotation.z, -face.brows.right.tilt - face.brows.right.furrow * 0.5, 5, delta);
     }
 
-    /* ---- mouth + cheeks ---- */
-    const smile = ex.smile;
-    if (mouthRef.current) mouthRef.current.scale.y = damp(mouthRef.current.scale.y, 0.009 + mc.open + ex.jaw * 0.5, 16, delta);
-    if (teethRef.current) teethRef.current.scale.y = damp(teethRef.current.scale.y, speaking ? 0.004 + mc.open * 0.25 : 0.001, 15, delta);
+    /* ---- mouth + cheeks (lip-sync highest priority) ---- */
+    if (mouthRef.current) mouthRef.current.scale.y = damp(mouthRef.current.scale.y, 0.009 + mc.open + mc.jaw * 0.5, 16, delta);
+    if (teethRef.current) teethRef.current.scale.y = damp(teethRef.current.scale.y, face.speaking ? 0.004 + mc.open * 0.25 : 0.001, 15, delta);
     if (upperLipRef.current) {
       upperLipRef.current.position.y = damp(upperLipRef.current.position.y, mc.upperY, 12, delta);
       upperLipRef.current.scale.x = damp(upperLipRef.current.scale.x, mc.width * profile.lipWidth, 10, delta);
@@ -445,18 +359,19 @@ function Face({ state, profile, text, voiceRate = 1, skin, irisColor }) {
       lowerLipRef.current.scale.x = damp(lowerLipRef.current.scale.x, mc.width * profile.lipWidth, 10, delta);
       lowerLipRef.current.scale.y = damp(lowerLipRef.current.scale.y, mc.fullness * profile.lipFullness, 10, delta);
     }
-    const cornerLift = mc.cornerLift + smile * 0.028;
+    const cornerLift = mc.cornerLift;
     if (cornerLRef.current) cornerLRef.current.position.y = damp(cornerLRef.current.position.y, -0.385 + cornerLift, 7, delta);
     if (cornerRRef.current) cornerRRef.current.position.y = damp(cornerRRef.current.position.y, -0.385 + cornerLift, 7, delta);
-    const cheekOpacity = 0.03 + mc.cheek * 0.22 + smile * 0.15;
+    const cheekOpacity = 0.03 + mc.cheek * 0.22 + (face.expressionWeight * 0.15);
     for (const c of [cheekLRef, cheekRRef]) {
       if (c.current) c.current.material.opacity = damp(c.current.material.opacity ?? 0.03, cheekOpacity, 6, delta);
       if (c.current) c.current.scale.z = damp(c.current.scale.z ?? 0.015, 0.015 + mc.cheek * 0.03, 6, delta);
     }
 
     /* ---- hair secondary motion ---- */
+    const t = clock.elapsedTime;
     if (hairRef.current) {
-      hairRef.current.rotation.z = damp(hairRef.current.rotation.z, Math.sin(t * 0.8) * 0.018 * intensity + (expression === "listening" ? -0.008 : 0), 2.8, delta);
+      hairRef.current.rotation.z = damp(hairRef.current.rotation.z, Math.sin(t * 0.8) * 0.018 * intensity + (face.expression === 'listening' ? -0.008 : 0), 2.8, delta);
       hairRef.current.rotation.y = damp(hairRef.current.rotation.y, Math.sin(t * 0.53 + 0.7) * 0.025 * intensity, 2.2, delta);
     }
   });
@@ -561,7 +476,7 @@ function intensityProp(profile) {
   return THREE.MathUtils.clamp(Number(profile.motionIntensity ?? DEFAULTS.motionIntensity), 0, 1);
 }
 
-function Character({ state, profile, text, voiceRate }) {
+function Character({ state, profile, text, voiceRate, expression = "neutral", boundaries = [], speakStartTime = null }) {
   const skin = useMemo(() => makeSkinMaterial(profile.skinColor || DEFAULTS.skinColor), [profile.skinColor]);
   const irisColor = profile.eyeColor || DEFAULTS.eyeColor;
   const body = useRef();
@@ -596,7 +511,7 @@ function Character({ state, profile, text, voiceRate }) {
         <cylinderGeometry args={[0.2, 0.25, 0.85, 32]} />
         <primitive object={skin} attach="material" />
       </mesh>
-      <Face state={state} profile={profile} text={text} voiceRate={voiceRate} skin={skin} irisColor={irisColor} />
+      <Face state={state} profile={profile} text={text} voiceRate={voiceRate} skin={skin} irisColor={irisColor} expression={expression} boundaries={boundaries} speakStartTime={speakStartTime} />
       <mesh geometry={band} material={cushion} />
       {[-1, 1].map((side) => (
         <group key={side} position={[side * 0.66, 1.75, 0.0]}>
@@ -620,7 +535,7 @@ function Character({ state, profile, text, voiceRate }) {
   );
 }
 
-function Scene({ state, config, text, voiceRate }) {
+function Scene({ state, config, text, voiceRate, expression = "neutral", boundaries = [], speakStartTime = null }) {
   const profile = { ...DEFAULTS, ...(config.avatarProfile || {}) };
   return (
     <>
@@ -632,7 +547,7 @@ function Scene({ state, config, text, voiceRate }) {
       <pointLight position={[0.2, 1.6, 3.2]} intensity={5} color="#ffd6c0" distance={7} decay={1.5} />
       <pointLight position={[1.9, 3, -2.2]} intensity={4.5} color="#d98770" distance={8} decay={1.5} />
       <pointLight position={[-2.4, 1.9, 1.9]} intensity={2} color="#d7c2ac" distance={6} decay={1.5} />
-      <Character state={state} profile={profile} text={text} voiceRate={voiceRate} />
+      <Character state={state} profile={profile} text={text} voiceRate={voiceRate} expression={expression} boundaries={boundaries} speakStartTime={speakStartTime} />
     </>
   );
 }
@@ -646,7 +561,7 @@ function CameraTarget() {
   return null;
 }
 
-function ProceduralALIAAvatarStage({ state = "idle", config = {}, className = "", compact = false, text = "", voiceRate = 1 }) {
+function ProceduralALIAAvatarStage({ state = "idle", config = {}, className = "", compact = false, text = "", voiceRate = 1, expression = "neutral", boundaries = [], speakStartTime = null }) {
   return (
     <Canvas
       fallback={<div className="alia-webgl-fallback">3D avatar rendering is unavailable in this browser.</div>}
@@ -656,7 +571,7 @@ function ProceduralALIAAvatarStage({ state = "idle", config = {}, className = ""
       shadows
     >
       <CameraTarget />
-      <Scene state={state} config={config} text={text} voiceRate={voiceRate} />
+      <Scene state={state} config={config} text={text} voiceRate={voiceRate} expression={expression} boundaries={boundaries} speakStartTime={speakStartTime} />
     </Canvas>
   );
 }
@@ -672,9 +587,10 @@ export default function ALIAAvatarStage({ state = "idle", config = {}, className
         config={config}
         compact={compact}
         className="alia-realistic-avatar"
-        fallback={<ProceduralALIAAvatarStage state={state} config={config} compact={compact} text={text} voiceRate={voiceRate} />}
+        fallback={<ProceduralALIAAvatarStage state={state} config={config} compact={compact} text={text} voiceRate={voiceRate} expression={expression} />}
       />
       <span className="alia-avatar-state" aria-hidden="true">{state === "idle" ? "ALIA" : String(state).replaceAll("_", " ")}</span>
     </div>
   );
 }
+

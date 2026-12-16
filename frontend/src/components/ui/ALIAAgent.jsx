@@ -33,7 +33,11 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
   }, []);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [messages, status]);
   const latestReply = [...messages].reverse().find((item) => item.role === "assistant")?.text || "";
-  useAliaAvatarSync(status, latestReply, config.voiceRate);
+  useAliaAvatarSync(status, latestReply, config.voiceRate, true,
+    speakBoundaryRef.current, speakStartTimeRef.current);
+
+  const speakBoundaryRef = useRef([]);
+  const speakStartTimeRef = useRef(null);
 
   const speak = useCallback((text) => {
     if (!config.voiceEnabled || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
@@ -45,6 +49,13 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
     utterance.pitch = Number(config.voicePitch) || 1.04;
     const voices = window.speechSynthesis.getVoices();
     utterance.voice = voices.find((voice) => voice.lang === utterance.lang && /female|zira|heera|priya|samantha/i.test(voice.name)) || voices.find((voice) => voice.lang === utterance.lang) || null;
+    speakBoundaryRef.current = [];
+    speakStartTimeRef.current = performance.now();
+    utterance.onboundary = (event) => {
+      if (event.name === "word" || event.name === "sentence") {
+        speakBoundaryRef.current.push({ charIndex: event.charIndex, t: event.elapsedTime });
+      }
+    };
     utterance.onstart = () => { speakingRef.current = true; setStatus("speaking"); };
     utterance.onend = () => { speakingRef.current = false; if (voiceActiveRef.current) { setStatus("listening"); window.setTimeout(() => startRecognitionRef.current?.(), 240); } else setStatus("ready"); };
     utterance.onerror = () => { speakingRef.current = false; setStatus("ready"); };
@@ -121,7 +132,8 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
         <div className={`alia-home-presence is-${status}`}><span className="alia-presence-dot" />{status === "listening" ? "Listening to you" : status === "thinking" ? `${name} is thinking` : status === "speaking" ? `${name} is speaking` : `${name} is here`}</div>
         <div className={`alia-avatar-frame is-${status}`}>
           <div className="alia-avatar-aura" />
-          <Suspense fallback={<div className="alia-avatar-loading" aria-hidden="true"/>}><ALIAAvatarStage state={status} config={config} className="alia-avatar-compact-stage" compact text={latestReply} voiceRate={config.voiceRate} /></Suspense>
+          <Suspense fallback={<div className="alia-avatar-loading" aria-hidden="true"/>}><ALIAAvatarStage state={status} config={config} className="alia-avatar-compact-stage" compact text={latestReply} voiceRate={config.voiceRate}
+            boundaries={speakBoundaryRef.current} speakStartTime={speakStartTimeRef.current} /></Suspense>
           <div className="alia-avatar-label"><b>{name}</b><span>AI ASSISTANT</span></div>
           <div className="alia-voice-wave" aria-hidden="true">{Array.from({ length: 19 }, (_, index) => <i key={index} style={{ "--bar": (index % 5) + 1 }} />)}</div>
         </div>

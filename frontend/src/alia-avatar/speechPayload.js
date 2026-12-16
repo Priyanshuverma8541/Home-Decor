@@ -4,6 +4,10 @@
  * No dependency on ALIA's TTS provider.
  */
 
+import { boundariesToWords, buildPhonemeVisemeTimeline } from './phonemeViseme.js';
+
+export { boundariesToWords, buildPhonemeVisemeTimeline };
+
 export function estimateSpeechSeconds(text = '', wordsPerSecond = 2.5) {
   const words = String(text).trim().split(/\s+/).filter(Boolean).length;
   return Math.max(0.6, words / wordsPerSecond);
@@ -108,3 +112,44 @@ export function buildVisemeTimeline(text, durationMs) {
     weight: wordToViseme(w) === 'rest' ? 0.45 : 1,
   }));
 }
+
+/**
+ * Build word timings from REAL speech boundary events (the audio clock is the source of truth).
+ * Falls back to the length-based estimator when no boundaries are available.
+ * Returns { words, wtimes, wdurations } in ms, suitable for TalkingHead.speakAudio.
+ */
+export function buildWordTimingsFromBoundaries(text, boundaries) {
+  const words = boundariesToWords(text, boundaries || []);
+  if (!words.length) {
+    const fallback = buildWordTimings(String(text || ''), 1000);
+    return fallback;
+  }
+  const wtimes = [];
+  const wdurations = [];
+  for (const w of words) {
+    wtimes.push(Math.round(w.startMs));
+    wdurations.push(Math.max(80, Math.round(w.endMs - w.startMs)));
+  }
+  return { words: words.map((w) => w.word), wtimes, wdurations };
+}
+
+/**
+ * Build a per-phoneme viseme timeline from REAL speech boundary events.
+ * Each word expands into its constituent visemes distributed across its real time window.
+ * Returns { visemes, vtimes, vdurations } plus a words mirror for compatibility.
+ */
+export function buildPhonemeVisemeTimelineFromBoundaries(text, boundaries) {
+  const words = boundariesToWords(text, boundaries || []);
+  const events = buildPhonemeVisemeTimeline(words);
+  if (!events.length) {
+    return { visemes: [], vtimes: [], vdurations: [], words: [] };
+  }
+  return {
+    visemes: events.map((e) => e.viseme),
+    vtimes: events.map((e) => e.t),
+    vdurations: events.map((e) => e.duration),
+    words: words.map((w) => w.word),
+    events,
+  };
+}
+

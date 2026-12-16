@@ -80,6 +80,9 @@ export default function LivingsAI() {
   useEffect(() => { let active = true; livingsAIAPI.publicConfig().then(({ data }) => { if (active && data.config) setAssistantConfig((current) => ({ ...current, ...data.config })); }).catch(() => {}); return () => { active = false; }; }, []);
   useEffect(() => () => { voiceActiveRef.current = false; recognitionRef.current?.stop?.(); window.speechSynthesis?.cancel(); }, []);
 
+  const speakBoundaryRef = useRef([]);
+  const speakStartTimeRef = useRef(null);
+
   const speak = (text) => {
     if (!assistantConfig.voiceEnabled || !window.speechSynthesis || !window.SpeechSynthesisUtterance) { setVoiceState("idle"); return; }
     const utterance = new SpeechSynthesisUtterance(text);
@@ -89,6 +92,13 @@ export default function LivingsAI() {
     const voices = window.speechSynthesis.getVoices();
     utterance.voice = voices.find((voice) => voice.lang === utterance.lang && /female|zira|heera|priya|samantha/i.test(voice.name)) || voices.find((voice) => voice.lang === utterance.lang) || null;
     speechOutputRef.current = true;
+    speakBoundaryRef.current = [];
+    speakStartTimeRef.current = performance.now();
+    utterance.onboundary = (event) => {
+      if (event.name === "word" || event.name === "sentence") {
+        speakBoundaryRef.current.push({ charIndex: event.charIndex, t: event.elapsedTime });
+      }
+    };
     utterance.onstart = () => setVoiceState("speaking");
     utterance.onend = () => { speechOutputRef.current = false; if (voiceActiveRef.current) { setVoiceState("listening"); window.setTimeout(() => startMicRef.current?.(), 300); } else setVoiceState("idle"); };
     utterance.onerror = () => { speechOutputRef.current = false; setVoiceState("idle"); };
@@ -128,7 +138,8 @@ export default function LivingsAI() {
 
   const avatarState = sending ? "thinking" : voiceState;
   const latestReply = [...messages].reverse().find((item) => item.role === "assistant")?.text || "";
-  useAliaAvatarSync(avatarState, latestReply, assistantConfig.voiceRate);
+  useAliaAvatarSync(avatarState, latestReply, assistantConfig.voiceRate, true,
+    speakBoundaryRef.current, speakStartTimeRef.current);
   return <main className="livings-ai-page">
     <div className="livings-ai-shell">
       <header className="livings-ai-heading">

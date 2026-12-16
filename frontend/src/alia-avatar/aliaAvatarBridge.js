@@ -45,6 +45,10 @@ export const aliaAvatar = {
    * @param {number} [p.estimatedSeconds]   Override estimated duration in silent-driver mode.
    * @param {string} [p.mood]               Force a mood: neutral|happy|sad|angry|fear|disgust|love
    * @param {number} [p.delayMs]            Delay lip movement to align with your own audio start.
+   * @param {Array<{charIndex:number, t:number}>} [p.boundaries]
+   *        Real SpeechSynthesis `onboundary` events (charIndex + elapsedTime ms). When provided,
+   *        lip-sync is driven by the actual audio clock instead of text estimation.
+   * @param {number} [p.startTime]          performance.now() base for the boundary timings.
    */
   speak(p) { emit({ type: 'speak', ...p }); },
 

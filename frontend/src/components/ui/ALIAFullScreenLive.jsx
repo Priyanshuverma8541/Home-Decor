@@ -70,12 +70,22 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
     setState("idle");
   };
 
+  const speakBoundaryRef = useRef([]);
+  const speakStartTimeRef = useRef(null);
+
   const speak = (text) => {
     if (!config.voiceEnabled || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = config.voiceLanguage || "en-IN";
     utterance.rate = Number(config.voiceRate) || 0.96;
     utterance.pitch = Number(config.voicePitch) || 1.04;
+    speakBoundaryRef.current = [];
+    speakStartTimeRef.current = performance.now();
+    utterance.onboundary = (event) => {
+      if (event.name === "word" || event.name === "sentence") {
+        speakBoundaryRef.current.push({ charIndex: event.charIndex, t: event.elapsedTime });
+      }
+    };
     utterance.onstart = () => setState("speaking");
     utterance.onend = () => { if (micRef.current) { setState("listening"); setTimeout(startMic, 260); } else setState("idle"); };
     utterance.onerror = () => setState("idle");
@@ -163,7 +173,8 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
       <section className={`alia-live-stage is-${state}`} aria-label="ALIA portrait expression preview">
         <div className="alia-live-stage-grid" aria-hidden="true" />
         <div className="alia-live-aura" aria-hidden="true" />
-        <ALIAAvatarStage state={state} config={config} text={latestReply} voiceRate={config.voiceRate}/>
+        <ALIAAvatarStage state={state} config={config} text={latestReply} voiceRate={config.voiceRate}
+          boundaries={speakBoundaryRef.current} speakStartTime={speakStartTimeRef.current}/>
         <div className="alia-live-stage-caption"><b>{name}</b><span>REAL-TIME 3D CHARACTER · {state.toUpperCase()}</span></div>
         <div className="alia-live-wave" aria-hidden="true">{Array.from({ length: 35 }, (_, index) => <i key={index} style={{ "--n": (index * 7 % 13) + 3 }} />)}</div>
         {camera && <div className="alia-live-user-video"><video ref={videoRef} autoPlay playsInline muted className={cameraPaused ? "is-paused" : ""}/>{cameraPaused && <span><Video size={14}/> Camera paused</span>}<small>YOU · {cameraPaused ? "PAUSED" : "CAMERA ON"}</small></div>}
