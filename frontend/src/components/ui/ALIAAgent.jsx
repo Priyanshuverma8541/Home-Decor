@@ -27,6 +27,8 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
   const busyRef = useRef(false);
   const speakingRef = useRef(false);
   const endRef = useRef(null);
+  const speakBoundaryRef = useRef([]);
+  const speakStartTimeRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -43,9 +45,6 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
   const latestReply = [...messages].reverse().find((item) => item.role === "assistant")?.text || "";
   useAliaAvatarSync(status, latestReply, config.voiceRate, true,
     speakBoundaryRef.current, speakStartTimeRef.current);
-
-  const speakBoundaryRef = useRef([]);
-  const speakStartTimeRef = useRef(null);
 
   const speak = useCallback((text) => {
     if (!config.voiceEnabled || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;

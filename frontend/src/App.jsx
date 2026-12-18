@@ -64,9 +64,14 @@ class HomeGuard extends Component {
   static getDerivedStateFromError() { return { failed: true }; }
   componentDidCatch(error) { console.error("Homepage rendering failed", error); }
   render() {
-    if (this.state.failed) return <main className="sl-home-recovery"><span>WELCOME TO SAVITRI LIVINGS</span><h1>Everyday living,<br/><em>thoughtfully brought together.</em></h1><p>Explore our store, discover Kolkata, find a home, or open your career hub.</p><div><Link to="/mall">Explore Savitri Livings</Link><Link to="/living">Find a home</Link><Link to="/career-growth">Career Growth</Link><Link to="/games">Play games</Link></div></main>;
+    if (this.state.failed) return <HomeRecovery />;
     return this.props.children;
   }
+}
+
+function HomeRecovery() {
+  const { homepage } = useSiteConfig();
+  return <main role="alert" className="sl-home-recovery sl-home-recovery-error"><span>HOMEPAGE CONTENT</span><h1>{homepage?.title || "Homepage temporarily unavailable"}</h1><p>The homepage could not be rendered. Your Site Studio settings are still saved. Reload the page or check the browser console for the rendering error.</p><div>{homepage?.primaryLabel && <Link to={homepage.primaryUrl || "/mall"}>{homepage.primaryLabel}</Link>}<button type="button" onClick={() => window.location.reload()}>Reload homepage</button></div></main>;
 }
 
 function AppShell() {

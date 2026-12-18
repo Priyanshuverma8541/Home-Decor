@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Component, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, Home, Gamepad2 } from "lucide-react";
 import ExperienceSwitcher from "../layout/ExperienceSwitcher.jsx";
@@ -28,6 +28,13 @@ const defaultSections = [
 
 function SectionHeading({ section, children }) {
   return <div className="sl-v2-heading"><div>{section.eyebrow && <span className="sl-home-section-eyebrow">{section.eyebrow}</span>}<h2>{section.title}</h2>{section.description && <p>{section.description}</p>}</div>{children}</div>;
+}
+
+class HomeSectionGuard extends Component {
+  constructor(props) { super(props); this.state = { failed: false }; }
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error) { console.error(`Homepage section failed: ${this.props.title}`, error); }
+  render() { return this.state.failed ? <section className="sl-home-section" role="alert"><h2>{this.props.title}</h2><p>This section could not load right now. Other homepage sections are still available.</p></section> : this.props.children; }
 }
 
 export default function HomeExperience() {
@@ -69,6 +76,6 @@ export default function HomeExperience() {
 
   return <main className="sl-homepage sl-home-v2">
     <ExperienceSwitcher homepage />
-    <div className="sl-home-ordered-sections">{sections.map(renderSection)}</div>
+    <div className="sl-home-ordered-sections">{sections.map((section) => <HomeSectionGuard key={section.key} title={section.title}>{renderSection(section)}</HomeSectionGuard>)}</div>
   </main>;
 }
