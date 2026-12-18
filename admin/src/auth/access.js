@@ -1,5 +1,5 @@
 const SECTION_BY_PATH = {
-  "/": "dashboard",
+  "/": "dashboard", "/team-access": "settings",
   "/orders": "commerce", "/products": "commerce", "/marketplace": "commerce",
   "/users-data": "customers", "/crm": "customers", "/audience": "customers", "/partners": "customers",
   "/campaigns": "marketing", "/marketing": "marketing", "/push-notifications": "marketing",
@@ -7,7 +7,7 @@ const SECTION_BY_PATH = {
   "/site-studio": "content", "/site-experience": "content", "/site-pages": "content", "/pages": "content", "/savinexa": "content", "/savinexa/website": "content", "/arcade": "content", "/arcade/modi-dash": "content",
   "/agent": "ai", "/livings-ai": "ai",
   "/platform": "platform", "/modules": "platform", "/client-stores": "platform", "/developer-zone/checklists": "platform",
-  "/privacy": "privacy", "/settings": "settings", "/analytics": "analytics",
+  "/privacy": "privacy", "/settings": "settings", "/analytics": "analytics", "/development-desk": "development",
 };
 
 export function hasAdminPathAccess(user, pathname) {

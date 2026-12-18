@@ -111,6 +111,27 @@ export const marketingAPI = {
 export const overviewAPI = {
   get: () => api.get("/api/overview/admin"),
 };
+export const websiteOperationsAPI = {
+  health: () => api.get("/api/website-operations/health"),
+  todos: () => api.get("/api/website-operations/todos"),
+  createTodo: (data) => api.post("/api/website-operations/todos", data),
+  updateTodo: (id, data) => api.patch(`/api/website-operations/todos/${encodeURIComponent(id)}`, data),
+  deleteTodo: (id) => api.delete(`/api/website-operations/todos/${encodeURIComponent(id)}`),
+};
+
+export const developmentDeskAPI = {
+  summary: () => api.get("/api/development-desk/summary"),
+  tasks: (params = {}) => api.get("/api/development-desk/tasks", { params }),
+  getTask: (id) => api.get(`/api/development-desk/tasks/${encodeURIComponent(id)}`),
+  createTask: (data) => api.post("/api/development-desk/tasks", data),
+  updateTask: (id, data) => api.patch(`/api/development-desk/tasks/${encodeURIComponent(id)}`, data),
+  addComment: (id, content) => api.post(`/api/development-desk/tasks/${encodeURIComponent(id)}/comments`, { content }),
+  uploadAttachment: (id, file) => { const body = new FormData(); body.append("file", file); return api.post(`/api/development-desk/tasks/${encodeURIComponent(id)}/attachments`, body, { headers: { "Content-Type": "multipart/form-data" } }); },
+  downloadAttachment: (id, attachmentId) => api.get(`/api/development-desk/tasks/${encodeURIComponent(id)}/attachments/${encodeURIComponent(attachmentId)}/download`, { responseType: "blob" }),
+  deleteAttachment: (id, attachmentId) => api.delete(`/api/development-desk/tasks/${encodeURIComponent(id)}/attachments/${encodeURIComponent(attachmentId)}`),
+  assignees: () => api.get("/api/development-desk/assignees"),
+  assistant: (message) => api.post("/api/development-desk/assistant", { message }),
+};
 
 export const privacyAPI = {
   summary: () => api.get("/api/privacy/admin/summary"),
@@ -224,6 +245,12 @@ export const audienceExperienceAdminAPI = {
   reviews: () => api.get("/api/audience-experience/admin/reviews"),
   moderateReview: (id, status) => api.patch(`/api/audience-experience/admin/reviews/${encodeURIComponent(id)}`, { status }),
   preferences: () => api.get("/api/audience-experience/admin/preferences"),
+};
+
+export const livingsAILearningAdminAPI = {
+  questions: () => api.get("/api/livings-ai/learning/questions"),
+  deleteQuestion: (id) => api.delete(`/api/livings-ai/learning/questions/${encodeURIComponent(id)}`),
+  generateDrafts: () => api.post("/api/livings-ai/learning/questions/generate-drafts", {}),
 };
 
 export const savinexaAPI = {

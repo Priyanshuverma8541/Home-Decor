@@ -88,7 +88,7 @@ exports.adminOnly = (req, res, next) => {
     explorer: "growth", "career-growth": "growth", "growth-livings": "growth", skillup: "growth", earn: "growth", wallet: "growth", ecosystem: "growth", buildhub: "growth",
     "site-config": "content", "site-pages": "content", "site-information": "content", pages: "content", savinexa: "content", reels: "content", entertainment: "content",
     "livings-ai": "ai", platform: "platform", modules: "platform", "portfolio-builder": "platform",
-    privacy: "privacy", settings: "settings", checklists: "platform", tenants: "platform", arcade: "content", "media-downloader": "platform",
+    privacy: "privacy", settings: "settings", checklists: "platform", tenants: "platform", arcade: "content", "media-downloader": "platform", "website-operations": "dashboard", "development-desk": "development",
   };
   const scopes = prefix === "orders" && req.path === "/analytics" ? ["analytics", "commerce"] : [scopeByRoute[prefix]];
   if (req.user?.role !== "developer" || !scopes.some((scope) => scope && req.user.adminPermissions?.includes(scope)))

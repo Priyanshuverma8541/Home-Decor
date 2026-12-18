@@ -129,8 +129,17 @@ export const checklistAPI = {
 };
 
 export const livingsAIAPI = {
-  chat: (data) => api.post("/api/livings-ai/chat", data),
+  chat: (data) => {
+    let learningId = "";
+    if (data?.saveConversation === true) {
+      learningId = localStorage.getItem("sl_ai_learning_id") || globalThis.crypto?.randomUUID?.() || `sl-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      localStorage.setItem("sl_ai_learning_id", learningId);
+    }
+    return api.post("/api/livings-ai/chat", { ...data, learningId });
+  },
   publicConfig: () => api.get("/api/livings-ai/public/config"),
+  contact: (data) => api.post("/api/livings-ai/learning/contact", data),
+  forgetLearning: (learningId) => api.delete(`/api/livings-ai/learning/questions/visitor/${encodeURIComponent(learningId)}`),
 };
 export const careerGrowthAPI = {
   summary: () => api.get("/api/career-growth/summary"),

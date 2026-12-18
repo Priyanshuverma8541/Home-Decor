@@ -6,6 +6,7 @@ import { io } from "socket.io-client";
 import { orderAPI, leadAPI, overviewAPI, privacyAPI, API_BASE_URL } from "../../services/api.js";
 import { StatCard, StatusBadge, PageLoader } from "../ui/index.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
+import WebsiteOperations from "./WebsiteOperations.jsx";
 
 const API_URL = API_BASE_URL;
 const fd = (d=0) => ({ initial:{opacity:0,y:16}, animate:{opacity:1,y:0}, transition:{duration:.45,delay:d} });
@@ -20,7 +21,7 @@ export default function Dashboard() {
 
   const load = async () => {
     try {
-      const [aRes, oRes, lRes, overviewRes] = await Promise.all([
+      const [aRes, oRes, lRes, overviewRes, privacyRes] = await Promise.all([
         orderAPI.analytics(),
         orderAPI.getAll({ limit:8, page:1 }),
         leadAPI.getStats(),
@@ -31,7 +32,7 @@ export default function Dashboard() {
       setStats(aRes.data.stats || overview.orders || {});
       setOrders(oRes.data.orders || overview.orders || []);
       setLeads(lRes.data || { total: (overview.leads || []).length, byStatus: [] });
-      setPrivacyCount(overviewRes.data.summary?.subjects || 0);
+      setPrivacyCount(privacyRes.data.summary?.subjects || 0);
     } catch(e) { console.error(e); }
     finally { setLoading(false); }
   };
@@ -62,6 +63,8 @@ export default function Dashboard() {
         </h1>
         <p style={{ fontSize:"0.875rem", color:"#8c7060", marginTop:4 }}>Here is what is happening with Savitri Livings today.</p>
       </motion.div>
+
+      <WebsiteOperations />
 
       {/* Stats */}
       <div style={{ display:"grid", gridTemplateColumns:"repeat(2,1fr)", gap:"0.875rem", marginBottom:"1.5rem" }} className="stats-grid">

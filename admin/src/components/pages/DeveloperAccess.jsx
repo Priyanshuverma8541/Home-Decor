@@ -8,7 +8,7 @@ const SECTIONS = [
   ["dashboard", "Dashboard"], ["commerce", "Orders, products & marketplace"], ["customers", "Customer data, CRM & audience"],
   ["marketing", "Campaigns & marketing"], ["analytics", "Analytics"], ["growth", "Growth, jobs & community"],
   ["content", "Site content & experiences"], ["ai", "Livings AI & ALIA"], ["platform", "Platform apps & modules"],
-  ["privacy", "Privacy data"], ["settings", "Platform settings"],
+  ["privacy", "Privacy data"], ["settings", "Platform settings"], ["development", "Development Desk"],
 ];
 const emptyForm = { fullName: "", email: "", password: "", adminPermissions: ["dashboard"] };
 

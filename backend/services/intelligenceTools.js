@@ -1,5 +1,7 @@
 const Lead = require("../models/Lead");
 const Tenant = require("../models/Tenant");
+const DevelopmentTask = require("../models/DevelopmentTask");
+const { ensureSeeded } = require("./developmentDeskSeed");
 
 const toolDefinitions = [
   { key: "lead_funnel", label: "Lead funnel summary", description: "Counts platform leads by current status." },
@@ -7,6 +9,7 @@ const toolDefinitions = [
   { key: "follow_up_health", label: "Follow-up health", description: "Counts overdue and upcoming follow-ups." },
   { key: "marketing_consent_health", label: "Marketing consent totals", description: "Counts opted-in platform leads by messaging channel." },
   { key: "workspace_summary", label: "Business workspace summary", description: "Counts tenant workspaces by lifecycle status." },
+  { key: "development_task_summary", label: "Development Desk task summary", description: "Reads current Development Desk task counts, project progress, overdue work and high-priority task details. Internal admins only." },
 ];
 
 async function executeReadOnlyTools(toolKeys = []) {
@@ -29,6 +32,16 @@ async function executeReadOnlyTools(toolKeys = []) {
     } else if (key === "workspace_summary") {
       const workspaces = await Tenant.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }, { $sort: { _id: 1 } }]);
       results.push({ key, data: { businessWorkspacesByStatus: workspaces } });
+    } else if (key === "development_task_summary") {
+      await ensureSeeded();
+      const now = new Date();
+      const [byStatus, byProject, overdue, criticalTasks] = await Promise.all([
+        DevelopmentTask.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }, { $sort: { _id: 1 } }]),
+        DevelopmentTask.aggregate([{ $group: { _id: "$project", total: { $sum: 1 }, complete: { $sum: { $cond: [{ $in: ["$status", ["Done", "Closed"]] }, 1, 0] } } } }, { $sort: { _id: 1 } }]),
+        DevelopmentTask.countDocuments({ dueDate: { $lt: now }, status: { $nin: ["Done", "Closed"] } }),
+        DevelopmentTask.find({ priority: { $in: ["Critical", "High"] }, status: { $nin: ["Done", "Closed"] } }).select("taskId title project priority status dueDate completionNotes").sort({ priority: 1, dueDate: 1 }).limit(20).lean(),
+      ]);
+      results.push({ key, data: { tasksByStatus: byStatus, projectProgress: byProject, overdueTasks: overdue, highPriorityOpenTasks: criticalTasks } });
     }
   }
   return results;

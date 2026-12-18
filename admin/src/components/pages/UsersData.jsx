@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
-import { Activity, BarChart3, Bell, BriefcaseBusiness, Heart, Radio, RefreshCw, Star, Users, Megaphone, Building2, Package, Sparkles, ShieldCheck, UserCog } from "lucide-react";
+import { Activity, BarChart3, Bell, BriefcaseBusiness, CircleHelp, Heart, Radio, RefreshCw, Star, Users, Megaphone, Building2, Package, Sparkles, ShieldCheck, UserCog } from "lucide-react";
 import CRM from "./CRM.jsx";
 import Audience from "./Audience.jsx";
 import Analytics from "./Analytics.jsx";
@@ -11,6 +11,7 @@ import Products from "./Products.jsx";
 import LivingsAIStudio from "./LivingsAIStudio.jsx";
 import PrivacyDataCenter from "./PrivacyDataCenter.jsx";
 import DeveloperAccess from "./DeveloperAccess.jsx";
+import LivingsAIQuestions from "./LivingsAIQuestions.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { API_BASE_URL, audienceExperienceAdminAPI } from "../../services/api.js";
 
@@ -19,7 +20,7 @@ const card = { background: "#fff", border: "1px solid #eee4da", borderRadius: 15
 const muted = { color: "#8b7866", fontSize: 12 };
 const elapsed = (date) => { const seconds = Math.max(0, Math.floor((Date.now() - new Date(date).getTime()) / 1000)); return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`; };
 const TABS = [
-  ["workspace", "Business Workspace", Building2], ["audience", "Unified Audience", Users], ["crm", "CRM & Leads", BriefcaseBusiness], ["products", "Products & Services", Package], ["partners", "Partners", Users], ["marketing", "Marketing Cloud", Megaphone], ["campaigns", "Campaigns", Bell], ["analytics", "Analytics & Reports", BarChart3], ["live", "Live visitors", Radio], ["reviews", "Likes & Reviews", Heart], ["personalization", "Personalization", Star], ["knowledge", "AI & Knowledge", Sparkles], ["governance", "Privacy & Governance", ShieldCheck],
+  ["workspace", "Business Workspace", Building2], ["audience", "Unified Audience", Users], ["crm", "CRM & Leads", BriefcaseBusiness], ["products", "Products & Services", Package], ["partners", "Partners", Users], ["marketing", "Marketing Cloud", Megaphone], ["campaigns", "Campaigns", Bell], ["analytics", "Analytics & Reports", BarChart3], ["live", "Live visitors", Radio], ["reviews", "Likes & Reviews", Heart], ["personalization", "Personalization", Star], ["knowledge", "AI & Knowledge", Sparkles], ["ai-questions", "AI questions", CircleHelp], ["governance", "Privacy & Governance", ShieldCheck],
 ];
 
 function LiveVisitors() {
@@ -75,6 +76,6 @@ export default function UsersData() {
   const { user } = useAuth();
   const [tab, setTab] = useState("audience");
   const tabs = user?.role === "admin" ? [["developers", "Developer access", UserCog], ...TABS] : TABS;
-  const content = { workspace: <ClientStores/>, audience: <Audience/>, crm: <CRM/>, products: <Products/>, partners: <Partners/>, marketing: <MarketingCloud/>, campaigns: <Campaigns/>, analytics: <><AudienceAnalytics/><Analytics/></>, live: <LiveVisitors/>, reviews: <ReviewsAdmin/>, personalization: <PersonalizationAdmin/>, knowledge: <LivingsAIStudio/>, governance: <PrivacyDataCenter/>, developers: <DeveloperAccess/> }[tab];
+  const content = { workspace: <ClientStores/>, audience: <Audience/>, crm: <CRM/>, products: <Products/>, partners: <Partners/>, marketing: <MarketingCloud/>, campaigns: <Campaigns/>, analytics: <><AudienceAnalytics/><Analytics/></>, live: <LiveVisitors/>, reviews: <ReviewsAdmin/>, personalization: <PersonalizationAdmin/>, knowledge: <LivingsAIStudio/>, "ai-questions": <LivingsAIQuestions/>, governance: <PrivacyDataCenter/>, developers: <DeveloperAccess/> }[tab];
   return <main style={{ display: "grid", gap: 18 }}><header><p className="section-tag">Savitri Livings administration</p><h1 style={{ margin: "0 0 4px", color: "#2c1f14" }}>Users Data</h1><p style={{ margin: 0, color: "#8b7866", fontSize: 13 }}>Audience profiles, relationships, campaigns, engagement and experience in one workspace.</p></header><nav aria-label="Users Data sections" style={{ display: "flex", gap: 7, overflowX: "auto", borderBottom: "1px solid #eadfd4", paddingBottom: 8 }}>{tabs.map(([id, label, Icon]) => <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? "page" : undefined} style={{ flex: "0 0 auto", display: "inline-flex", alignItems: "center", gap: 7, padding: "9px 11px", borderRadius: 10, border: tab === id ? "1px solid #b66a3d" : "1px solid #eadfd4", background: tab === id ? "#fff1e7" : "white", color: "#513e2c", fontWeight: 650, cursor: "pointer" }}><Icon size={15}/>{label}</button>)}</nav><section key={tab}>{content}</section></main>;
 }

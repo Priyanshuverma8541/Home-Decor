@@ -18,6 +18,8 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("ready");
   const [error, setError] = useState("");
+  const [saveConversation, setSaveConversation] = useState(() => localStorage.getItem("sl_ai_learning_consent") === "true");
+  const [thinkingLabel, setThinkingLabel] = useState("I’ve understood. I’m checking Savitri information…");
   const [liveOpen, setLiveOpen] = useState(false);
   const recognitionRef = useRef(null);
   const startRecognitionRef = useRef(null);
@@ -32,6 +34,12 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
     return () => { active = false; };
   }, []);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [messages, status]);
+  useEffect(() => {
+    if (status !== "thinking") return undefined;
+    setThinkingLabel("I’ve understood. I’m checking Savitri information…");
+    const timer = window.setTimeout(() => setThinkingLabel("I’m preparing a clear answer for you…"), 1800);
+    return () => window.clearTimeout(timer);
+  }, [status]);
   const latestReply = [...messages].reverse().find((item) => item.role === "assistant")?.text || "";
   useAliaAvatarSync(status, latestReply, config.voiceRate, true,
     speakBoundaryRef.current, speakStartTimeRef.current);
@@ -72,7 +80,7 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
     setMessages((items) => [...items, { role: "user", text: message }].slice(-14));
     setQuery("");
     try {
-      const { data } = await livingsAIAPI.chat({ message, history, pagePath: "/" });
+      const { data } = await livingsAIAPI.chat({ message, history, pagePath: "/", saveConversation });
       const answer = data.answer || "I couldn’t find an answer just yet. Could you tell me a little more?";
       setMessages((items) => [...items, { role: "assistant", text: answer, references: data.references || [] }].slice(-14));
       if (speakReply && voiceActiveRef.current) speak(answer); else setStatus("ready");
@@ -142,7 +150,7 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
         <header className="alia-conversation-head"><div><span className="alia-conversation-symbol"><Bot size={18} /></span><div><strong>Talk to {name}</strong><small>Ask anything about Savitri Livings</small></div></div><span className="alia-online"><i /> READY</span></header>
         <div className="alia-message-list" aria-live="polite">
           {!messages.length ? <div className="alia-welcome"><span className="alia-sparkle">✦</span><h2>{config.welcomeMessage || DEFAULT_CONFIG.welcomeMessage}</h2><p>We can chat about Savitri Livings, find a place to start, or explore what interests you.</p><div>{starters.map((starter) => <button type="button" key={starter} onClick={() => send(starter)}>{starter}<ArrowRight size={13} /></button>)}</div></div> : messages.map((item, index) => <article key={`${index}-${item.role}`} className={`alia-message is-${item.role}`}><span>{item.role === "assistant" ? name : "YOU"}</span><p>{item.text}</p></article>)}
-          {status === "thinking" && <div className="alia-thinking"><LoaderCircle size={14} /> Thinking…</div>}
+          {status === "thinking" && <div className="alia-thinking"><LoaderCircle size={14} /> {thinkingLabel}</div>}
           <div ref={endRef} />
         </div>
         {error && <p className="alia-error" role="alert">{error}</p>}
@@ -151,6 +159,7 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
           {config.voiceEnabled !== false && <button type="button" className={`alia-mic ${status === "listening" || status === "speaking" ? "is-active" : ""}`} onClick={toggleVoice} aria-label={voiceActiveRef.current ? "Stop voice conversation" : "Start voice conversation"} title={voiceActiveRef.current ? "Stop voice conversation" : "Start voice conversation"}>{voiceActiveRef.current ? <MicOff size={17} /> : <Mic size={17} />}</button>}
           <button type="submit" className="alia-send" aria-label="Send to ALIA" disabled={!query.trim() || status === "thinking"}><ArrowRight size={17} /></button>
         </form>
+        <label className="alia-privacy-note" style={{ display:"flex", alignItems:"flex-start", gap:7, cursor:"pointer" }}><input type="checkbox" checked={saveConversation} onChange={(event) => { setSaveConversation(event.target.checked); localStorage.setItem("sl_ai_learning_consent", String(event.target.checked)); }}/>Let Savitri save my questions and ALIA’s answers for up to 90 days to improve its help. Contact details in chat text are removed when possible.</label>
         <div className="alia-conversation-footer"><span><Volume2 size={13} /> Voice language · {languageNames[config.voiceLanguage] || "English (India)"}</span><button type="button" className="alia-live-launch" onClick={() => setLiveOpen(true)}><Video size={14}/> Face-to-face live</button><button type="button" onClick={() => navigate("/livings-ai", { state: { from: "/" } })}>Open full conversation <ArrowRight size={13} /></button></div>
         <small className="alia-privacy-note">Microphone audio is processed by the speech service provided by your browser. Text chat uses Savitri Livings AI.</small>
       </div>

@@ -176,7 +176,11 @@ router.get("/admin/analytics", protect, adminOnly, async (req, res, next) => {
     const daysCount = Number(period.slice(0, -1));
     const since = new Date(Date.now() - daysCount * 24 * 60 * 60 * 1000);
     const match = { createdAt: { $gte: since } };
-    const [pageViews, interactions, inquiries, registrations, likes, reviews, onlineSessions, daily, visitors, returning, topPages, sources] = await Promise.all([
+    const localNow = new Date(Date.now() + 330 * 60 * 1000);
+    localNow.setUTCHours(0, 0, 0, 0);
+    const todayStart = new Date(localNow.getTime() - 330 * 60 * 1000);
+    const todayMatch = { createdAt: { $gte: todayStart } };
+    const [pageViews, interactions, inquiries, registrations, likes, reviews, onlineSessions, daily, visitors, returning, topPages, sources, todayPageViews, todayVisitors, todayInteractions] = await Promise.all([
       AudienceEvent.countDocuments({ ...match, type: "page_view" }),
       AudienceEvent.countDocuments({ ...match, type: "engagement" }),
       require("../models/Lead").countDocuments({ createdAt: { $gte: since } }),
@@ -184,14 +188,17 @@ router.get("/admin/analytics", protect, adminOnly, async (req, res, next) => {
       AudienceLike.countDocuments({ createdAt: { $gte: since } }),
       AudienceReview.countDocuments({ createdAt: { $gte: since } }),
       AudienceSession.find({ lastSeen: { $gte: new Date(Date.now() - 90 * 1000) }, expiresAt: { $gt: new Date() } }).select("startedAt").lean(),
-      AudienceEvent.aggregate([{ $match: { ...match, type: "page_view" } }, { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } }, visitorIds: { $addToSet: "$visitorId" }, pageViews: { $sum: 1 } } }, { $project: { _id: 1, visitors: { $size: "$visitorIds" }, pageViews: 1 } }, { $sort: { _id: 1 } }]),
+      AudienceEvent.aggregate([{ $match: { ...match, type: "page_view" } }, { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "Asia/Kolkata" } }, visitorIds: { $addToSet: "$visitorId" }, pageViews: { $sum: 1 } } }, { $project: { _id: 1, visitors: { $size: "$visitorIds" }, pageViews: 1 } }, { $sort: { _id: 1 } }]),
       AudienceEvent.distinct("visitorId", { ...match, type: "page_view" }),
       AudienceEvent.aggregate([{ $match: { ...match, type: "page_view" } }, { $group: { _id: "$visitorId", views: { $sum: 1 } } }, { $match: { views: { $gt: 1 } } }, { $count: "count" }]),
       AudienceEvent.aggregate([{ $match: { ...match, type: "page_view" } }, { $group: { _id: "$page", views: { $sum: 1 } } }, { $sort: { views: -1 } }, { $limit: 8 }]),
       AudienceEvent.aggregate([{ $match: { ...match, type: "page_view" } }, { $group: { _id: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ["$campaign", ""] } }, 0] }, "$campaign", "Unattributed"] }, visitors: { $addToSet: "$visitorId" }, views: { $sum: 1 } } }, { $project: { source: "$_id", uniqueVisitors: { $size: "$visitors" }, views: 1, _id: 0 } }, { $sort: { views: -1 } }, { $limit: 8 }]),
+      AudienceEvent.countDocuments({ ...todayMatch, type: "page_view" }),
+      AudienceEvent.distinct("visitorId", { ...todayMatch, type: "page_view" }),
+      AudienceEvent.countDocuments({ ...todayMatch, type: "engagement" }),
     ]);
     const averageActiveSeconds = onlineSessions.length ? Math.round(onlineSessions.reduce((sum, session) => sum + Math.max(0, (Date.now() - new Date(session.startedAt).getTime()) / 1000), 0) / onlineSessions.length) : 0;
-    res.json({ success: true, period, analytics: { pageViews, uniqueVisitors: visitors.length, returningVisitors: returning[0]?.count || 0, interactions, inquiries, registrations, likes, reviews, activeVisitors: onlineSessions.length, averageActiveSeconds, daily, topPages, sources } });
+    res.json({ success: true, period, analytics: { today: { pageViews: todayPageViews, uniqueVisitors: todayVisitors.length, interactions: todayInteractions }, pageViews, uniqueVisitors: visitors.length, returningVisitors: returning[0]?.count || 0, interactions, inquiries, registrations, likes, reviews, activeVisitors: onlineSessions.length, averageActiveSeconds, daily, topPages, sources } });
   } catch (error) { next(error); }
 });
 

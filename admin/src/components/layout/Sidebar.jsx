@@ -1,5 +1,5 @@
 import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
-import { Activity, BarChart2, Bot, Blocks, BookOpen, BriefcaseBusiness, Compass, ContactRound, ExternalLink, FileSpreadsheet, FileText, Gamepad2, Hammer, KeyRound, LayoutDashboard, Leaf, LogOut, Package, Paintbrush, ShieldCheck, ShoppingBag, Store, TrendingUp, UserCheck, Users, WalletCards, Workflow, Settings, Search, Building2, UserCog } from "lucide-react";
+import { Activity, BarChart2, Bot, Blocks, BookOpen, BriefcaseBusiness, ClipboardList, Compass, ContactRound, ExternalLink, FileSpreadsheet, FileText, Gamepad2, Hammer, KeyRound, LayoutDashboard, Leaf, LogOut, Package, Paintbrush, ShieldCheck, ShoppingBag, Store, TrendingUp, UserCheck, Users, WalletCards, Workflow, Settings, Search, Building2, UserCog } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { hasAdminPathAccess } from "../../auth/access.js";
 import "./Sidebar.css";
@@ -45,6 +45,7 @@ const GROUPS = [
     { to: "/analytics", Icon: BarChart2, label: "Analytics" },
   ] },
   { title: "Operations & access", hint: "Data & settings", Icon: ShieldCheck, links: [
+    { to: "/development-desk", Icon: ClipboardList, label: "Development Desk" },
     { to: "/users-data", Icon: Users, label: "Users Data" },
     { to: "/crm", Icon: ContactRound, label: "CRM" },
     { to: "/audience", Icon: Search, label: "Audience" },

@@ -62,6 +62,11 @@ export default function LivingsAI() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [saveConversation, setSaveConversation] = useState(() => localStorage.getItem("sl_ai_learning_consent") === "true");
+  const [thinkingLabel, setThinkingLabel] = useState("I’ve understood your question. I’m preparing a helpful answer…");
+  const [profile, setProfile] = useState(() => { try { return JSON.parse(localStorage.getItem("sl_livingsai_profile") || "{}"); } catch { return {}; } });
+  const [contactForm, setContactForm] = useState(() => ({ fullName: "", email: "", phone: "", city: "", interests: "", contactConsent: false }));
+  const [contactStatus, setContactStatus] = useState("");
   const [error, setError] = useState("");
   const [assistantConfig, setAssistantConfig] = useState({ displayName: "ALIA", voiceEnabled: true, voiceLanguage: "en-IN", voiceRate: 0.96, voicePitch: 1.04, avatarProfile: ALIA_CHARACTER_IDENTITY.appearance });
   const [voiceState, setVoiceState] = useState("idle");
@@ -76,6 +81,13 @@ export default function LivingsAI() {
   const audience = user?.role === "admin" ? "Savitri Livings team" : user?.role === "vendor" ? "Partner" : user ? "Customer" : "Guest";
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, sending]);
+
+  useEffect(() => {
+    if (!sending) return undefined;
+    setThinkingLabel("I’ve understood your question. I’m preparing a helpful answer…");
+    const timer = window.setTimeout(() => setThinkingLabel("I’m checking the Savitri Livings information for you…"), 1800);
+    return () => window.clearTimeout(timer);
+  }, [sending, messages.length]);
 
   useEffect(() => { let active = true; livingsAIAPI.publicConfig().then(({ data }) => { if (active && data.config) setAssistantConfig((current) => ({ ...current, ...data.config })); }).catch(() => {}); return () => { active = false; }; }, []);
   useEffect(() => () => { voiceActiveRef.current = false; recognitionRef.current?.stop?.(); window.speechSynthesis?.cancel(); }, []);
@@ -128,12 +140,35 @@ export default function LivingsAI() {
     setInput(""); setError(""); setSending(true);
     setMessages((current) => [...current, { id: crypto.randomUUID(), role: "user", text: prompt }]);
     try {
-      const { data } = await livingsAIAPI.chat({ message: prompt, history, pagePath: fromPath });
+      const { data } = await livingsAIAPI.chat({ message: prompt, history, pagePath: fromPath, saveConversation, personalization: profile });
       setMessages((current) => [...current, { id: crypto.randomUUID(), role: "assistant", text: data.answer, references: data.references || [] }]);
       if (options.speakReply ?? voiceActiveRef.current) speak(data.answer || "I’m here. What would you like to explore?");
     } catch (requestError) {
       setError(requestError.response?.data?.message || "LivingsAI could not connect. Please try again.");
     } finally { sendingRef.current = false; setSending(false); if (voiceActiveRef.current && !speechOutputRef.current) { setVoiceState("listening"); window.setTimeout(() => startMicRef.current?.(), 300); } }
+  };
+
+  const saveContact = async (event) => {
+    event.preventDefault(); setContactStatus("");
+    try {
+      const interests = (contactForm.interests || "").split(",").map((item) => item.trim()).filter(Boolean).slice(0, 8);
+      await livingsAIAPI.contact({ ...contactForm, interests });
+      const savedProfile = { name: contactForm.fullName.trim().split(/\s+/)[0], city: contactForm.city.trim(), interests };
+      setProfile(savedProfile); localStorage.setItem("sl_livingsai_profile", JSON.stringify(savedProfile));
+      setContactStatus("Thanks. Your contact request was sent to the Savitri Livings team.");
+    } catch (requestError) { setContactStatus(requestError.response?.data?.message || "We could not save your request. Please try again."); }
+  };
+  const changeLearningConsent = async (event) => {
+    const enabled = event.target.checked;
+    if (!enabled) {
+      const learningId = localStorage.getItem("sl_ai_learning_id");
+      if (learningId) {
+        try { await livingsAIAPI.forgetLearning(learningId); }
+        catch { setError("Saved questions could not be deleted. Please try again before turning off learning."); return; }
+      }
+      localStorage.removeItem("sl_ai_learning_id");
+    }
+    setSaveConversation(enabled); localStorage.setItem("sl_ai_learning_consent", String(enabled));
   };
 
   const avatarState = sending ? "thinking" : voiceState;
@@ -161,12 +196,25 @@ export default function LivingsAI() {
           <small className="livings-ai-character-note"><Volume2 size={12}/> Voice uses this browser’s speech services.</small>
         </aside>
         <div className="livings-ai-conversation" aria-live="polite">
-          {!messages.length ? <div className="livings-ai-welcome"><div className="livings-ai-welcome-icon"><Bot size={24}/></div><h2>{transportMode ? "Ask about getting around Kolkata" : careerMode ? "Explore Kolkata careers with LivingsAI" : "What would you like to know?"}</h2><p>{transportMode ? "Ask for bus routes between stops. LivingsAI checks the supplied route data and tells you when details need verification." : careerMode ? "Search the company directory, discover published roles, or prepare a role-specific pitch grounded in your own skills." : "Ask about Savitri Livings, find a feature, or get help understanding the page you came from."}</p><div className="livings-ai-suggestions">{(transportMode ? transportSuggestions : careerMode ? careerSuggestions : suggestions).map((suggestion) => <button key={suggestion} type="button" onClick={(event) => send(event, suggestion)} disabled={sending}>{suggestion}<ArrowUp size={14}/></button>)}</div></div> : <div className="livings-ai-message-list">{messages.map((message) => <article key={message.id} className={`livings-ai-message is-${message.role}`}><div className="livings-ai-avatar">{message.role === "assistant" ? <Sparkles size={15}/> : user?.fullName?.[0] || "Y"}</div><div className="livings-ai-message-body"><span className="livings-ai-message-name">{message.role === "assistant" ? "LivingsAI" : user?.fullName || "You"}</span><p>{message.text}</p><ReferenceList references={message.references}/></div></article>)}{sending && <article className="livings-ai-message is-assistant"><div className="livings-ai-avatar"><Sparkles size={15}/></div><div className="livings-ai-message-body"><span className="livings-ai-message-name">LivingsAI</span><div className="livings-ai-typing"><i/><i/><i/></div></div></article>}<div ref={endRef}/></div>}
+          {!messages.length ? <div className="livings-ai-welcome"><div className="livings-ai-welcome-icon"><Bot size={24}/></div><h2>{transportMode ? "Ask about getting around Kolkata" : careerMode ? "Explore Kolkata careers with LivingsAI" : "What would you like to know?"}</h2><p>{transportMode ? "Ask for bus routes between stops. LivingsAI checks the supplied route data and tells you when details need verification." : careerMode ? "Search the company directory, discover published roles, or prepare a role-specific pitch grounded in your own skills." : "Ask about Savitri Livings, find a feature, or get help understanding the page you came from."}</p><div className="livings-ai-suggestions">{(transportMode ? transportSuggestions : careerMode ? careerSuggestions : suggestions).map((suggestion) => <button key={suggestion} type="button" onClick={(event) => send(event, suggestion)} disabled={sending}>{suggestion}<ArrowUp size={14}/></button>)}</div></div> : <div className="livings-ai-message-list">{messages.map((message) => <article key={message.id} className={`livings-ai-message is-${message.role}`}><div className="livings-ai-avatar">{message.role === "assistant" ? <Sparkles size={15}/> : user?.fullName?.[0] || "Y"}</div><div className="livings-ai-message-body"><span className="livings-ai-message-name">{message.role === "assistant" ? "LivingsAI" : user?.fullName || "You"}</span><p>{message.text}</p><ReferenceList references={message.references}/></div></article>)}{sending && <article className="livings-ai-message is-assistant"><div className="livings-ai-avatar"><Sparkles size={15}/></div><div className="livings-ai-message-body"><span className="livings-ai-message-name">LivingsAI</span><div role="status" className="livings-ai-typing"><i/><i/><i/> <span>{thinkingLabel}</span></div></div></article>}<div ref={endRef}/></div>}
         </div>
         <div className="livings-ai-composer-area">
           {error && <p className="livings-ai-error" role="alert">{error}</p>}
           <form className="livings-ai-composer" onSubmit={send}><textarea ref={inputRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); } }} placeholder="Ask ALIA anything about Savitri Livings…" aria-label="Message ALIA" maxLength={1800} rows={2}/><button type="submit" aria-label="Send message to ALIA" disabled={!input.trim() || sending}><ArrowUp size={18}/></button></form>
           <div className="livings-ai-composer-meta"><span>Enter to send · Shift + Enter for a new line</span><button type="button" onClick={() => { setMessages([]); setError(""); setInput(""); inputRef.current?.focus(); }} disabled={!messages.length || sending}><Trash2 size={13}/>New conversation</button></div>
+          <label style={{ display: "flex", alignItems: "start", gap: 7, marginTop: 9, color: "#806d5c", fontSize: 11, lineHeight: 1.45 }}><input type="checkbox" checked={saveConversation} onChange={changeLearningConsent}/>Allow Savitri Livings to save my questions and AI replies for up to 90 days to improve its answers. Contact details in chat text are removed when possible. This is optional.</label>
+          <details style={{ marginTop: 9, color: "#806d5c", fontSize: 12 }}><summary style={{ cursor: "pointer" }}>Personalize help or ask the team to contact me (optional)</summary>
+            <form onSubmit={saveContact} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 7, marginTop: 9 }}>
+              <input maxLength={100} aria-label="Your name" placeholder="Name" value={contactForm.fullName} onChange={(event) => setContactForm({ ...contactForm, fullName: event.target.value })} style={{ padding: 8, border: "1px solid #e7dbce", borderRadius: 7 }}/>
+              <input type="email" maxLength={160} aria-label="Your email" placeholder="Email" value={contactForm.email} onChange={(event) => setContactForm({ ...contactForm, email: event.target.value })} style={{ padding: 8, border: "1px solid #e7dbce", borderRadius: 7 }}/>
+              <input type="tel" maxLength={32} aria-label="Your phone" placeholder="Phone" value={contactForm.phone} onChange={(event) => setContactForm({ ...contactForm, phone: event.target.value })} style={{ padding: 8, border: "1px solid #e7dbce", borderRadius: 7 }}/>
+              <input maxLength={80} aria-label="Your city" placeholder="City (optional)" value={contactForm.city} onChange={(event) => setContactForm({ ...contactForm, city: event.target.value })} style={{ padding: 8, border: "1px solid #e7dbce", borderRadius: 7 }}/>
+              <input maxLength={300} aria-label="Your interests" placeholder="Interests, comma-separated" value={contactForm.interests} onChange={(event) => setContactForm({ ...contactForm, interests: event.target.value })} style={{ gridColumn: "1 / -1", padding: 8, border: "1px solid #e7dbce", borderRadius: 7 }}/>
+              <label style={{ gridColumn: "1 / -1", display: "flex", alignItems: "start", gap: 7, lineHeight: 1.45 }}><input type="checkbox" required checked={contactForm.contactConsent} onChange={(event) => setContactForm({ ...contactForm, contactConsent: event.target.checked })}/>I agree Savitri Livings may store these contact details and contact me about this request. This does not subscribe me to marketing.</label>
+              <button type="submit" style={{ border: 0, borderRadius: 8, padding: "8px 10px", color: "white", background: "#315443", cursor: "pointer" }}>Save details & personalize</button>
+              {contactStatus && <span role="status" style={{ gridColumn: "1 / -1" }}>{contactStatus}</span>}
+            </form>
+          </details>
         </div>
       </section>
       <footer className="livings-ai-footer">Answers are generated by Gemini and grounded in Savitri Livings information. LivingsAI may be wrong; verify important details with the relevant team or page.</footer>

@@ -104,7 +104,7 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
     const history = messages.slice(-8).map((item) => ({ role: item.role === "assistant" ? "model" : "user", text: item.text }));
     setMessages((items) => [...items, { role: "user", text: message }].slice(-14));
     try {
-      const { data } = await livingsAIAPI.chat({ message, history, pagePath: "/", mode: "face-to-face-preview" });
+      const { data } = await livingsAIAPI.chat({ message, history, pagePath: "/", mode: "face-to-face-preview", saveConversation: localStorage.getItem("sl_ai_learning_consent") === "true" });
       const reply = data.answer || "I’m here. Could you tell me a little more?";
       setMessages((items) => [...items, { role: "assistant", text: reply }].slice(-14));
       if (micRef.current) speak(reply); else setState("idle");

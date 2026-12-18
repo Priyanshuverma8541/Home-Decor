@@ -51,7 +51,7 @@ export default function LivingsAIKnowledge() {
   return <main style={{ maxWidth: 1160, margin: "0 auto", color: "#3f3023" }}>
     <header style={{ display: "flex", alignItems: "flex-start", gap: 14, marginBottom: 22 }}>
       <div style={{ display: "grid", placeItems: "center", width: 45, height: 45, borderRadius: 14, background: "#2c4b3e", color: "#f4ce7c", flex: "none" }}><Sparkles size={22}/></div>
-      <div><span style={{ color: "#9a6d3d", fontSize: 10, fontWeight: 800, letterSpacing: 2 }}>AI PLATFORM · ADMIN</span><h1 style={{ margin: "5px 0", font: "600 30px Georgia,serif", color: "#2c1f14" }}>LivingsAI knowledge</h1><p style={{ maxWidth: 800, margin: 0, color: "#796b59", fontSize: 13, lineHeight: 1.65 }}>Maintain the approved information LivingsAI can use. Public sources are available to all visitors; internal sources are only provided to signed-in Savitri admins. Chat conversations are not stored.</p></div>
+      <div><span style={{ color: "#9a6d3d", fontSize: 10, fontWeight: 800, letterSpacing: 2 }}>AI PLATFORM · ADMIN</span><h1 style={{ margin: "5px 0", font: "600 30px Georgia,serif", color: "#2c1f14" }}>LivingsAI knowledge</h1><p style={{ maxWidth: 800, margin: 0, color: "#796b59", fontSize: 13, lineHeight: 1.65 }}>Maintain approved information LivingsAI can use. Public sources are available to visitors; internal sources are restricted to authorized admins. AI questions are saved only when a visitor opts in, contact details are redacted where possible, and records expire after 90 days. Automatically generated FAQ suggestions stay inactive until an admin reviews and approves them.</p></div>
     </header>
 
     <form onSubmit={save} style={{ ...panel, marginBottom: 20 }}>

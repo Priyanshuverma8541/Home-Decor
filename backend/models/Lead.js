@@ -12,7 +12,7 @@ const leadSchema = new mongoose.Schema({
   phone:             { type: String },
   email:             { type: String },
   city:              { type: String, trim: true },
-  source:            { type: String, enum: ["website","whatsapp","instagram","referral","event","admin"], default: "website" },
+  source:            { type: String, enum: ["website","whatsapp","instagram","referral","event","admin","livings-ai"], default: "website" },
   status:            { type: String, enum: ["new","contacted","interested","converted","lost"], default: "new" },
 
   interestedIn:      [{ type: String }],  // product names or categories
