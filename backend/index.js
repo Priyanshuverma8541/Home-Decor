@@ -45,6 +45,15 @@ const ALLOWED = [
   ...(process.env.GROWTH_ALLOWED_ORIGINS || "").split(","),
 ].filter(Boolean).map(u => u.trim().replace(/\/$/, ""));
 
+// Allow deployments of these two Savitri-owned Vercel projects. Preview URLs
+// receive a new deployment hash on each build, so exact-origin entries alone
+// would break CORS after every redeploy. Keep the project and team suffixes
+// exact to avoid allowing arbitrary *.vercel.app sites.
+const TRUSTED_VERCEL_PREVIEW_HOSTS = [
+  /^home-decor-[a-z0-9]+-priyanshuverma8541s-projects\.vercel\.app$/i,
+  /^trust-them-[a-z0-9]+-priyanshuverma8541s-projects\.vercel\.app$/i,
+];
+
 console.log("✅ CORS origins:", ALLOWED);
 
 const corsOptions = {
@@ -53,7 +62,10 @@ const corsOptions = {
     const clean = origin.trim().replace(/\/$/, "");
     if (ALLOWED.includes(clean)) return cb(null, true);
     try {
-      const host = new URL(clean).host.toLowerCase();
+      const parsedOrigin = new URL(clean);
+      const host = parsedOrigin.host.toLowerCase();
+      const hostname = parsedOrigin.hostname.toLowerCase();
+      if (parsedOrigin.protocol === "https:" && TRUSTED_VERCEL_PREVIEW_HOSTS.some(pattern => pattern.test(hostname))) return cb(null, true);
       const registered = await PlatformApplication.exists({ status: "active", allowedDomains: host });
       const tenantDomain = await Tenant.exists({ status: "active", $or: [{ published: true, $or: [{ domain: host }, { aliases: host }] }, { adminDomain: host }] });
       if (registered || tenantDomain) return cb(null, true);
