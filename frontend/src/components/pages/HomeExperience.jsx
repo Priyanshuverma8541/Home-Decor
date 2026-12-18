@@ -23,7 +23,7 @@ const defaultSections = [
   { key: "popular-2", title: "Popular across Savitri", eyebrow: "MORE TO EXPLORE", description: "Popular places to go next across the platform.", enabled: true, order: 4, settings: { items: [{ title: "Explore Kolkata", description: "Local discoveries and places", image: "/brand/campaign/thikana.webp", to: "/explorer" }, { title: "Find a home", description: "Rent and sale enquiries", image: "/brand/home.png", to: "/living" }, { title: "Career Growth", description: "Companies and open roles", image: "/brand/campaign/growth-livings.webp", to: "/career-growth" }, { title: "Savitri Arcade", description: "Play the latest games", image: "/brand/campaign/toolhub.webp", to: "/games" }] } },
   { key: "arcade", title: "Hit Machar!", eyebrow: "SAVITRI ARCADE · NEW", description: "100 hits earn 1 SL Point. Take aim and see how long you can survive.", enabled: true, order: 5, settings: { buttonLabel: "Play now", buttonUrl: "/games/hit-machar", image: "/brand/campaign/toolhub.webp" } },
   { key: "personal", title: "What would make life easier in {city}?", eyebrow: "YOUR SAVITRI LIVINGS EXPERIENCE", description: "Find local discoveries, explore property options in Kolkata or tell us what you’re looking for.", enabled: true, order: 6, settings: { primaryLabel: "Explore your city", primaryUrl: "/explorer", secondaryLabel: "Explore Living", secondaryUrl: "/living", image: "/brand/home.png" } },
-  { key: "hero", title: "Everyday living,\nthoughtfully brought together.", eyebrow: "SAVITRI LIVINGS · LIFESTYLE · LIVING · MORE", description: "Discover the things you love, find your next home in Kolkata and explore new opportunities.", enabled: true, order: 7, settings: { image: "/brand/home.png", primaryLabel: "Explore Savitri Livings", primaryUrl: "/mall", secondaryLabel: "Find a home", secondaryUrl: "/living" } },
+  { key: "hero", title: "Everyday living,\nthoughtfully brought together.", eyebrow: "SAVITRI LIVINGS · LIFESTYLE · LIVING · MORE", description: "Discover the things you love, find your next home in Kolkata and explore new opportunities.", enabled: true, order: -1, settings: { image: "/brand/home.png", primaryLabel: "Explore Savitri Livings", primaryUrl: "/mall", secondaryLabel: "Find a home", secondaryUrl: "/living" } },
 ];
 
 function SectionHeading({ section, children }) {
@@ -35,7 +35,7 @@ export default function HomeExperience() {
   const { city } = useCity();
   const siteConfig = useSiteConfig();
   const home = { eyebrow: "SAVITRI LIVINGS · LIFESTYLE · LIVING · MORE", title: "Everyday living,\nthoughtfully brought together.", description: "Discover the things you love, find your next home in Kolkata and explore new opportunities.", primaryLabel: "Explore Savitri Livings", primaryUrl: "/mall", secondaryLabel: "Find a home", secondaryUrl: "/living", ...(siteConfig.homepage || {}) };
-  const sections = (Array.isArray(home.sections) && home.sections.length ? home.sections : defaultSections).filter((section) => section.enabled !== false).slice().sort((a, b) => a.key === "hero" ? 1 : b.key === "hero" ? -1 : (Number(a.order) || 0) - (Number(b.order) || 0));
+  const sections = (Array.isArray(home.sections) && home.sections.length ? home.sections : defaultSections).filter((section) => section.enabled !== false).slice().sort((a, b) => a.key === "hero" ? -1 : b.key === "hero" ? 1 : (Number(a.order) || 0) - (Number(b.order) || 0));
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
 

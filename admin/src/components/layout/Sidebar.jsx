@@ -45,7 +45,6 @@ const GROUPS = [
     { to: "/analytics", Icon: BarChart2, label: "Analytics" },
   ] },
   { title: "Operations & access", hint: "Data & settings", Icon: ShieldCheck, links: [
-    { to: "/development-desk", Icon: ClipboardList, label: "Development Desk" },
     { to: "/users-data", Icon: Users, label: "Users Data" },
     { to: "/crm", Icon: ContactRound, label: "CRM" },
     { to: "/audience", Icon: Search, label: "Audience" },
@@ -71,6 +70,7 @@ export default function Sidebar({ onClose }) {
     </div>
     <div className="admin-sidebar-user"><div className="admin-user-avatar">{user?.fullName?.[0] || "S"}</div><span><b>{user?.fullName || "Admin"}</b><small>{user?.phone || user?.email}</small></span><span className="admin-user-online" title="Signed in"/></div>
     <nav className="admin-sidebar-nav" aria-label="Admin sections">
+      {(user?.role === "admin" || hasAdminPathAccess(user, "/development-desk")) && <NavLink to="/development-desk" onClick={onClose} className={({ isActive }) => `admin-nav-link admin-nav-link-featured${isActive ? " is-active" : ""}`}><ClipboardList size={15}/><span>Development Desk</span></NavLink>}
       {GROUPS.map((group) => {
         const links = group.links.filter((link) => user?.role === "admin" || (!link.adminOnly && link.to && hasAdminPathAccess(user, link.to)));
         if (!links.length) return null;

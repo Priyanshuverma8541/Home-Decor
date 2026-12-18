@@ -80,7 +80,7 @@
 const User   = require("../models/User");
 const bcrypt = require("bcryptjs");
 
-const ADMIN_PERMISSION_KEYS = ["dashboard", "commerce", "customers", "marketing", "analytics", "growth", "content", "ai", "platform", "privacy", "settings"];
+const ADMIN_PERMISSION_KEYS = ["dashboard", "commerce", "customers", "marketing", "analytics", "growth", "content", "ai", "platform", "privacy", "settings", "development"];
 
 exports.getDevelopers = async (_req, res) => {
   try {
