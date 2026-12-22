@@ -103,7 +103,7 @@ export class ALIAFaceController {
     this._blink = {
       phase: 0, nextBlink: rand(this.opts.blinkIntervalMin, this.opts.blinkIntervalMax),
       lidTarget: 0, lidL: 0, lidR: 0, doublePending: false, doubleTimer: 0,
-      phaseStart: null,
+      phaseStart: null, lidAsym: { l: 1, r: 1 }, closeMs: 0, openMs: 0,
     };
     this._gaze = { target: { x: 0, y: 0 }, cur: { x: 0, y: 0 }, nextSaccade: 0 };
     this._emotion = { current: 'neutral', target: 'neutral', weight: 0,
@@ -124,10 +124,10 @@ export class ALIAFaceController {
     const words = boundariesToWords(this._text, boundaries || []);
     const start = startTime == null ? performance.now() : startTime;
     const events = buildPhonemeVisemeTimeline(words);
-    this._lipSync.events = events.map((e) => ({ ...e, t: start + e.t }));
+    this._lipSync.events = events;
     this._lipSync.startTime = start;
     this._lipSync.duration = events.length
-      ? events[events.length - 1].t + events[events.length - 1].duration - start
+      ? events[events.length - 1].t + events[events.length - 1].duration
       : 0;
   }
 
@@ -155,7 +155,7 @@ export class ALIAFaceController {
     let weight = 0;
     let cur = { viseme: 'rest', weight: 0 };
 
-    if (speaking && this._lipSync.startTime) {
+    if (speaking && this._lipSync.startTime != null) {
       const elapsed = now - this._lipSync.startTime;
       let active = null;
       for (const e of evs) {
@@ -323,16 +323,15 @@ export class ALIAFaceController {
     h.pos[1] = damp(h.pos[1], breath, 3.2, dt);
 
     const sway = Math.sin(t * this.opts.headSwaySpeed + 1) * this.opts.headSwayAmp * intensity;
-    h.rot[1] = damp(h.rot[1], sway, 3, dt);
 
     const nodBase = (this._state === 'listening' || this._state === 'speaking') ? 1 : 0.3;
     const nod = Math.sin(t * this.opts.headNodSpeed + 0.7) * this.opts.headNodAmp * intensity * nodBase;
-    h.rot[0] = damp(h.rot[0], nod, 2.8, dt);
 
     const targetX = (this._headGazeTargetX || 0) * 0.25 * intensity;
     const targetY = (this._headGazeTargetY || 0) * 0.15 * intensity;
     h.rot[2] = damp(h.rot[2], ex.headTilt + targetX * 0.5, 3, dt);
-    h.rot[1] = damp(h.rot[1], targetY, 3, dt);
+    h.rot[0] = damp(h.rot[0], nod - targetY, 2.8, dt);
+    h.rot[1] = damp(h.rot[1], sway + targetX, 3, dt);
     h.pos[0] = damp(h.pos[0], targetX * 0.12, 3, dt);
   }
 
@@ -353,7 +352,7 @@ export class ALIAFaceController {
 
   update() {
     const now = performance.now();
-    const dt = Math.min(now - this._now, 60);
+    const dt = Math.min(Math.max(0, now - this._now), 60) / 1000;
     this._now = now;
 
     this._lipSyncLayer(dt, now);

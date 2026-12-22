@@ -156,15 +156,15 @@ function Eye({ x, skin, irisColor, eyeRef, upperLidRef, irisRef, pupilRef, scale
         <sphereGeometry args={[1, 36, 28]} />
         <meshStandardMaterial color="#0c0a09" roughness={0.15} />
       </mesh>
-      <mesh position={[0, 0, 0.048]} scale={[0.148, 0.084, 0.02]}>
+      <mesh position={[0, 0, 0.002]} scale={[0.142, 0.08, 0.044]}>
         <sphereGeometry args={[1, 50, 36]} />
-        <meshPhysicalMaterial color="#eef4f8" roughness={0.07} transparent opacity={0.92} clearcoat={1} clearcoatRoughness={0.1} envMapIntensity={1.6} depthWrite={false} />
+        <meshPhysicalMaterial color="#eef4f8" roughness={0.07} transparent opacity={0.06} clearcoat={1} clearcoatRoughness={0.1} envMapIntensity={1.6} depthWrite={false} />
       </mesh>
-      <mesh ref={upperLidRef} position={[0, 0.013, 0.056]} scale={[0.15, 0.04, 0.042]}>
+      <mesh ref={upperLidRef} position={[0, 0.075, 0.049]} scale={[0.14, 0.018, 0.018]}>
         <sphereGeometry args={[1, 40, 30]} />
         <meshStandardMaterial color={skin} roughness={0.88} />
       </mesh>
-      <mesh position={[0, -0.014, 0.053]} scale={[0.13, 0.026, 0.038]}>
+      <mesh position={[0, -0.073, 0.049]} scale={[0.13, 0.014, 0.018]}>
         <sphereGeometry args={[1, 36, 24]} />
         <meshStandardMaterial color="#b88770" roughness={0.9} />
       </mesh>
@@ -176,10 +176,10 @@ function Eye({ x, skin, irisColor, eyeRef, upperLidRef, irisRef, pupilRef, scale
   );
 }
 
-function Brow({ x, side, ref, scale = 1 }) {
+function Brow({ x, side, browRef, scale = 1 }) {
   return (
     <mesh
-      ref={ref}
+      ref={browRef}
       position={[x, 0.4, 0.455]}
       rotation={[0, 0, side * 0.06]}
       scale={[0.17 * scale, 0.03, 0.022]}
@@ -316,14 +316,17 @@ function Face({ state, profile, text, voiceRate = 1, skin, irisColor,
     /* ---- blinks (per-lid, from controller) ---- */
     const lidAmountL = face.lids.left;
     const lidAmountR = face.lids.right;
-    if (lidLRef.current) lidLRef.current.rotation.x = damp(lidLRef.current.rotation.x ?? 0, lidAmountL * 0.52, 10, delta);
-    if (lidRRef.current) lidRRef.current.rotation.x = damp(lidRRef.current.rotation.x ?? 0, lidAmountR * 0.52, 10, delta);
+    for (const [lid, amount] of [[lidLRef, lidAmountL], [lidRRef, lidAmountR]]) {
+      if (!lid.current) continue;
+      lid.current.position.y = damp(lid.current.position.y, 0.075 - amount * 0.075, 10, delta);
+      lid.current.scale.y = damp(lid.current.scale.y, 0.018 + amount * 0.06, 10, delta);
+    }
 
     /* ---- gaze: independent left/right eyes + convergence (from controller) ---- */
     const eyeGazeRange = 0.026;
     const eyes = [[eyeLRef, irisLRef, pupilLRef, face.eyes.left], [eyeRRef, irisRRef, pupilRRef, face.eyes.right]];
     for (const [eye, iris, pupil, e] of eyes) {
-      if (!eye || !iris || !pupil) continue;
+      if (!eye.current || !iris.current || !pupil.current) continue;
       const conv = face.eyes.convergence;
       const sign = eye === eyeLRef ? -1 : 1;
       eye.current.rotation.y = damp(eye.current.rotation.y ?? 0, e.x - sign * conv * 0.5, 3, delta);
@@ -383,8 +386,8 @@ function Face({ state, profile, text, voiceRate = 1, skin, irisColor,
       </mesh>
       <Eye x={-baseX} skin={profile.skinColor ?? DEFAULTS.skinColor} irisColor={irisColor} eyeRef={eyeLRef} upperLidRef={lidLRef} irisRef={irisLRef} pupilRef={pupilLRef} scale={eyeScale} />
       <Eye x={baseX} skin={profile.skinColor ?? DEFAULTS.skinColor} irisColor={irisColor} eyeRef={eyeRRef} upperLidRef={lidRRef} irisRef={irisRRef} pupilRef={pupilRRef} scale={eyeScale} />
-      <Brow x={-baseX} side={-1} ref={browLRef} scale={eyeScale} />
-      <Brow x={baseX} side={1} ref={browRRef} scale={eyeScale} />
+      <Brow x={-baseX} side={-1} browRef={browLRef} scale={eyeScale} />
+      <Brow x={baseX} side={1} browRef={browRRef} scale={eyeScale} />
       {[-1, 1].map((side) => (
         <mesh key={`cheek-${side}`} ref={side === -1 ? cheekLRef : cheekRRef} position={[side * 0.305, -0.055, 0.423]} scale={[0.1 + Number(profile.cheekFullness ?? DEFAULTS.cheekFullness) * 0.13, 0.06 + Number(profile.cheekFullness ?? DEFAULTS.cheekFullness) * 0.06, 0.015]}>
           <sphereGeometry args={[1, 40, 28]} />
