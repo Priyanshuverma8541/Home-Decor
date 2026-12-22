@@ -1,3 +1,4 @@
+import WebMCPProvider from "./alia/WebMCPProvider.jsx";
 import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-dom";
 import { Component, lazy, Suspense, useEffect, useState } from "react";
 import { Sparkles, X } from "lucide-react";
@@ -102,6 +103,7 @@ function AppShell() {
 
   return (
     <>
+      <WebMCPProvider />
       <Routes>
         <Route element={<Layout onOpenPermissions={() => setPermissionOpen(true)} />}>
           <Route index element={<HomeGuard><Home /></HomeGuard>} />

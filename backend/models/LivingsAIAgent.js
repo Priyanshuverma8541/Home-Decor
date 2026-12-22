@@ -8,7 +8,7 @@ const schema = new mongoose.Schema({
   instructions: { type: String, required: true, trim: true, maxlength: 4000 },
   provider: { type: String, enum: ["inherit", "gemini", "openai", "anthropic", "nvidia", "cloudflare"], default: "inherit" },
   model: { type: String, trim: true, maxlength: 120, default: "" },
-  tools: { type: [{ type: String, enum: ["lead_funnel", "lead_sources", "follow_up_health", "marketing_consent_health", "workspace_summary"] }], default: [] },
+  tools: { type: [{ type: String, enum: ["lead_funnel", "lead_sources", "follow_up_health", "marketing_consent_health", "workspace_summary", "development_task_summary"] }], default: [] },
   enabled: { type: Boolean, default: true, index: true },
   requiresApproval: { type: Boolean, default: true },
   system: { type: Boolean, default: false },

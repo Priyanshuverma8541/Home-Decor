@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Camera, CameraOff, ChevronDown, CircleAlert, Mic, MicOff, Minimize2, Send, Sparkles, Video, Volume2, X } from "lucide-react";
-import { livingsAIAPI } from "../../services/api.js";
+import { aliaConversation } from "../../alia/aliaClient.js";
+import AliaResultActions from "../../alia/AliaResultActions.jsx";
 import { useAliaAvatarSync } from "../../alia-avatar/useAliaAvatarSync.js";
 import ALIAAvatarStage from "./ALIAAvatarStage.jsx";
 import "./ALIAFullScreenLive.css";
@@ -104,9 +105,9 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
     const history = messages.slice(-8).map((item) => ({ role: item.role === "assistant" ? "model" : "user", text: item.text }));
     setMessages((items) => [...items, { role: "user", text: message }].slice(-14));
     try {
-      const { data } = await livingsAIAPI.chat({ message, history, pagePath: "/", mode: "face-to-face-preview", saveConversation: localStorage.getItem("sl_ai_learning_consent") === "true" });
+      const data = await aliaConversation({ message, history, pagePath: "/", mode: "face-to-face-preview", saveConversation: localStorage.getItem("sl_ai_learning_consent") === "true" });
       const reply = data.answer || "I’m here. Could you tell me a little more?";
-      setMessages((items) => [...items, { role: "assistant", text: reply }].slice(-14));
+      setMessages((items) => [...items, { role: "assistant", text: reply, links: data.links || [], proposals: data.proposals || [] }].slice(-14));
       if (micRef.current) speak(reply); else setState("idle");
     } catch (requestError) {
       setError(requestError.response?.data?.message || "I couldn’t reach the Savitri AI service. Please try again.");
@@ -180,7 +181,7 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
         {camera && <div className="alia-live-user-video"><video ref={videoRef} autoPlay playsInline muted className={cameraPaused ? "is-paused" : ""}/>{cameraPaused && <span><Video size={14}/> Camera paused</span>}<small>YOU · {cameraPaused ? "PAUSED" : "CAMERA ON"}</small></div>}
         {!camera && <div className="alia-live-camera-hint"><Camera size={15}/> Camera is off</div>}
         <div className="alia-live-transcript" aria-live="polite">
-          {messages.slice(-3).map((item, index) => <article key={`${index}-${item.role}`} className={`is-${item.role}`}><b>{item.role === "assistant" ? name : "YOU"}</b><span>{item.text}</span></article>)}
+          {messages.slice(-3).map((item, index) => <article key={`${index}-${item.role}`} className={`is-${item.role}`}><b>{item.role === "assistant" ? name : "YOU"}</b><span>{item.text}</span><AliaResultActions links={item.links} proposals={item.proposals} /></article>)}
           <div ref={bottomRef}/>
         </div>
       </section>

@@ -7,7 +7,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { hasAdminPathAccess } from "../../auth/access.js";
 import "./Layout.css";
 
-const PAGE_TITLES = { "/": "Storefront dashboard", "/orders": "Orders", "/products": "Products", "/marketplace": "Marketplace", "/savinexa": "SaviNexa talent", "/savinexa/website": "SaviNexa website", "/arcade": "Arcade admin controls", "/arcade/modi-dash": "Modi Dash settings", "/platform": "Platform apps & keys", "/modules": "Product & module management", "/agent": "ALIA agent control", "/development-desk": "Development Desk", "/explorer": "Savitri Explorer", "/career-growth": "Career Growth", "/skillup-earn": "SkillUp, Earn & Wallet", "/site-studio": "Site Studio", "/pages": "Savitri Pages", "/analytics": "Analytics", "/settings": "Settings" };
+const PAGE_TITLES = { "/": "Storefront dashboard", "/orders": "Orders", "/products": "Products", "/marketplace": "Marketplace", "/savinexa": "SaviNexa talent", "/savinexa/website": "SaviNexa website", "/arcade": "Arcade admin controls", "/arcade/modi-dash": "Modi Dash settings", "/platform": "Platform apps & keys", "/modules": "Product & module management", "/alia-operations": "ALIA Operations", "/agent": "ALIA agent control", "/development-desk": "Development Desk", "/explorer": "Savitri Explorer", "/career-growth": "Career Growth", "/skillup-earn": "SkillUp, Earn & Wallet", "/site-studio": "Site Studio", "/pages": "Savitri Pages", "/analytics": "Analytics", "/settings": "Settings" };
 
 export function Layout() {
   const [open, setOpen] = useState(false);

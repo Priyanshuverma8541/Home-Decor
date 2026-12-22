@@ -129,6 +129,7 @@ app.use("/api/savinexa",   require("./modules/savinexa/routes"));
 app.use("/api/tenants", require("./routes/tenants"));
 app.use("/api/checklists", require("./routes/checklists"));
 app.use("/api/livings-ai", require("./routes/livingsAI"));
+app.use("/api/alia", require("./routes/aliaOperations"));
 app.use("/api/livings-ai/learning", require("./routes/livingsAILearning"));
 app.use("/api/site-information", require("./routes/siteInformation"));
 app.use("/api/growth-livings", require("./modules/growthLivings/routes"));

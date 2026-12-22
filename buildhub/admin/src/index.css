@@ -1,0 +1,116 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --primary: #7c3aed;
+  --primary2: #6d28d9;
+  --primary3: #5b21b6;
+  --success: #10b981;
+  --warn: #1b1b1b;
+  --danger: #ef4444;
+
+  --bg: #fafafa;
+  --bg2: #f4f4f5;
+  --surface: #ffffff;
+  --border: #e4e4e7;
+  --border2: #d4d4d8;
+  --ink: #0a0a0a;
+  --ink2: #18181b;
+  --ink3: #3f3f46;
+  --ink4: #52525b;
+  --ink5: #71717a;
+  --ink6: #a1a1aa;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+h1,h2,h3,h4 { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
+code { font-family: 'JetBrains Mono', monospace; font-size: 0.85em; }
+
+.btn-primary {
+  display:inline-flex; align-items:center; justify-content:center; gap:.5rem;
+  padding:0 1.25rem; min-height:38px; border-radius:.5rem; font-weight:500; font-size:.875rem;
+  background: var(--primary); color:white; border:none; cursor:pointer; transition:all .15s;
+}
+.btn-primary:hover { background: var(--primary2); }
+.btn-primary:disabled { opacity:.5; pointer-events:none; }
+
+.btn-ghost {
+  display:inline-flex; align-items:center; justify-content:center; gap:.5rem;
+  padding:0 1rem; min-height:38px; border-radius:.5rem; font-weight:500; font-size:.875rem;
+  background:white; color:var(--ink2); border:1px solid var(--border); cursor:pointer; transition:all .15s;
+}
+.btn-ghost:hover { background:var(--bg2); }
+
+.btn-danger {
+  display:inline-flex; align-items:center; justify-content:center; gap:.5rem;
+  padding:0 1.25rem; min-height:38px; border-radius:.5rem; font-weight:500; font-size:.875rem;
+  background: var(--danger); color:white; border:none; cursor:pointer; transition:all .15s;
+}
+.btn-danger:hover { background: #dc2626; }
+
+.btn-success {
+  display:inline-flex; align-items:center; justify-content:center; gap:.5rem;
+  padding:0 1.25rem; min-height:38px; border-radius:.5rem; font-weight:500; font-size:.875rem;
+  background: var(--success); color:white; border:none; cursor:pointer; transition:all .15s;
+}
+.btn-success:hover { background: #059669; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: .75rem;
+  transition: box-shadow .2s;
+}
+.card:hover { box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+
+.input {
+  width:100%; padding:.6rem .875rem; min-height:40px;
+  border-radius:.5rem; border:1px solid var(--border2);
+  background:white; color:var(--ink); font-size:14px; outline:none;
+  transition: all .15s; font-family:'Inter',sans-serif;
+}
+.input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(124,58,237,.12); }
+.input::placeholder { color: var(--ink6); }
+
+.label {
+  display:block; font-size:.78rem; font-weight:500; color:var(--ink3); margin-bottom:.375rem;
+}
+
+.badge {
+  display:inline-flex; align-items:center; gap:.25rem;
+  padding:.18rem .65rem; border-radius:9999px;
+  font-size:.7rem; font-weight:500;
+}
+.badge-violet  { background:#f5f3ff; color:#5b21b6; }
+.badge-success { background:#d1fae5; color:#065f46; }
+.badge-warn    { background:#fef3c7; color:#78350f; }
+.badge-danger  { background:#fee2e2; color:#991b1b; }
+.badge-gray    { background:#f4f4f5; color:#3f3f46; }
+.badge-blue    { background:#dbeafe; color:#1e3a8a; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin .8s linear infinite; }
+
+.skeleton {
+  background: linear-gradient(90deg, #ececef 25%, #f7f7f9 50%, #ececef 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+  border-radius: .375rem;
+}
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+.section-tag {
+  display:inline-block; font-size:.7rem; font-weight:500;
+  letter-spacing:.12em; text-transform:uppercase;
+  color: var(--primary); margin-bottom:.375rem;
+  font-family:'JetBrains Mono', monospace;
+}

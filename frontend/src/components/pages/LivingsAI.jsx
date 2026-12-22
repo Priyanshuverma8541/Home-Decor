@@ -3,6 +3,9 @@ import { Link, useLocation } from "react-router-dom";
 import { ArrowUp, BookOpen, Bot, Camera, ChevronRight, CircleHelp, ExternalLink, Mic, MicOff, Sparkles, Trash2, Video, Volume2 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { livingsAIAPI } from "../../services/api.js";
+import { aliaConversation } from "../../alia/aliaClient.js";
+import AliaResultActions from "../../alia/AliaResultActions.jsx";
+import api from "../../services/api.js";
 import { useAliaAvatarSync } from "../../alia-avatar/useAliaAvatarSync.js";
 import { ALIA_CHARACTER_IDENTITY } from "../ui/aliaIdentity.js";
 import "./LivingsAI.css";
@@ -60,6 +63,13 @@ export default function LivingsAI() {
   const transportMode = fromPath.startsWith("/transport") || new URLSearchParams(location.search).get("topic") === "transport";
   const careerMode = fromPath.startsWith("/career-growth") || new URLSearchParams(location.search).get("topic") === "career";
   const [messages, setMessages] = useState([]);
+  const [agents, setAgents] = useState([]);
+  const [agentKey, setAgentKey] = useState("");
+  useEffect(() => {
+    let active = true;
+    api.get("/api/alia/agents").then(({ data }) => { if (active) setAgents(data.agents || []); }).catch(() => {});
+    return () => { active = false; };
+  }, [user?._id]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [saveConversation, setSaveConversation] = useState(() => localStorage.getItem("sl_ai_learning_consent") === "true");
@@ -67,6 +77,12 @@ export default function LivingsAI() {
   const [profile, setProfile] = useState(() => { try { return JSON.parse(localStorage.getItem("sl_livingsai_profile") || "{}"); } catch { return {}; } });
   const [contactForm, setContactForm] = useState(() => ({ fullName: "", email: "", phone: "", city: "", interests: "", contactConsent: false }));
   const [contactStatus, setContactStatus] = useState("");
+  const [memoryStatus, setMemoryStatus] = useState("");
+  async function clearAliaMemory() {
+    if (!window.confirm("Forget all preferences ALIA has saved for this account?")) return;
+    try { await api.delete("/api/alia/memory"); setMemoryStatus("Saved ALIA preferences removed."); }
+    catch { setMemoryStatus("Could not remove preferences. Please try again."); }
+  }
   const [error, setError] = useState("");
   const [assistantConfig, setAssistantConfig] = useState({ displayName: "ALIA", voiceEnabled: true, voiceLanguage: "en-IN", voiceRate: 0.96, voicePitch: 1.04, avatarProfile: ALIA_CHARACTER_IDENTITY.appearance });
   const [voiceState, setVoiceState] = useState("idle");
@@ -140,8 +156,8 @@ export default function LivingsAI() {
     setInput(""); setError(""); setSending(true);
     setMessages((current) => [...current, { id: crypto.randomUUID(), role: "user", text: prompt }]);
     try {
-      const { data } = await livingsAIAPI.chat({ message: prompt, history, pagePath: fromPath, saveConversation, personalization: profile });
-      setMessages((current) => [...current, { id: crypto.randomUUID(), role: "assistant", text: data.answer, references: data.references || [] }]);
+      const data = await aliaConversation({ message: prompt, history, pagePath: fromPath, saveConversation, personalization: profile, ...(agentKey ? { agentKey } : {}) });
+      setMessages((current) => [...current, { id: crypto.randomUUID(), role: "assistant", text: data.answer, references: data.references || [], links: data.links || [], proposals: data.proposals || [] }]);
       if (options.speakReply ?? voiceActiveRef.current) speak(data.answer || "I’m here. What would you like to explore?");
     } catch (requestError) {
       setError(requestError.response?.data?.message || "LivingsAI could not connect. Please try again.");
@@ -180,7 +196,7 @@ export default function LivingsAI() {
       <header className="livings-ai-heading">
         <div className="livings-ai-orb"><Sparkles size={27}/></div>
         <div><span className="livings-ai-eyebrow">SAVITRI LIVINGS · AI GUIDE</span><h1>LivingsAI</h1><p>One helpful guide for the Savitri Livings platform.</p></div>
-        <div className="livings-ai-audience"><span className="livings-ai-live-dot"/>Gemini · {audience}</div>
+        <div className="livings-ai-audience"><span className="livings-ai-live-dot"/>ALIA · {audience}</div>
       </header>
 
       <section className="livings-ai-workspace" aria-label="LivingsAI conversation">
@@ -189,14 +205,21 @@ export default function LivingsAI() {
           <div className="livings-ai-character-stage"><Suspense fallback={<div className="livings-ai-character-loading"/>}><ALIAAvatarStage state={avatarState} config={assistantConfig} text={latestReply} voiceRate={assistantConfig.voiceRate}/></Suspense></div>
           <div className="livings-ai-character-name"><b>{assistantConfig.displayName || "ALIA"}</b><span>REAL-TIME 3D ASSISTANT</span></div>
           <div className="livings-ai-context"><div><CircleHelp size={16}/><span>Page context</span></div><b>{currentPage}</b><small>ALIA uses this page name to tailor her guidance. She does not receive your private page records.</small></div>
+          {agents.length > 0 && <label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Choose an agent
+            <select value={agentKey} onChange={e => setAgentKey(e.target.value)}>
+              <option value="">ALIA · General</option>
+              {agents.map(agent => <option key={agent.key} value={agent.key}>{agent.name}</option>)}
+            </select>
+          </label>}
           <div className="livings-ai-character-actions">
             {assistantConfig.voiceEnabled !== false && <button type="button" className={voiceActiveRef.current ? "is-active" : ""} onClick={toggleVoice}><Mic size={16}/>{voiceActiveRef.current ? "Stop voice" : "Talk by voice"}</button>}
             <button type="button" className="is-live" onClick={() => setLiveOpen(true)}><Video size={16}/>Face-to-face</button>
           </div>
+          {user && <div><button type="button" onClick={clearAliaMemory}>Forget saved ALIA preferences</button>{memoryStatus && <p role="status">{memoryStatus}</p>}</div>}
           <small className="livings-ai-character-note"><Volume2 size={12}/> Voice uses this browser’s speech services.</small>
         </aside>
         <div className="livings-ai-conversation" aria-live="polite">
-          {!messages.length ? <div className="livings-ai-welcome"><div className="livings-ai-welcome-icon"><Bot size={24}/></div><h2>{transportMode ? "Ask about getting around Kolkata" : careerMode ? "Explore Kolkata careers with LivingsAI" : "What would you like to know?"}</h2><p>{transportMode ? "Ask for bus routes between stops. LivingsAI checks the supplied route data and tells you when details need verification." : careerMode ? "Search the company directory, discover published roles, or prepare a role-specific pitch grounded in your own skills." : "Ask about Savitri Livings, find a feature, or get help understanding the page you came from."}</p><div className="livings-ai-suggestions">{(transportMode ? transportSuggestions : careerMode ? careerSuggestions : suggestions).map((suggestion) => <button key={suggestion} type="button" onClick={(event) => send(event, suggestion)} disabled={sending}>{suggestion}<ArrowUp size={14}/></button>)}</div></div> : <div className="livings-ai-message-list">{messages.map((message) => <article key={message.id} className={`livings-ai-message is-${message.role}`}><div className="livings-ai-avatar">{message.role === "assistant" ? <Sparkles size={15}/> : user?.fullName?.[0] || "Y"}</div><div className="livings-ai-message-body"><span className="livings-ai-message-name">{message.role === "assistant" ? "LivingsAI" : user?.fullName || "You"}</span><p>{message.text}</p><ReferenceList references={message.references}/></div></article>)}{sending && <article className="livings-ai-message is-assistant"><div className="livings-ai-avatar"><Sparkles size={15}/></div><div className="livings-ai-message-body"><span className="livings-ai-message-name">LivingsAI</span><div role="status" className="livings-ai-typing"><i/><i/><i/> <span>{thinkingLabel}</span></div></div></article>}<div ref={endRef}/></div>}
+          {!messages.length ? <div className="livings-ai-welcome"><div className="livings-ai-welcome-icon"><Bot size={24}/></div><h2>{transportMode ? "Ask about getting around Kolkata" : careerMode ? "Explore Kolkata careers with LivingsAI" : "What would you like to know?"}</h2><p>{transportMode ? "Ask for bus routes between stops. LivingsAI checks the supplied route data and tells you when details need verification." : careerMode ? "Search the company directory, discover published roles, or prepare a role-specific pitch grounded in your own skills." : "Ask about Savitri Livings, find a feature, or get help understanding the page you came from."}</p><div className="livings-ai-suggestions">{(transportMode ? transportSuggestions : careerMode ? careerSuggestions : suggestions).map((suggestion) => <button key={suggestion} type="button" onClick={(event) => send(event, suggestion)} disabled={sending}>{suggestion}<ArrowUp size={14}/></button>)}</div></div> : <div className="livings-ai-message-list">{messages.map((message) => <article key={message.id} className={`livings-ai-message is-${message.role}`}><div className="livings-ai-avatar">{message.role === "assistant" ? <Sparkles size={15}/> : user?.fullName?.[0] || "Y"}</div><div className="livings-ai-message-body"><span className="livings-ai-message-name">{message.role === "assistant" ? "LivingsAI" : user?.fullName || "You"}</span><p>{message.text}</p><ReferenceList references={message.references}/><AliaResultActions links={message.links} proposals={message.proposals} /></div></article>)}{sending && <article className="livings-ai-message is-assistant"><div className="livings-ai-avatar"><Sparkles size={15}/></div><div className="livings-ai-message-body"><span className="livings-ai-message-name">LivingsAI</span><div role="status" className="livings-ai-typing"><i/><i/><i/> <span>{thinkingLabel}</span></div></div></article>}<div ref={endRef}/></div>}
         </div>
         <div className="livings-ai-composer-area">
           {error && <p className="livings-ai-error" role="alert">{error}</p>}

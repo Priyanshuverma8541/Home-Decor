@@ -2,6 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { ArrowRight, Bot, LoaderCircle, Mic, MicOff, Sparkles, Video, Volume2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { livingsAIAPI } from "../../services/api.js";
+import { aliaConversation } from "../../alia/aliaClient.js";
+import AliaResultActions from "../../alia/AliaResultActions.jsx";
 import { ALIA_CHARACTER_IDENTITY } from "./aliaIdentity.js";
 import { useAliaAvatarSync } from "../../alia-avatar/useAliaAvatarSync.js";
 import "./ALIAAgent.css";
@@ -79,9 +81,9 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
     setMessages((items) => [...items, { role: "user", text: message }].slice(-14));
     setQuery("");
     try {
-      const { data } = await livingsAIAPI.chat({ message, history, pagePath: "/", saveConversation });
+      const data = await aliaConversation({ message, history, pagePath: "/", saveConversation });
       const answer = data.answer || "I couldn’t find an answer just yet. Could you tell me a little more?";
-      setMessages((items) => [...items, { role: "assistant", text: answer, references: data.references || [] }].slice(-14));
+      setMessages((items) => [...items, { role: "assistant", text: answer, references: data.references || [], links: data.links || [], proposals: data.proposals || [] }].slice(-14));
       if (speakReply && voiceActiveRef.current) speak(answer); else setStatus("ready");
     } catch (requestError) {
       setError(requestError.response?.data?.message || "I can’t reach the Savitri assistant service right now. Please try again in a moment.");
@@ -148,7 +150,7 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
       <div className="alia-conversation">
         <header className="alia-conversation-head"><div><span className="alia-conversation-symbol"><Bot size={18} /></span><div><strong>Talk to {name}</strong><small>Ask anything about Savitri Livings</small></div></div><span className="alia-online"><i /> READY</span></header>
         <div className="alia-message-list" aria-live="polite">
-          {!messages.length ? <div className="alia-welcome"><span className="alia-sparkle">✦</span><h2>{config.welcomeMessage || DEFAULT_CONFIG.welcomeMessage}</h2><p>We can chat about Savitri Livings, find a place to start, or explore what interests you.</p><div>{starters.map((starter) => <button type="button" key={starter} onClick={() => send(starter)}>{starter}<ArrowRight size={13} /></button>)}</div></div> : messages.map((item, index) => <article key={`${index}-${item.role}`} className={`alia-message is-${item.role}`}><span>{item.role === "assistant" ? name : "YOU"}</span><p>{item.text}</p></article>)}
+          {!messages.length ? <div className="alia-welcome"><span className="alia-sparkle">✦</span><h2>{config.welcomeMessage || DEFAULT_CONFIG.welcomeMessage}</h2><p>We can chat about Savitri Livings, find a place to start, or explore what interests you.</p><div>{starters.map((starter) => <button type="button" key={starter} onClick={() => send(starter)}>{starter}<ArrowRight size={13} /></button>)}</div></div> : messages.map((item, index) => <article key={`${index}-${item.role}`} className={`alia-message is-${item.role}`}><span>{item.role === "assistant" ? name : "YOU"}</span><p>{item.text}</p><AliaResultActions links={item.links} proposals={item.proposals} /></article>)}
           {status === "thinking" && <div className="alia-thinking"><LoaderCircle size={14} /> {thinkingLabel}</div>}
           <div ref={endRef} />
         </div>

@@ -26,6 +26,7 @@ const GROUPS = [
   ] },
   { title: "ALIA", hint: "Agent control", Icon: Bot, links: [
     { to: "/agent", Icon: Bot, label: "AGENT · ALIA" },
+    { to: "/alia-operations", Icon: Workflow, label: "ALIA Operations", adminOnly: true },
   ] },
   { title: "Growth & community", hint: "People & discovery", Icon: TrendingUp, links: [
     { to: "/explorer", Icon: Compass, label: "Savitri Explorer" },
