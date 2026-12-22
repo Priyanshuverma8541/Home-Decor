@@ -1,3 +1,4 @@
+const { formatChatReply, CHAT_STYLE } = require("../services/chatReplyFormat");
 const router = require("express").Router();
 const mongoose = require("mongoose");
 const multer = require("multer");
@@ -253,8 +254,8 @@ router.post("/assistant", async (req, res, next) => {
     const config = await AIConfig.findOne({ key: "global" }).lean().catch(() => null);
     if (actual.length && config?.enabled !== false) {
       try {
-        const result = await generate({ provider: config?.provider || process.env.LIVINGS_AI_PROVIDER || "gemini", model: config?.model, systemPrompt: "Answer the admin's Development Desk request using only the supplied live task records. Do not infer progress, dates, owners, or status not present. If a field is missing, say it is not set. Be concise.", messages: [{ role: "user", content: `Question: ${prompt}\nActual task records: ${JSON.stringify(actual)}` }], temperature: 0.1, maxOutputTokens: 600, timeoutMs: 20000 });
-        if (result.text) answer = result.text;
+        const result = await generate({ provider: config?.provider || process.env.LIVINGS_AI_PROVIDER || "gemini", model: config?.model, systemPrompt: CHAT_STYLE + " Answer the admin's Development Desk request using only the supplied live task records. Do not infer progress, dates, owners, or status not present. If a field is missing, say it is not set. Be concise.", messages: [{ role: "user", content: `Question: ${prompt}\nActual task records: ${JSON.stringify(actual)}` }], temperature: 0.1, maxOutputTokens: 600, timeoutMs: 20000 });
+        if (result.text) answer = formatChatReply(result.text).text;
       } catch { /* exact database results remain available when the LLM is offline */ }
     }
     res.json({ success: true, operation: "query", answer, tasks: actual });

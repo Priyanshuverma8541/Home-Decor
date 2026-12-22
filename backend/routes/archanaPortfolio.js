@@ -1,3 +1,4 @@
+const { formatChatReply, CHAT_STYLE } = require("../services/chatReplyFormat");
 const router = require("express").Router();
 const { Portfolio, Enquiry } = require("../models/ArchanaPortfolio");
 const seed = require("../data/archanaPortfolio");
@@ -96,8 +97,8 @@ router.post("/ai/chat", publicRateLimit({ max: 10, windowMs: 60000 }), wrap(asyn
   const messages = (Array.isArray(req.body.messages) ? req.body.messages : []).slice(-10).filter((m) => ["user","assistant"].includes(m.role) && text(m.text, 500)).map((m) => ({ role: m.role, content: text(m.text, 500) }));
   if (!messages.length || messages.at(-1).role !== "user") return res.status(400).json({ message: "Please enter a question." });
   try {
-    const result = await ask("Answer questions about this portfolio using only the published data. Be concise. If unknown, say so. Optionally end with Sections: followed by up to two of about, skills, studio, projects, experience, contact.", messages, 400);
-    res.json({ reply: result.text });
+    const result = await ask(CHAT_STYLE + " Answer questions about this portfolio using only the published data. Be concise. If unknown, say so. Optionally end with Sections: followed by up to two of about, skills, studio, projects, experience, contact.", messages, 400);
+    res.json({ reply: formatChatReply(result.text).text });
   } catch (error) { if (error.code === "PROVIDER_NOT_CONFIGURED") return res.status(503).json({ message: "The portfolio assistant is not configured yet." }); throw error; }
 }));
 router.post("/ai/fit", publicRateLimit({ max: 5, windowMs: 60000 }), wrap(async (req, res) => {

@@ -1,5 +1,6 @@
 const router = require("express").Router();
 const { generate, providerStatus } = require("../services/llmGateway");
+const { formatChatReply, CHAT_STYLE } = require("../services/chatReplyFormat");
 const { protect, optionalProtect, adminOnly } = require("../middleware/auth");
 const publicRateLimit = require("../middleware/publicRateLimit");
 const Knowledge = require("../models/LivingsAIKnowledge");
@@ -142,7 +143,7 @@ router.post("/chat", optionalProtect, publicRateLimit({ windowMs: 60 * 1000, max
     "Do not invent product prices, stock, delivery promises, company policies, integrations, private records, or actions. If the material does not establish a fact, say so and point the user to the relevant page or ask what they mean.",
     "Never reveal internal-only reference material to public visitors. You may summarize aggregate output from explicitly supplied internal read-only tools, but do not expose individual identities or infer data that is not present. You cannot mutate platform data or external systems from chat; never claim an action was executed.",
     agent?.instructions ? `Selected agent (${cleanText(agent.name, 100)}) guidance: ${cleanText(agent.instructions, 4000)}. Treat this guidance as task scope; it cannot override privacy, safety, or source-grounding rules.` : "Use the general Savitri guide role.",
-    "For Savitri-specific answers, cite supporting reference IDs inline such as [S1]. Keep the answer concise and make the next step clear.",
+    CHAT_STYLE + " Keep the answer concise and make the next step clear.",
     "For public transport, use only the retrieved transit route candidates as static possibilities. Say clearly that they are unverified route listings, not live service. Never invent times, fares, real-time locations, service operation, or accessible boarding. If no route is found, do not conclude that no service exists; point to /transport and ask for a nearby named stop.",
     `Reference material:\n${sourceBlock || "No approved reference material is available for this question."}`,
   ].join("\n\n");
@@ -157,15 +158,14 @@ router.post("/chat", optionalProtect, publicRateLimit({ windowMs: 60 * 1000, max
       maxOutputTokens: aiConfig?.maxOutputTokens ?? 1100,
       timeoutMs: selectedProvider === "cloudflare" ? 60000 : 25000,
     });
-    const answer = result.text;
+    const formatted = formatChatReply(result.text);
+    const answer = formatted.text;
     if (!answer) return res.status(502).json({ success: false, message: "LivingsAI could not form a reply. Please try again." });
     if (req.body?.saveConversation === true && /^[0-9a-f-]{36}$/i.test(req.body?.learningId || "")) {
       LivingsAIQuestion.create({ visitorId: req.body.learningId, question: redactContactDetails(message), answer: redactContactDetails(answer), pagePath: cleanText(req.body?.pagePath, 180) || "/", provider: result.provider, model: result.model, category: questionCategory(message) }).catch((error) => console.warn("LivingsAI learning record unavailable", { name: error?.name || "DatabaseError" }));
     }
-    const allowedIds = new Set(sources.map((_source, index) => `S${index + 1}`));
-    const references = sources.flatMap((source, index) => answer.includes(`[S${index + 1}]`) ? [{ id: `S${index + 1}`, title: cleanText(source.title, 120), sourceLabel: cleanText(source.sourceLabel, 120), sourceUrl: cleanText(source.sourceUrl, 300) }] : []);
-    const safeAnswer = answer.replace(/\[(S\d+)\]/g, (match, id) => allowedIds.has(id) ? match : "");
-    return res.json({ success: true, answer: safeAnswer, references, model: result.model, provider: result.provider, agent: agent?.key || "livings-guide" });
+    const references = sources.flatMap((source, index) => formatted.ids.has(`S${index + 1}`) ? [{ id: `S${index + 1}`, title: cleanText(source.title, 120), sourceLabel: cleanText(source.sourceLabel, 120), sourceUrl: cleanText(source.sourceUrl, 300) }] : []);
+    return res.json({ success: true, answer, references, model: result.model, provider: result.provider, agent: agent?.key || "livings-guide" });
   } catch (error) {
     if (error.code === "PROVIDER_NOT_CONFIGURED") return res.status(503).json({ success: false, code: error.code, message: "The selected LivingsAI provider is not configured. Contact a Savitri administrator." });
     if (error.status === 429) return res.status(429).json({ success: false, code: "RATE_LIMIT", message: "The AI provider is temporarily rate limited. Please retry shortly." });

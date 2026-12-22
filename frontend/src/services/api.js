@@ -1,4 +1,5 @@
 import axios from "axios";
+import { cleanChatReply } from "../alia/cleanChatReply.js";
 
 const productionApi = "https://home-decor-0rfj.onrender.com";
 const configuredApi = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? productionApi : "http://localhost:8081");
@@ -135,7 +136,10 @@ export const livingsAIAPI = {
       learningId = localStorage.getItem("sl_ai_learning_id") || globalThis.crypto?.randomUUID?.() || `sl-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       localStorage.setItem("sl_ai_learning_id", learningId);
     }
-    return api.post("/api/livings-ai/chat", { ...data, learningId });
+    return api.post("/api/livings-ai/chat", { ...data, learningId }).then((response) => {
+      if (typeof response.data?.answer === "string") response.data.answer = cleanChatReply(response.data.answer);
+      return response;
+    });
   },
   publicConfig: () => api.get("/api/livings-ai/public/config"),
   contact: (data) => api.post("/api/livings-ai/learning/contact", data),
