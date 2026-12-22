@@ -3,12 +3,12 @@ import { Link, useLocation } from "react-router-dom";
 import { usePageMeta } from "../hooks/usePageMeta";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useApi } from "../services/useApi";
+import { usePortfolio } from "../services/PortfolioContext";
 import { useInView } from "../hooks/useInView";
 import { reduced, lowPower, hasWebGL } from "../lib/motion";
 import { scrollToEl } from "../lib/smooth";
 import { img } from "../lib/cloudinary";
-import type { Profile, Experience, Skill, Project, Education } from "../types";
+import type { Skill } from "../types";
 import type { Part } from "../components/three/parts";
 import { PART_LABEL } from "../components/three/parts";
 import PortraitPlaceholder from "../components/ui/PortraitPlaceholder";
@@ -44,12 +44,13 @@ export default function Home() {
   const progress = useRef(reduced ? 1 : 0);
   const [heroRef, heroActive] = useInView<HTMLElement>("0px");
   const webgl = useRef(hasWebGL()).current;
-  const profile = useApi<Profile>("/profile"), exp = useApi<Experience[]>("/experience"), skills = useApi<Skill[]>("/skills"),
-    projects = useApi<Project[]>("/projects"), edu = useApi<Education[]>("/education");
+  const portfolio = usePortfolio();
+  const p = portfolio.data?.profile;
+  const exp = portfolio.data?.experience, skills = portfolio.data?.skills;
+  const projects = portfolio.data?.projects, edu = portfolio.data?.education;
   const [skill, setSkill] = useState<Skill | null>(null);
   const hl = useRef<Part>(null);
   const { hash } = useLocation();
-  const p = profile.data;
   usePageMeta((p?.name || "Archana Singh") + " | Savitri Livings Portfolio");
 
   useEffect(() => {
@@ -57,8 +58,12 @@ export default function Home() {
     const st = ScrollTrigger.create({ trigger: heroRef.current, start: "top top", end: "bottom bottom", scrub: true, onUpdate: (s) => (progress.current = s.progress) });
     return () => st.kill();
   }, [heroRef]);
-  useEffect(() => { const id = requestAnimationFrame(() => ScrollTrigger.refresh()); return () => cancelAnimationFrame(id); }, [profile.data, exp.data, skills.data, projects.data, edu.data]);
-  useEffect(() => { if (!hash) return; const t = setTimeout(() => scrollToEl(document.querySelector(hash)), 120); return () => clearTimeout(t); }, [hash]);
+  useEffect(() => { const id = requestAnimationFrame(() => ScrollTrigger.refresh()); return () => cancelAnimationFrame(id); }, [portfolio.data]);
+  useEffect(() => {
+    if (!hash) return;
+    const t = setTimeout(() => scrollToEl(document.getElementById(hash.slice(1))), 120);
+    return () => clearTimeout(t);
+  }, [hash]);
 
   const pick = (s: Skill) => { setSkill(s); hl.current = s.buildingPart as Part; };
   const initials = (p?.name ?? "Archana Singh").split(" ").map((w) => w[0]).join("");
@@ -81,7 +86,7 @@ export default function Home() {
       <section id="about" className="px-6 md:px-16 py-28 grid md:grid-cols-[1fr_auto] gap-12 max-w-5xl">
         <div>
           <h2 className="font-arch-display text-4xl mb-6">Where site work meets the model</h2>
-          <State loading={profile.loading} error={profile.error} />
+          <State loading={portfolio.loading} error={portfolio.error} />{portfolio.error && <button onClick={portfolio.retry} className="text-arch-cyan underline">Retry loading portfolio</button>}
           <p className="text-lg text-arch-steel leading-relaxed max-w-prose">{p?.summary}</p>
           {p?.targetRoles && <p className="font-arch-mono text-sm text-arch-cyan mt-6">Looking for: {p.targetRoles.join(", ")}</p>}
         </div>
@@ -91,10 +96,10 @@ export default function Home() {
       <section id="skills" className="px-6 md:px-16 py-28 bg-arch-panel">
         <h2 className="font-arch-display text-4xl mb-2">Skills and software</h2>
         <p className="text-arch-steel mb-8">Select a skill to light up the part of the building it relates to.</p>
-        <State loading={skills.loading} error={skills.error} />
+
         <div className="grid md:grid-cols-2 gap-10">
           <div>
-            <ul className="flex flex-wrap gap-3">{skills.data?.map((s) => (
+            <ul className="flex flex-wrap gap-3">{skills?.map((s) => (
               <li key={s._id}><button aria-pressed={skill?._id === s._id} onClick={() => pick(s)} className={`px-4 py-2 border ${skill?._id === s._id ? "border-arch-cyan text-arch-cyan" : "border-arch-steel/30"} ${s.kind === "software" ? "font-arch-mono text-sm" : ""}`}>{s.name}</button></li>))}</ul>
             <div aria-live="polite" className="border border-arch-steel/20 p-6 min-h-32 mt-6">
               {skill ? <><h3 className="font-arch-display text-2xl">{skill.name}</h3><p className="text-arch-steel mt-2">{skill.detail}</p><p className="font-arch-mono text-xs text-arch-cyan mt-4">Highlighted: {PART_LABEL[skill.buildingPart]}</p></> : <p className="text-arch-steel">No skill selected.</p>}
@@ -109,8 +114,8 @@ export default function Home() {
       <section id="projects" className="px-6 md:px-16 py-28 bg-arch-panel">
         <h2 className="font-arch-display text-4xl mb-2">Work case studies</h2>
         <p className="text-arch-steel mb-8 max-w-2xl">Based on verified roles. No client drawings or figures are shown, so each case study is an illustrative summary.</p>
-        <State loading={projects.loading} error={projects.error} />
-        <div className="grid md:grid-cols-3 gap-6">{projects.data?.map((x) => (
+
+        <div className="grid md:grid-cols-3 gap-6">{projects?.map((x) => (
           <article key={x._id} className="border border-arch-steel/20 p-6 flex flex-col">
             <p className="font-arch-mono text-xs text-arch-cyan">{x.discipline}</p>
             <h3 className="font-arch-display text-xl my-3">{x.title}</h3>
@@ -122,11 +127,11 @@ export default function Home() {
 
       <section id="experience" className="px-6 md:px-16 py-28">
         <h2 className="font-arch-display text-4xl mb-10">Experience</h2>
-        <State loading={exp.loading} error={exp.error} />
-        {exp.data && <Timeline items={exp.data} />}
+
+        {exp && <Timeline items={exp} />}
         <h2 className="font-arch-display text-4xl mt-20 mb-8">Education</h2>
-        <State loading={edu.loading} error={edu.error} />
-        <ul className="space-y-4">{edu.data?.map((e) => <li key={e._id}><h3 className="font-arch-display text-xl">{e.degree}</h3><p className="text-arch-steel">{e.institution}, {e.start} to {e.end}{e.score ? `, ${e.score}` : ""}</p></li>)}</ul>
+
+        <ul className="space-y-4">{edu?.map((e) => <li key={e._id}><h3 className="font-arch-display text-xl">{e.degree}</h3><p className="text-arch-steel">{e.institution}, {e.start} to {e.end}{e.score ? `, ${e.score}` : ""}</p></li>)}</ul>
       </section>
 
       <section id="assistant" className="px-6 md:px-16 py-28 bg-arch-panel">
@@ -135,7 +140,7 @@ export default function Home() {
         <Chat />
         <FitAnalyzer />
       </section>
-      <Contact profile={p} />
+      <Contact profile={p ?? null} />
     </main>
   );
 }

@@ -14,7 +14,16 @@ const url = (value) => {
 };
 const initial = () => structuredClone(seed);
 async function record() {
-  return Portfolio.findOneAndUpdate({ key: "archana" }, { $setOnInsert: { draft: initial(), published: initial(), publishedAt: new Date() } }, { new: true, upsert: true, setDefaultsOnInsert: true });
+  try {
+    return await Portfolio.findOneAndUpdate({ key: "archana" }, { $setOnInsert: { draft: initial(), published: initial(), publishedAt: new Date() } }, { new: true, upsert: true, setDefaultsOnInsert: true });
+  } catch (error) {
+    // Parallel first visits can race to create the same portfolio.
+    if (error.code === 11000) {
+      const existing = await Portfolio.findOne({ key: "archana" });
+      if (existing) return existing;
+    }
+    throw error;
+  }
 }
 function normalize(input = {}) {
   const p = input.profile || {};
@@ -32,7 +41,7 @@ function normalize(input = {}) {
   };
 }
 function publicData(data) {
-  const { profile: p, education, experience, skills, projects } = data;
+  const { profile: p, education, experience, skills, projects } = normalize(data || initial());
   return { profile: { name: p.name, headline: p.headline, summary: p.summary, location: p.location, targetRoles: p.targetRoles, photoUrl: p.photoUrl || null, resumeUrl: p.resumeUrl || null,
     email: p.publish?.email ? p.contact?.email : null, linkedin: p.publish?.linkedin ? p.contact?.linkedin : null, phone: p.publish?.phone ? p.contact?.phone : null },
     education: education.map((e, i) => ({ ...e, _id: `education-${i}`, score: e.showScore ? e.score : null })),
@@ -63,6 +72,7 @@ router.patch("/admin/enquiries/:id", protect, adminOnly, wrap(async (req, res) =
   item ? res.json(item) : res.status(404).json({ message: "Enquiry not found." });
 }));
 const load = async () => publicData((await record()).published);
+router.get("/portfolio", wrap(async (_req, res) => res.json(await load())));
 for (const key of ["profile","education","experience","skills","projects"]) {
   router.get("/" + key, wrap(async (_req, res) => res.json((await load())[key])));
 }

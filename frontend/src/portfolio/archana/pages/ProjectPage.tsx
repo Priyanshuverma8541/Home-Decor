@@ -1,11 +1,10 @@
 import { lazy, Suspense, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useApi } from "../services/useApi";
+import { usePortfolio } from "../services/PortfolioContext";
 import { usePageMeta } from "../hooks/usePageMeta";
 import { hasWebGL } from "../lib/motion";
 import ErrorBoundary from "../components/ui/ErrorBoundary";
 import BbsCalculator from "../sections/BbsCalculator";
-import type { Project } from "../types";
 import type { ViewMode } from "../components/three/ModelViewer";
 
 const ModelViewer = lazy(() => import("../components/three/ModelViewer"));
@@ -16,7 +15,10 @@ const MODE: Record<string, { mode: ViewMode; caption: string }> = {
 };
 
 export default function ProjectPage() {
-  const { slug = "" } = useParams(); const { data: x, error, loading } = useApi<Project>(`/projects/${slug}`);
+  const { slug = "" } = useParams();
+  const { data, error, loading, retry } = usePortfolio();
+  const x = data?.projects.find(project => project.slug === slug);
+  const missing = !!data && !x;
   const [slump, setSlump] = useState(75);
   usePageMeta(x ? `${x.title} | Archana Singh` : undefined);
   const view = MODE[slug];
@@ -24,7 +26,8 @@ export default function ProjectPage() {
     <main className="px-6 md:px-16 pt-28 pb-24 max-w-5xl">
       <Link to="/portfolio/archana#projects" className="text-arch-cyan underline">Back to case studies</Link>
       {loading && <p className="text-arch-steel mt-8" role="status">Loading…</p>}
-      {error && <p className="text-arch-brass mt-8" role="alert">{error === "Project not found" ? "This case study does not exist." : `Could not load it: ${error}`}</p>}
+      {error && <p className="text-arch-brass mt-8" role="alert">Could not load the portfolio: {error} <button onClick={retry} className="underline">Retry</button></p>}
+      {missing && <p className="text-arch-brass mt-8" role="alert">This case study does not exist.</p>}
       {x && (
         <article className="mt-8">
           <p className="font-arch-mono text-xs text-arch-cyan">{x.discipline}</p>
@@ -43,9 +46,9 @@ export default function ProjectPage() {
               </ErrorBoundary>
               <p className="text-arch-steel text-sm mt-3">{x.glbUrl ? "Model supplied by Archana." : view?.caption}</p>
               {view?.mode === "qc" && !x.glbUrl && <label className="block mt-4 text-sm">Slump: <span className="font-arch-mono text-arch-cyan">{slump} mm</span><input type="range" min={25} max={150} step={5} value={slump} onChange={(e) => setSlump(+e.target.value)} className="block w-full max-w-sm mt-1" /></label>}
-              {view?.mode === "rebar" && !x.glbUrl && <BbsCalculator />}
             </div>
           )}
+          {view?.mode === "rebar" && !x.glbUrl && <BbsCalculator />}
         </article>
       )}
     </main>
