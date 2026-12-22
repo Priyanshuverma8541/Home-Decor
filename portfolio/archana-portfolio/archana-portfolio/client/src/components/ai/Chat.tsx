@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../services/api";
 import type { ChatMsg } from "../../types";
+import { cleanAssistantText } from "../../lib/chatText";
 
 const SUGGESTIONS = ["What is her specialization?", "Which software does she know?", "What internships has she done?"];
 const IDS = ["about", "skills", "studio", "projects", "experience", "contact"];
@@ -19,7 +20,7 @@ export default function Chat() {
     const t = text.trim(); if (!t || busy) return;
     const next = [...msgs, { role: "user" as const, text: t }];
     setMsgs(next); setInput(""); setBusy(true); setErr(null);
-    try { const { reply } = await api.chat(next.slice(-10)); setMsgs([...next, { role: "assistant", text: reply }]); }
+    try { const { reply } = await api.chat(next.slice(-10)); setMsgs([...next, { role: "assistant", text: cleanAssistantText(reply) }]); }
     catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); setTimeout(() => end.current?.scrollIntoView({ block: "nearest" }), 0); }
   }
@@ -29,8 +30,8 @@ export default function Chat() {
         {msgs.length === 0 && <div className="flex flex-wrap gap-2">{SUGGESTIONS.map((s) => <button key={s} onClick={() => send(s)} className="text-sm border border-steel/30 px-3 py-1.5 hover:border-cyan">{s}</button>)}</div>}
         {msgs.map((m, i) => {
           if (m.role === "user") return <p key={i} className="text-cyan font-mono text-sm">{m.text}</p>;
-          const { body, links } = split(m.text);
-          return <div key={i}><p className="text-paper">{body}</p>{links.length > 0 && <p className="mt-1 text-sm">{links.map((l) => <Link key={l} to={{ pathname: "/", hash: `#${l}` }} className="text-cyan underline mr-4 capitalize">{l}</Link>)}</p>}</div>;
+          const { body, links } = split(cleanAssistantText(m.text));
+          return <div key={i}><p className="text-paper whitespace-pre-line leading-relaxed">{body}</p>{links.length > 0 && <p className="mt-1 text-sm">{links.map((l) => <Link key={l} to={{ pathname: "/", hash: `#${l}` }} className="text-cyan underline mr-4 capitalize">{l}</Link>)}</p>}</div>;
         })}
         {busy && <p className="text-steel text-sm">Checking the portfolio…</p>}
         {err && <p role="alert" className="text-brass text-sm">{err}</p>}
