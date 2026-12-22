@@ -1,0 +1,50 @@
+.arch-portfolio {
+  --arch-gold: #e5bd79;
+  position: relative;
+  min-height: 100vh;
+  background: #10131e;
+  color: #fff6e8;
+  font-family: "DM Sans", system-ui, sans-serif;
+  overflow: clip;
+}
+.arch-portfolio header { border-bottom: 1px solid #e5bd7930; align-items: center; }
+.arch-portfolio header > a { color: var(--arch-gold); font-size: 1.55rem; }
+.arch-portfolio nav a { transition: color .2s ease; white-space: nowrap; }
+.arch-portfolio footer { border-top: 1px solid #e5bd7930; }
+.arch-portfolio section:not(.relative) { scroll-margin-top: 76px; }
+.arch-portfolio h2 { letter-spacing: -.025em; }
+.arch-portfolio article { transition: border-color .25s ease, transform .25s ease, background .25s ease; }
+.arch-portfolio article:hover { border-color: #e5bd7970; transform: translateY(-3px); }
+.arch-grid-bg {
+  background: radial-gradient(ellipse at 70% 30%, #29374b 0%, #151a29 45%, #10131e 80%);
+}
+.arch-grid-bg::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(#e5bd7912 1px, transparent 1px), linear-gradient(90deg,#e5bd7912 1px,transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(to bottom, #000, transparent 90%);
+}
+.arch-grid-bg::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(0deg, #10131ef2, #10131e70 24%, transparent 62%);
+}
+.arch-grid-bg > .relative { z-index: 2; }
+.arch-blueprint { position: absolute; width: min(65vw, 650px); right: 5%; top: 13%; color: #e5bd79; opacity: .65; animation: arch-rise 1s both; }
+.arch-kicker { color: var(--arch-gold); font: 600 .72rem ui-monospace, monospace; letter-spacing: .22em; margin-bottom: 1rem; animation: arch-rise .8s both; }
+.arch-portfolio h1 { letter-spacing: -.055em; text-shadow: 0 3px 26px #10131e90; }
+.arch-hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+.arch-hero-actions a { border: 1px solid var(--arch-gold); padding: .75rem 1.15rem; border-radius: 999px; color: var(--arch-gold); transition: transform .25s, background .25s, color .25s; }
+.arch-hero-actions a:first-child { background: var(--arch-gold); color: #10131e; }
+.arch-hero-actions a:hover { transform: translateY(-3px); background: #fff6e8; color: #10131e; }
+.arch-hero-actions span { margin-left: .5rem; }
+.arch-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: arch-draw 1.6s ease forwards; }
+@keyframes arch-draw { to { stroke-dashoffset: 0; } }
+@keyframes arch-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .arch-portfolio *, .arch-portfolio *::before, .arch-portfolio *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  .arch-draw { stroke-dashoffset: 0; }
+}
+@media (max-width: 640px) {
+  .arch-portfolio header { flex-direction: column; align-items: stretch; gap: .3rem; padding: .65rem 1rem; }
+  .arch-portfolio nav { gap: 1rem; padding-bottom: .2rem; }
+}

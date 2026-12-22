@@ -395,3 +395,10 @@ export const arcadeAdminAPI = {
   uploadModiDashAudio: (event, file) => { const data = new FormData(); data.append("audio", file); return api.post(`/api/arcade/admin/modi-dash/audio/${encodeURIComponent(event)}`, data, { headers: { "Content-Type": "multipart/form-data" } }); },
   removeModiDashAudio: (event) => api.delete(`/api/arcade/admin/modi-dash/audio/${encodeURIComponent(event)}`),
 };
+
+export const archanaPortfolioAPI = {
+  get: () => api.get("/api/archana-portfolio/admin"),
+  save: (draft) => api.put("/api/archana-portfolio/admin", draft),
+  publish: () => api.post("/api/archana-portfolio/admin/publish"),
+  enquiry: (id, status) => api.patch(`/api/archana-portfolio/admin/enquiries/${id}`, { status }),
+};

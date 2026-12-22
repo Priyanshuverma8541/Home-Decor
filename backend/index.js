@@ -138,6 +138,7 @@ app.use("/api/skillup", require("./routes/skillUp"));
 app.use("/api/earn", require("./routes/earn"));
 app.use("/api/wallet", require("./routes/wallet"));
 app.use("/api/portfolio-builder", require("./modules/portfolioBuilder/routes"));
+app.use("/api/archana-portfolio", require("./routes/archanaPortfolio"));
 app.use("/api/modules", require("./routes/modules"));
 app.use("/api/developer-community", require("./routes/developerCommunity"));
 app.use("/api/media-downloader", require("./routes/mediaDownloader"));

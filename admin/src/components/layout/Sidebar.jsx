@@ -37,6 +37,7 @@ const GROUPS = [
     { to: "/business-opportunities", Icon: UserCheck, label: "Opportunities" },
   ] },
   { title: "Content & experience", hint: "Sites & campaigns", Icon: Paintbrush, links: [
+    { to: "/archana-portfolio", Icon: Building2, label: "Archana Portfolio" },
     { to: "/site-studio", Icon: Paintbrush, label: "Site Studio" },
     { to: "/pages", Icon: FileText, label: "Savitri Pages" },
     { to: "/client-stores", Icon: Building2, label: "Client Stores" },

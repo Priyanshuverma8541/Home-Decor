@@ -12,6 +12,7 @@ export default function Layout({ onOpenPermissions }) {
   const isHitMachar = pathname === "/games/hit-machar";
   const isImmersiveGame = isHitMachar || pathname === "/games/modi-dash";
   useEffect(() => { if (!hash) window.scrollTo({ top:0, behavior:"instant" }); }, [pathname, hash]);
+  if (pathname === "/portfolio/archana" || pathname.startsWith("/portfolio/archana/")) return <Outlet />;
   if (["/portfolio-builder", "/tools/developer-zone"].includes(pathname)) return <SitePageCanvas><Outlet /></SitePageCanvas>;
   return (
     <div style={{ minHeight:"100vh", display:"flex", flexDirection:"column" }}>
