@@ -1,6 +1,17 @@
 import { Schema, model } from "mongoose";
 const opts = { timestamps: true };
-export const CandidateProfile = model("CandidateProfile", new Schema({
+export interface CandidateProfileDocument {
+  name: string;
+  headline?: string;
+  summary?: string;
+  targetRoles?: string[];
+  location?: string;
+  photoUrl?: string;
+  resumeUrl?: string;
+  contact?: { email?: string; linkedin?: string; phone?: string };
+  publish?: { email?: boolean; linkedin?: boolean; phone?: boolean };
+}
+export const CandidateProfile = model<CandidateProfileDocument>("CandidateProfile", new Schema<CandidateProfileDocument>({
   name: { type: String, required: true }, headline: String, summary: String,
   targetRoles: [String], location: String, photoUrl: String, resumeUrl: String,
   contact: { email: String, linkedin: String, phone: String },

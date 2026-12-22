@@ -16,7 +16,7 @@ const TABS: { id: Tab; label: string; note: string }[] = [
 
 function PlanDrawing() {
   const L = 140, M = 340, R = 540, T = 130, B = 330;
-  const wall = (d: string, k: string) => (<g key={k}><path className="draw" pathLength={1} d={d} stroke="#B8C4D6" strokeWidth={10} fill="none" /><path className="draw" pathLength={1} d={d} stroke="#05070D" strokeWidth={6} fill="none" /></g>);
+  const wall = (d: string, k: number) => (<g key={k}><path className="draw" pathLength={1} d={d} stroke="#B8C4D6" strokeWidth={10} fill="none" /><path className="draw" pathLength={1} d={d} stroke="#05070D" strokeWidth={6} fill="none" /></g>);
   const t = { fontFamily: "IBM Plex Mono", fontSize: 12, fill: "#B8C4D6" } as const;
   return (
     <svg viewBox="0 0 800 460" role="img" aria-label="Illustrative 2D floor plan sheet with grid lines, walls, columns and dimensions" className="w-full border border-steel/20 bg-ink">
