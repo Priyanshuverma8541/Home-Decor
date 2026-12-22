@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "perf": "npx lighthouse http://localhost:4173 --only-categories=performance,accessibility,seo,best-practices --view"
+    "perf": "npx lighthouse http://localhost:4173 --only-categories=performance,accessibility,seo,best-practices --view",
+    "export:public": "node scripts/export-public.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.109.0",

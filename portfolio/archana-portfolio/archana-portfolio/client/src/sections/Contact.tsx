@@ -6,8 +6,8 @@ import type { Profile } from "../types";
 export default function Contact({ profile }: { profile: Profile | null }) {
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle"); const [msg, setMsg] = useState("");
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault(); setState("sending");
-    try { await api.contact(Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>); setState("sent"); e.currentTarget.reset(); }
+    e.preventDefault(); const form = e.currentTarget; setState("sending");
+    try { await api.contact(Object.fromEntries(new FormData(form)) as Record<string, string>); setState("sent"); form.reset(); }
     catch (x) { setMsg((x as Error).message); setState("error"); }
   }
   const field = "w-full bg-ink border border-steel/30 px-3 py-2 mt-1";
