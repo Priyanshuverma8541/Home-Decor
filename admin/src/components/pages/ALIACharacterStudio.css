@@ -1,0 +1,40 @@
+/* The shared stage contains an absolutely positioned canvas and needs a sized viewport. */
+.alia-studio-preview-stage {
+  position: relative;
+  width: 100%;
+  height: 440px;
+  min-height: 280px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #201b19;
+}
+.alia-studio-preview-stage > .alia-avatar-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+  box-shadow: none;
+}
+.alia-studio-preview-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  color: #f4ecdf;
+  text-align: center;
+  font-size: 13px;
+}
+.alia-studio-preview-error button {
+  border: 1px solid #d1b98e;
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: #f4ecdf;
+  background: #315345;
+  cursor: pointer;
+}

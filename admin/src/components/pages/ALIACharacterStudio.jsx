@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { Component, useEffect, useMemo, useState } from "react";
 import { Braces, Check, ClipboardPaste, Copy, Eye, RotateCcw, Save, ScanFace, Sparkles } from "lucide-react";
 import toast from "react-hot-toast";
 import ALIAAvatarStage from "../../../../frontend/src/components/ui/ALIAAvatarStage.jsx";
 import { ALIA_CHARACTER_IDENTITY } from "../../../../frontend/src/components/ui/aliaIdentity.js";
+import "./ALIACharacterStudio.css";
 
 const DEFAULT_PROFILE = ALIA_CHARACTER_IDENTITY.appearance;
 const COLORS = [["skinColor", "Skin tone"], ["eyeColor", "Iris"], ["hairColor", "Hair"], ["hoodieColor", "Clothing"], ["headphoneColor", "Headphones"]];
@@ -40,6 +41,21 @@ function parseAppearance(raw) {
     next[key] = number;
   }
   return next;
+}
+
+// Keep a renderer failure contained within the preview so the editor remains usable.
+class PreviewBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (this.state.failed) return (
+      <div className="alia-studio-preview-error" role="status">
+        <p>The 3D preview could not start. Check that WebGL and hardware acceleration are enabled in your browser.</p>
+        <button type="button" onClick={() => this.setState({ failed: false })}>Retry preview</button>
+      </div>
+    );
+    return this.props.children;
+  }
 }
 
 export default function ALIACharacterStudio({ profile, revisions = [], onSave, busy = false }) {
@@ -88,7 +104,7 @@ export default function ALIACharacterStudio({ profile, revisions = [], onSave, b
     <div style={{ display: "grid", gridTemplateColumns: "minmax(270px,.9fr) minmax(330px,1.1fr)", gap: 12, alignItems: "start" }}>
       <section style={{ padding: 12, border: "1px solid #e9e1d5", borderRadius: 13, background: "#1e1b19", minWidth: 0 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", padding: "3px 3px 10px", color: "#f4ecdf" }}><span style={{ display: "flex", gap: 7, alignItems: "center", fontSize: 12, fontWeight: 800 }}><Eye size={15}/> Live preview</span><span style={{ color: "#d1b98e", fontSize: 9, letterSpacing: 1 }}>DRAFT · {previewState.toUpperCase()}</span></div>
-        <div style={{ position: "relative", height: 440, overflow: "hidden", borderRadius: 10, background: "#201b19" }}><ALIAAvatarStage state={previewState} config={{ displayName: "ALIA", avatarProfile: draft }}/></div>
+        <div className="alia-studio-preview-stage"><PreviewBoundary><ALIAAvatarStage state={previewState} config={{ displayName: "ALIA", avatarProfile: draft }}/></PreviewBoundary></div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", paddingTop: 10 }}>{[["idle", "Idle"], ["thinking", "Thinking"], ["listening", "Listening"], ["speaking", "Speaking"]].map(([state, label]) => <button key={state} type="button" onClick={() => setPreviewState(state)} style={{ ...button, padding: "7px 9px", fontSize: 10, background: previewState === state ? "#315345" : "white", color: previewState === state ? "white" : "#513e2c" }}>{label}</button>)}</div>
       </section>
 
