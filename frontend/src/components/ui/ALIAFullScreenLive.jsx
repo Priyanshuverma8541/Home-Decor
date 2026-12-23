@@ -4,6 +4,7 @@ import { Camera, CameraOff, ChevronDown, CircleAlert, Mic, MicOff, Minimize2, Se
 import { aliaConversation } from "../../alia/aliaClient.js";
 import AliaResultActions from "../../alia/AliaResultActions.jsx";
 import { cancelAliaSpeech, prepareAliaVoice, speakAlia } from "../../alia-avatar/aliaSpeech.js";
+import { ALIA_PHASE, useAliaEngagement } from "../../alia-avatar/useAliaEngagement.js";
 import ALIAAvatarStage from "./ALIAAvatarStage.jsx";
 import "./ALIAFullScreenLive.css";
 
@@ -18,6 +19,8 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
   const [messages, setMessages] = useState([initialMessage]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const engagement = useAliaEngagement({ waiting: busy, speaking: state === "speaking", preparing: state === "thinking" && !busy, voice: micActive, config });
+  const stageState = engagement.phase === ALIA_PHASE.SPEAKING ? "speaking" : engagement.phase === ALIA_PHASE.THINKING ? "thinking" : state;
   const videoRef = useRef(null);
   const recognitionRef = useRef(null);
   const busyRef = useRef(false);
@@ -150,17 +153,16 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
   return createPortal(<div className="alia-live" role="dialog" aria-modal="true" aria-label={`${name} face-to-face live mode`}>
     <header className="alia-live-top">
       <div className="alia-live-brand"><span className="alia-live-mark"><Sparkles size={17}/></span><span><strong>{name}</strong><small>SAVITRI LIVINGS · LIVE</small></span></div>
-      <div className={`alia-live-status is-${state}`}><i/>{statusLabel}</div>
+      <div className={`alia-live-status is-${stageState}`}><i/>{busy ? engagement.label : statusLabel}</div>
       <button type="button" className="alia-live-icon-btn" onClick={onClose} aria-label="Minimize face-to-face mode" title="Minimize"><Minimize2 size={18}/></button>
       <button type="button" className="alia-live-icon-btn is-close" onClick={endSession} aria-label="End ALIA live session" title="End session"><X size={21}/></button>
     </header>
 
     <main className="alia-live-layout">
-      <section className={`alia-live-stage is-${state}`} aria-label="ALIA portrait expression preview">
+      <section className={`alia-live-stage is-${stageState}`} aria-label="ALIA portrait expression preview">
         <div className="alia-live-stage-grid" aria-hidden="true" />
         <div className="alia-live-aura" aria-hidden="true" />
-        <ALIAAvatarStage state={state} config={config} text={latestReply} voiceRate={config.voiceRate}
-          boundaries={speakBoundaryRef.current} speakStartTime={speakStartTimeRef.current}/>
+        <ALIAAvatarStage state={stageState} config={config} text={latestReply} voiceRate={config.voiceRate}/>
         <div className="alia-live-stage-caption"><b>{name}</b><span>REAL-TIME 3D CHARACTER · {state.toUpperCase()}</span></div>
         <div className="alia-live-wave" aria-hidden="true">{Array.from({ length: 35 }, (_, index) => <i key={index} style={{ "--n": (index * 7 % 13) + 3 }} />)}</div>
         {camera && <div className="alia-live-user-video"><video ref={videoRef} autoPlay playsInline muted className={cameraPaused ? "is-paused" : ""}/>{cameraPaused && <span><Video size={14}/> Camera paused</span>}<small>YOU · {cameraPaused ? "PAUSED" : "CAMERA ON"}</small></div>}

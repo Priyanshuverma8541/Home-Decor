@@ -6,6 +6,7 @@ import { aliaConversation } from "../../alia/aliaClient.js";
 import AliaResultActions from "../../alia/AliaResultActions.jsx";
 import { ALIA_CHARACTER_IDENTITY } from "./aliaIdentity.js";
 import { cancelAliaSpeech, prepareAliaVoice, speakAlia } from "../../alia-avatar/aliaSpeech.js";
+import { ALIA_PHASE, useAliaEngagement } from "../../alia-avatar/useAliaEngagement.js";
 import "./ALIAAgent.css";
 
 const ALIAAvatarStage = lazy(() => import("./ALIAAvatarStage.jsx"));
@@ -21,7 +22,7 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
   const [status, setStatus] = useState("ready");
   const [error, setError] = useState("");
   const [saveConversation, setSaveConversation] = useState(() => localStorage.getItem("sl_ai_learning_consent") === "true");
-  const [thinkingLabel, setThinkingLabel] = useState("I’ve understood. I’m checking Savitri information…");
+  const [requestPending, setRequestPending] = useState(false);
   const [liveOpen, setLiveOpen] = useState(false);
   const recognitionRef = useRef(null);
   const startRecognitionRef = useRef(null);
@@ -36,12 +37,9 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
     return () => { active = false; };
   }, []);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [messages, status]);
-  useEffect(() => {
-    if (status !== "thinking") return undefined;
-    setThinkingLabel("I’ve understood. I’m checking Savitri information…");
-    const timer = window.setTimeout(() => setThinkingLabel("I’m preparing a clear answer for you…"), 1800);
-    return () => window.clearTimeout(timer);
-  }, [status]);
+  const engagement = useAliaEngagement({ waiting: requestPending, speaking: status === "speaking", preparing: status === "thinking" && !requestPending, voice: voiceActiveRef.current, config });
+  const thinkingLabel = engagement.label;
+  const stageStatus = engagement.phase === ALIA_PHASE.SPEAKING ? "speaking" : engagement.phase === ALIA_PHASE.THINKING ? "thinking" : status;
   const latestReply = [...messages].reverse().find((item) => item.role === "assistant")?.text || "";
   const speak = useCallback((text) => {
     speakAlia(text, config, {
@@ -59,6 +57,7 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
     const message = String(value || "").trim();
     if (!message || busyRef.current) return;
     busyRef.current = true;
+    setRequestPending(true);
     setError("");
     setStatus("thinking");
     const history = messages.slice(-8).map((item) => ({ role: item.role === "assistant" ? "model" : "user", text: item.text }));
@@ -74,6 +73,7 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
       setStatus("ready");
     } finally {
       busyRef.current = false;
+      setRequestPending(false);
       if (voiceActiveRef.current && !speakingRef.current) { setStatus("listening"); window.setTimeout(() => startRecognitionRef.current?.(), 350); }
     }
   };
@@ -125,7 +125,7 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
         <div className={`alia-home-presence is-${status}`}><span className="alia-presence-dot" />{status === "listening" ? "Listening to you" : status === "thinking" ? `${name} is thinking` : status === "speaking" ? `${name} is speaking` : `${name} is here`}</div>
         <div className={`alia-avatar-frame is-${status}`}>
           <div className="alia-avatar-aura" />
-          <Suspense fallback={<div className="alia-avatar-loading" aria-hidden="true"/>}><ALIAAvatarStage state={status} config={config} className="alia-avatar-compact-stage" compact text={latestReply} voiceRate={config.voiceRate} /></Suspense>
+          <Suspense fallback={<div className="alia-avatar-loading" aria-hidden="true"/>}><ALIAAvatarStage state={stageStatus} config={config} className="alia-avatar-compact-stage" compact text={latestReply} voiceRate={config.voiceRate} /></Suspense>
           <div className="alia-avatar-label"><b>{name}</b><span>AI ASSISTANT</span></div>
           <div className="alia-voice-wave" aria-hidden="true">{Array.from({ length: 19 }, (_, index) => <i key={index} style={{ "--bar": (index % 5) + 1 }} />)}</div>
         </div>

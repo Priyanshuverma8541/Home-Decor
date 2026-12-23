@@ -6,6 +6,7 @@
  */
 
 const listeners = new Set();
+const audioPlayers = new Set();
 const pending = [];           // commands sent before the avatar finished loading
 const MAX_PENDING = 8;
 
@@ -27,6 +28,11 @@ function emit(cmd) {
 }
 
 export const aliaAvatar = {
+  registerAudioPlayer(player) {
+    audioPlayers.add(player);
+    return () => audioPlayers.delete(player);
+  },
+  getAudioPlayer() { return [...audioPlayers].at(-1); },
   /** Used by <AliaRealisticAvatar/>. Replays queued commands. Returns an unsubscribe fn. */
   subscribe(fn) {
     listeners.add(fn);

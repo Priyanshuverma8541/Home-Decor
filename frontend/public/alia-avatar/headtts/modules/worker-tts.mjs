@@ -129,6 +129,8 @@ async function connect() {
     
     // Set log level to ERROR
     env.logLevel = LogLevel.ERROR;
+    // Transformers.js persists model/tokenizer downloads in the browser Cache API.
+    env.useBrowserCache = true;
 
   } catch(error) {
     console.error("HeadTTS Worker: Importing modules failed, error=", error);
@@ -252,7 +254,17 @@ async function loadVoice(s) {
           if ( isTraceConnection ) {
             utils.trace( 'Loading voice "' + url + '".' );
           }
-          response = await fetch(url);
+          let cache;
+          try {
+            cache = await caches.open("sl-alia-tts-voices-v1");
+            response = await cache.match(url.href);
+          } catch { /* Storage may be unavailable. */ }
+          if (!response) {
+            response = await fetch(url);
+            if (cache && response.ok) {
+              try { await cache.put(url.href, response.clone()); } catch { /* Continue without storage. */ }
+            }
+          }
           if ( response.ok ) {
             buffer = await response.arrayBuffer();
             return buffer;

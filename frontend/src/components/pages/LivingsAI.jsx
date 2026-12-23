@@ -7,6 +7,7 @@ import { aliaConversation } from "../../alia/aliaClient.js";
 import AliaResultActions from "../../alia/AliaResultActions.jsx";
 import api from "../../services/api.js";
 import { cancelAliaSpeech, prepareAliaVoice, speakAlia } from "../../alia-avatar/aliaSpeech.js";
+import { ALIA_PHASE, useAliaEngagement } from "../../alia-avatar/useAliaEngagement.js";
 import { ALIA_CHARACTER_IDENTITY } from "../ui/aliaIdentity.js";
 import "./LivingsAI.css";
 import "./LivingsAIAvatar.css";
@@ -73,7 +74,6 @@ export default function LivingsAI() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [saveConversation, setSaveConversation] = useState(() => localStorage.getItem("sl_ai_learning_consent") === "true");
-  const [thinkingLabel, setThinkingLabel] = useState("I’ve understood your question. I’m preparing a helpful answer…");
   const [profile, setProfile] = useState(() => { try { return JSON.parse(localStorage.getItem("sl_livingsai_profile") || "{}"); } catch { return {}; } });
   const [contactForm, setContactForm] = useState(() => ({ fullName: "", email: "", phone: "", city: "", interests: "", contactConsent: false }));
   const [contactStatus, setContactStatus] = useState("");
@@ -100,12 +100,8 @@ export default function LivingsAI() {
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, sending]);
 
-  useEffect(() => {
-    if (!sending) return undefined;
-    setThinkingLabel("I’ve understood your question. I’m preparing a helpful answer…");
-    const timer = window.setTimeout(() => setThinkingLabel("I’m checking the Savitri Livings information for you…"), 1800);
-    return () => window.clearTimeout(timer);
-  }, [sending, messages.length]);
+  const engagement = useAliaEngagement({ waiting: sending, speaking: voiceState === "speaking", preparing: voiceState === "preparing", voice: voiceActiveRef.current, config: assistantConfig });
+  const thinkingLabel = engagement.label;
 
   useEffect(() => { let active = true; livingsAIAPI.publicConfig().then(({ data }) => { if (active && data.config) setAssistantConfig((current) => ({ ...current, ...data.config })); }).catch(() => {}); return () => { active = false; }; }, []);
   useEffect(() => () => { voiceActiveRef.current = false; recognitionRef.current?.stop?.(); cancelAliaSpeech(); }, []);
@@ -178,7 +174,7 @@ export default function LivingsAI() {
     setSaveConversation(enabled); localStorage.setItem("sl_ai_learning_consent", String(enabled));
   };
 
-  const avatarState = sending || voiceState === "preparing" ? "thinking" : voiceState;
+  const avatarState = engagement.phase === ALIA_PHASE.SPEAKING ? "speaking" : engagement.phase === ALIA_PHASE.THINKING ? "thinking" : voiceState;
   const latestReply = [...messages].reverse().find((item) => item.role === "assistant")?.text || "";
   return <main className="livings-ai-page">
     <div className="livings-ai-shell">

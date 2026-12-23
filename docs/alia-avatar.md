@@ -53,3 +53,25 @@ Face proportions, hair volume and the color controls remain available for
 the procedural fallback. They do not reshape or recolor the bundled GLB.
 Changing the GLB geometry, clothing or textures requires an edited asset.
 The studio preview does not synthesize audible speech.
+
+## Asset persistence and conversation state
+
+The bundled GLB contains its textures. `resolveAliaModel` caches the complete
+file in Cache Storage and shares the download between mounted avatars. The PWA
+worker also caches the bundled HeadTTS modules and dictionaries. Transformers.js
+uses its browser cache for model and tokenizer files, and HeadTTS stores voice
+files in a separate Cache Storage entry. Browser storage can be evicted or
+disabled, so downloads may recur. External replacement models retain their
+original URLs to preserve relative texture references. Update the asset cache
+version when changing the unversioned HeadTTS files in `public`.
+
+The engagement state machine tracks idle, thinking and speaking. While a
+request is pending, the interface rotates short status phrases. Voice sessions
+can speak those phrases after a delay, and stop them when the answer arrives.
+The avatar glances subtly while waiting. Fillers are not stored as chat messages.
+
+Kokoro audio and its generated viseme timestamps are sent together to
+TalkingHead's audio worklet. One visible avatar owns playback and other mounted
+avatars follow its timing without playing duplicate audio. If streaming is
+unavailable, buffered Kokoro playback remains available. Browser speech fallback
+has estimated lip timing and cannot expose its audio stream to TalkingHead.

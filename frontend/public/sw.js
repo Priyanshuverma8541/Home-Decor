@@ -1,5 +1,6 @@
 /* Canonical Savitri service worker for PWA lifecycle and app-scoped Web Push. */
 const APP_SHELL_CACHE = "sl-shell-v1";
+const ALIA_ASSET_CACHE = "sl-alia-assets-v1";
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(APP_SHELL_CACHE).then((cache) => cache.add("/")).catch(() => {}));
   self.skipWaiting();
@@ -11,6 +12,30 @@ self.addEventListener("activate", (event) => event.waitUntil(Promise.all([
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
+  const url = new URL(request.url);
+  const localAliaAsset = url.origin === self.location.origin &&
+    (url.pathname.startsWith("/alia-avatar/headtts/") ||
+      (url.pathname.startsWith("/assets/") && /\.glb$/i.test(url.pathname)) ||
+      (url.pathname.includes("/src/alia-avatar/assets/") && /\.glb$/i.test(url.pathname)));
+  const ttsRuntime = url.hostname === "cdn.jsdelivr.net" &&
+    /^\/npm\/(?:@huggingface\/transformers|onnxruntime-web)(?:@|\/|$)/.test(url.pathname);
+  const aliaAsset = request.method === "GET" && (localAliaAsset || ttsRuntime);
+  if (aliaAsset) {
+    event.respondWith((async () => {
+      let cache;
+      try {
+        cache = await caches.open(ALIA_ASSET_CACHE);
+        const hit = await cache.match(request);
+        if (hit) return hit;
+      } catch { /* Storage may be unavailable. */ }
+      const response = await fetch(request);
+      if (cache && response.ok) {
+        try { await cache.put(request, response.clone()); } catch { /* Continue without storage. */ }
+      }
+      return response;
+    })());
+    return;
+  }
   if (request.method !== "GET" || request.mode !== "navigate" || new URL(request.url).origin !== self.location.origin) return;
   event.respondWith(fetch(request).then((response) => {
     if (response.ok) caches.open(APP_SHELL_CACHE).then((cache) => cache.put(request, response.clone())).catch(() => {});

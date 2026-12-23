@@ -5,6 +5,7 @@ let context;
 let enginePromise;
 let generation = 0;
 let source;
+let cancelPlayer;
 
 function withTimeout(promise, milliseconds) {
   let timer;
@@ -50,6 +51,8 @@ async function getEngine(onProgress) {
 
 export function cancelAliaSpeech() {
   generation++;
+  cancelPlayer?.();
+  cancelPlayer = null;
   if (source) {
     try { source.onended = null; source.stop(); source.disconnect(); } catch { /* Already ended. */ }
     source = null;
@@ -92,10 +95,11 @@ function browserSpeech(text, config, callbacks, id) {
 export function speakAlia(text, config = {}, callbacks = {}) {
   cancelAliaSpeech();
   const id = generation;
-  if (!config.voiceEnabled || !text) { callbacks.onEnd?.(); return; }
+  const cancel = () => { if (id === generation) cancelAliaSpeech(); };
+  if (!config.voiceEnabled || !text) { callbacks.onEnd?.(); return cancel; }
   callbacks.onPreparing?.();
   const neural = /^en(?:-|$)/i.test(config.voiceLanguage || "en-IN");
-  if (!neural) { browserSpeech(text, config, callbacks, id); return; }
+  if (!neural) { browserSpeech(text, config, callbacks, id); return cancel; }
   (async () => {
     try {
       const engine = await getEngine(callbacks.onProgress);
@@ -130,24 +134,53 @@ export function speakAlia(text, config = {}, callbacks = {}) {
         const mono = chunk.audio.getChannelData(0);
         combined.getChannelData(0).set(mono, Math.round(chunk.offset * context.sampleRate));
       }
-      source = context.createBufferSource();
-      source.buffer = combined;
-      source.connect(context.destination);
-      source.onended = () => {
+      const playBuffer = () => {
         if (id !== generation) return;
-        source?.disconnect();
-        source = null;
-        aliaAvatar.stop();
-        callbacks.onEnd?.();
+        source = context.createBufferSource();
+        source.buffer = combined;
+        source.connect(context.destination);
+        source.onended = () => {
+          if (id !== generation) return;
+          source?.disconnect();
+          source = null;
+          aliaAvatar.stop();
+          callbacks.onEnd?.();
+        };
+        aliaAvatar.speak({ text, estimatedSeconds: offset, ...timing });
+        callbacks.onEngine?.("kokoro");
+        callbacks.onStart?.();
+        source.start();
       };
-      aliaAvatar.speak({ text, estimatedSeconds: offset, ...timing });
-      callbacks.onEngine?.("kokoro");
-      callbacks.onStart?.();
-      source.start();
+      const player = aliaAvatar.getAudioPlayer();
+      if (player) {
+        cancelPlayer = player({ audio: combined, ...timing }, {
+          onStart: () => {
+            if (id !== generation) return;
+            aliaAvatar.speak({ text, estimatedSeconds: offset, ...timing, excludePlayer: player });
+            callbacks.onEngine?.("kokoro");
+            callbacks.onStart?.();
+          },
+          onEnd: () => {
+            if (id !== generation) return;
+            cancelPlayer = null;
+            aliaAvatar.stop();
+            callbacks.onEnd?.();
+          },
+          onError: (error) => {
+            if (id !== generation) return;
+            cancelPlayer = null;
+            console.warn("TalkingHead streaming unavailable; using buffered playback", error);
+            playBuffer();
+          },
+        });
+        return;
+      }
+      playBuffer();
     } catch (error) {
       if (id !== generation) return;
       console.warn("ALIA neural voice unavailable, using browser speech", error);
       browserSpeech(text, config, callbacks, id);
     }
   })();
+  return cancel;
 }
