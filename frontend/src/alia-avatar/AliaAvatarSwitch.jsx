@@ -10,18 +10,11 @@ class Boundary extends React.Component {
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
-/**
- * <AliaAvatarSwitch fallback={<YourExistingAvatar />} />
- * Drop this where ALIA's current avatar is rendered, and pass the CURRENT avatar as `fallback`.
- * The realistic avatar shows only when the flag is on and WebGL works; on any failure the
- * old avatar is shown again, so ALIA never disappears.
- */
-export default function AliaAvatarSwitch({ fallback = null, ...props }) {
+/** Existing fallback remains active unless the feature flag is enabled, or an admin preview explicitly requests the real model. */
+export default function AliaAvatarSwitch({ fallback = null, forceRealistic = false, ...props }) {
   const [failed, setFailed] = React.useState(false);
-  if (!CFG.enabled || failed || !hasWebGL()) return fallback;
-  return (
-    <Boundary fallback={fallback} onFail={() => setFailed(true)}>
-      <AliaRealisticAvatar {...props} onError={() => setFailed(true)} />
-    </Boundary>
-  );
+  if ((!CFG.enabled && !forceRealistic) || failed || !hasWebGL()) return fallback;
+  return <Boundary fallback={fallback} onFail={() => setFailed(true)}>
+    <AliaRealisticAvatar {...props} onError={() => setFailed(true)} />
+  </Boundary>;
 }
