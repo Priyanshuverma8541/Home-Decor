@@ -143,7 +143,7 @@ export default function AliaRealisticAvatar({
         if (cancelled) { head.stop?.(); return; }
 
         head.start?.();
-        enhanceRealism(head, CFG.enhance);
+        enhanceRealism(head, { ...CFG.enhance, ...renderOptions });
         setStatus('ready');
         onReady?.(head);
 
