@@ -23,7 +23,8 @@
     "react-hot-toast": "^2.4.1",
     "react-router-dom": "^6.26.0",
     "socket.io-client": "^4.8.1",
-    "three": "^0.160.0"
+    "three": "^0.160.0",
+    "kokoro-js": "^1.2.1"
   },
   "devDependencies": {
     "@types/react": "^18.3.33",
