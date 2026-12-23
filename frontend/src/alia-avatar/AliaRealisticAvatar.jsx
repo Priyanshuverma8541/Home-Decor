@@ -29,6 +29,7 @@ export default function AliaRealisticAvatar({
   style,
   onReady,
   onError,
+  renderOptions = {},
 }) {
   const hostRef = useRef(null);
   const headRef = useRef(null);
@@ -36,6 +37,10 @@ export default function AliaRealisticAvatar({
   const timers = useRef({ listen: null, think: null, idle: null, speakEnd: null, delayedSpeak: null });
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    if (headRef.current) enhanceRealism(headRef.current, { ...CFG.enhance, ...renderOptions });
+  }, [renderOptions]);
 
   useEffect(() => {
     let cancelled = false;
@@ -53,6 +58,15 @@ export default function AliaRealisticAvatar({
         head.setMood?.(mood);
 
         let buffer = null;
+        if (cmd.useKokoro && !cmd.audio) {
+          try {
+            const { synthesizeKokoro } = await import('./kokoroTts');
+            const generated = await synthesizeKokoro(cmd.text, { voice: cmd.voice || 'af_heart', speed: cmd.speed || 1 });
+            cmd = { ...cmd, audio: generated.audio };
+          } catch (error) {
+            console.warn('[alia-avatar] browser Kokoro unavailable; using silent lip-sync driver', error);
+          }
+        }
         if (cmd.audio) {
           try { buffer = await decodeAudio(head.audioCtx, cmd.audio); }
           catch (e) { console.warn('[alia-avatar] audio decode failed, using silent driver', e); }
@@ -143,7 +157,7 @@ export default function AliaRealisticAvatar({
         if (cancelled) { head.stop?.(); return; }
 
         head.start?.();
-        enhanceRealism(head, CFG.enhance);
+        enhanceRealism(head, { ...CFG.enhance, ...renderOptions });
         setStatus('ready');
         onReady?.(head);
 
