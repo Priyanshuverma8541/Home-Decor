@@ -5,7 +5,7 @@ import { livingsAIAPI } from "../../services/api.js";
 import { aliaConversation } from "../../alia/aliaClient.js";
 import AliaResultActions from "../../alia/AliaResultActions.jsx";
 import { ALIA_CHARACTER_IDENTITY } from "./aliaIdentity.js";
-import { useAliaAvatarSync } from "../../alia-avatar/useAliaAvatarSync.js";
+import { cancelAliaSpeech, prepareAliaVoice, speakAlia } from "../../alia-avatar/aliaSpeech.js";
 import "./ALIAAgent.css";
 
 const ALIAAvatarStage = lazy(() => import("./ALIAAvatarStage.jsx"));
@@ -29,8 +29,6 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
   const busyRef = useRef(false);
   const speakingRef = useRef(false);
   const endRef = useRef(null);
-  const speakBoundaryRef = useRef([]);
-  const speakStartTimeRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -45,31 +43,17 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
     return () => window.clearTimeout(timer);
   }, [status]);
   const latestReply = [...messages].reverse().find((item) => item.role === "assistant")?.text || "";
-  useAliaAvatarSync(status, latestReply, config.voiceRate, true,
-    speakBoundaryRef.current, speakStartTimeRef.current);
-
   const speak = useCallback((text) => {
-    if (!config.voiceEnabled || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-    window.speechSynthesis.cancel();
-    speakingRef.current = true;
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = config.voiceLanguage || "en-IN";
-    utterance.rate = Number(config.voiceRate) || 0.96;
-    utterance.pitch = Number(config.voicePitch) || 1.04;
-    const voices = window.speechSynthesis.getVoices();
-    utterance.voice = voices.find((voice) => voice.lang === utterance.lang && /female|zira|heera|priya|samantha/i.test(voice.name)) || voices.find((voice) => voice.lang === utterance.lang) || null;
-    speakBoundaryRef.current = [];
-    speakStartTimeRef.current = performance.now();
-    utterance.onboundary = (event) => {
-      if (event.name === "word" || event.name === "sentence") {
-        speakBoundaryRef.current.push({ charIndex: event.charIndex, t: event.elapsedTime });
-      }
-    };
-    utterance.onstart = () => { speakingRef.current = true; setStatus("speaking"); };
-    utterance.onend = () => { speakingRef.current = false; if (voiceActiveRef.current) { setStatus("listening"); window.setTimeout(() => startRecognitionRef.current?.(), 240); } else setStatus("ready"); };
-    utterance.onerror = () => { speakingRef.current = false; setStatus("ready"); };
-    window.speechSynthesis.speak(utterance);
-  }, [config.voiceEnabled, config.voiceLanguage, config.voicePitch, config.voiceRate]);
+    speakAlia(text, config, {
+      onPreparing: () => { speakingRef.current = true; setStatus("thinking"); },
+      onStart: () => { speakingRef.current = true; setStatus("speaking"); },
+      onEnd: () => {
+        speakingRef.current = false;
+        if (voiceActiveRef.current) { setStatus("listening"); window.setTimeout(() => startRecognitionRef.current?.(), 240); }
+        else setStatus("ready");
+      },
+    });
+  }, [config]);
 
   const send = async (value, { speakReply = false } = {}) => {
     const message = String(value || "").trim();
@@ -119,11 +103,11 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
 
   const toggleVoice = () => {
     if (!config.voiceEnabled) { setError("Voice interaction is turned off by the Savitri administrator."); return; }
-    if (voiceActiveRef.current) { voiceActiveRef.current = false; recognitionRef.current?.stop(); window.speechSynthesis?.cancel(); speakingRef.current = false; setStatus("ready"); setQuery(""); return; }
-    voiceActiveRef.current = true; setError(""); startVoice();
+    if (voiceActiveRef.current) { voiceActiveRef.current = false; recognitionRef.current?.stop(); cancelAliaSpeech(); speakingRef.current = false; setStatus("ready"); setQuery(""); return; }
+    prepareAliaVoice(); voiceActiveRef.current = true; setError(""); startVoice();
   };
   const submit = (event) => { event.preventDefault(); send(query, { speakReply: voiceActiveRef.current }); };
-  useEffect(() => () => { voiceActiveRef.current = false; recognitionRef.current?.stop(); window.speechSynthesis?.cancel(); }, []);
+  useEffect(() => () => { voiceActiveRef.current = false; recognitionRef.current?.stop(); cancelAliaSpeech(); }, []);
 
   if (config.enabled === false || config.homepageEnabled === false) return null;
   const name = config.displayName || "ALIA";
@@ -141,8 +125,7 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
         <div className={`alia-home-presence is-${status}`}><span className="alia-presence-dot" />{status === "listening" ? "Listening to you" : status === "thinking" ? `${name} is thinking` : status === "speaking" ? `${name} is speaking` : `${name} is here`}</div>
         <div className={`alia-avatar-frame is-${status}`}>
           <div className="alia-avatar-aura" />
-          <Suspense fallback={<div className="alia-avatar-loading" aria-hidden="true"/>}><ALIAAvatarStage state={status} config={config} className="alia-avatar-compact-stage" compact text={latestReply} voiceRate={config.voiceRate}
-            boundaries={speakBoundaryRef.current} speakStartTime={speakStartTimeRef.current} /></Suspense>
+          <Suspense fallback={<div className="alia-avatar-loading" aria-hidden="true"/>}><ALIAAvatarStage state={status} config={config} className="alia-avatar-compact-stage" compact text={latestReply} voiceRate={config.voiceRate} /></Suspense>
           <div className="alia-avatar-label"><b>{name}</b><span>AI ASSISTANT</span></div>
           <div className="alia-voice-wave" aria-hidden="true">{Array.from({ length: 19 }, (_, index) => <i key={index} style={{ "--bar": (index % 5) + 1 }} />)}</div>
         </div>

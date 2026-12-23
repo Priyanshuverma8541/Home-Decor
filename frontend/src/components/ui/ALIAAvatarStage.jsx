@@ -579,16 +579,18 @@ function ProceduralALIAAvatarStage({ state = "idle", config = {}, className = ""
   );
 }
 
-export default function ALIAAvatarStage({ state = "idle", config = {}, className = "", compact = false, text = "", voiceRate = 1 }) {
+export default function ALIAAvatarStage({ state = "idle", config = {}, className = "", compact = false, text = "", voiceRate = 1, preview = false }) {
   const name = config.displayName || ALIA_CHARACTER_IDENTITY.name;
   const expression = getAliaExpression(state);
   const classes = `alia-avatar-stage ${compact ? "is-compact" : ""} is-${state} ${className}`.trim();
   return (
     <div className={classes} role="img" aria-label={`${name}, ALIA's real-time 3D digital-human avatar, ${expression} expression`}>
       <AliaAvatarSwitch
-        state={state}
         config={config}
         compact={compact}
+        state={state}
+        profile={config.avatarProfile}
+        preview={preview}
         className="alia-realistic-avatar"
         fallback={<ProceduralALIAAvatarStage state={state} config={config} compact={compact} text={text} voiceRate={voiceRate} expression={expression} />}
       />

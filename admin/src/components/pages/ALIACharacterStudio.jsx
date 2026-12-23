@@ -15,7 +15,8 @@ const SHAPE = [
   ["lipFullness", "Lip fullness", 0.65, 1.3, 0.01], ["cheekFullness", "Cheek fullness", 0, 1, 0.01],
   ["hairVolume", "Hair volume", 0.82, 1.2, 0.01],
 ];
-const supported = new Set([...COLORS.map(([key]) => key), "motionIntensity", ...SHAPE.map(([key]) => key)]);
+const MATERIAL = [["exposure", "Exposure", 0.5, 2, 0.01, 0.9], ["skinRoughness", "Skin roughness", 0, 1, 0.01, 0.55], ["eyeRoughness", "Eye roughness", 0, 1, 0.01, 0.05], ["environmentIntensity", "Skin environment light", 0, 2, 0.01, 0.7]];
+const supported = new Set([...COLORS.map(([key]) => key), "skinTint", "motionIntensity", ...SHAPE.map(([key]) => key), ...MATERIAL.map(([key]) => key)]);
 const input = { width: "100%", boxSizing: "border-box", border: "1px solid #e7dbce", borderRadius: 8, padding: "9px 10px", color: "#38271e", background: "#fff", font: "12px ui-monospace, SFMono-Regular, Consolas, monospace" };
 const button = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, border: "1px solid #e3d8cb", borderRadius: 8, padding: "9px 11px", background: "#fff", color: "#513e2c", fontWeight: 700, cursor: "pointer" };
 
@@ -30,12 +31,12 @@ function parseAppearance(raw) {
   if (unknown.length) throw new Error(`Unsupported fields: ${unknown.join(", ")}. This studio accepts appearance parameters only.`);
   const next = { ...DEFAULT_PROFILE };
   for (const [key, value] of Object.entries(profile)) {
-    if (["skinColor", "eyeColor", "hairColor", "hoodieColor", "headphoneColor"].includes(key)) {
+    if (["skinColor", "eyeColor", "hairColor", "hoodieColor", "headphoneColor", "skinTint"].includes(key)) {
       if (typeof value !== "string" || !/^#[0-9a-f]{6}$/i.test(value)) throw new Error(`${key} must be a six-digit hex color, such as #8c412a.`);
       next[key] = value;
       continue;
     }
-    const range = key === "motionIntensity" ? [0, 1] : SHAPE.find(([field]) => field === key).slice(2, 4);
+    const range = key === "motionIntensity" ? [0, 1] : [...SHAPE, ...MATERIAL].find(([field]) => field === key).slice(2, 4);
     const number = Number(value);
     if (!Number.isFinite(number) || number < range[0] || number > range[1]) throw new Error(`${key} must be a number from ${range[0]} to ${range[1]}.`);
     next[key] = number;
@@ -104,17 +105,22 @@ export default function ALIACharacterStudio({ profile, revisions = [], onSave, b
     <div style={{ display: "grid", gridTemplateColumns: "minmax(270px,.9fr) minmax(330px,1.1fr)", gap: 12, alignItems: "start" }}>
       <section style={{ padding: 12, border: "1px solid #e9e1d5", borderRadius: 13, background: "#1e1b19", minWidth: 0 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", padding: "3px 3px 10px", color: "#f4ecdf" }}><span style={{ display: "flex", gap: 7, alignItems: "center", fontSize: 12, fontWeight: 800 }}><Eye size={15}/> Live preview</span><span style={{ color: "#d1b98e", fontSize: 9, letterSpacing: 1 }}>DRAFT · {previewState.toUpperCase()}</span></div>
-        <div className="alia-studio-preview-stage"><PreviewBoundary><ALIAAvatarStage state={previewState} config={{ displayName: "ALIA", avatarProfile: draft }}/></PreviewBoundary></div>
+        <div className="alia-studio-preview-stage"><PreviewBoundary><ALIAAvatarStage preview state={previewState} config={{ displayName: "ALIA", avatarProfile: draft }}/></PreviewBoundary></div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", paddingTop: 10 }}>{[["idle", "Idle"], ["thinking", "Thinking"], ["listening", "Listening"], ["speaking", "Speaking"]].map(([state, label]) => <button key={state} type="button" onClick={() => setPreviewState(state)} style={{ ...button, padding: "7px 9px", fontSize: 10, background: previewState === state ? "#315345" : "white", color: previewState === state ? "white" : "#513e2c" }}>{label}</button>)}</div>
       </section>
 
       <div style={{ display: "grid", gap: 12, minWidth: 0 }}>
         <section style={{ ...boxStyle, display: "grid", gap: 11 }}>
-          <div><h3 style={{ margin: 0, fontSize: 15 }}>Face structure</h3><p style={{ margin: "4px 0 0", color: "#867564", fontSize: 11 }}>Adjust proportion controls and see the preview update immediately.</p></div>
+          <div><h3 style={{ margin: 0, fontSize: 15 }}>GLB lighting and materials</h3><p style={{ margin: "4px 0 0", color: "#867564", fontSize: 11 }}>These controls apply live to the rendered model and are saved with its appearance.</p></div>
+          <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 11 }}>Skin tint<input type="color" value={draft.skinTint || "#e3c3a7"} onChange={(event) => update("skinTint", event.target.value)}/></label>
+          {MATERIAL.map(([key, label, min, max, step, fallback]) => <label key={key} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 6, fontSize: 11 }}>{label}<output>{Number(draft[key] ?? fallback).toFixed(2)}</output><input type="range" min={min} max={max} step={step} value={draft[key] ?? fallback} onChange={(event) => update(key, Number(event.target.value))} style={{ gridColumn: "1/-1", width: "100%", accentColor: "#315345" }}/></label>)}
+        </section>
+        <section style={{ ...boxStyle, display: "grid", gap: 11 }}>
+          <div><h3 style={{ margin: 0, fontSize: 15 }}>Fallback face structure</h3><p style={{ margin: "4px 0 0", color: "#867564", fontSize: 11 }}>These proportions apply to the procedural fallback. The GLB uses its authored geometry.</p></div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: "9px 14px" }}>{SHAPE.map(([key, label, min, max, step]) => <label key={key} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: "5px 8px", alignItems: "center", color: "#554331", fontSize: 11 }}><span>{label}</span><output style={{ color: "#8c5b34", font: "11px ui-monospace,monospace" }}>{Number(draft[key] ?? DEFAULT_PROFILE[key]).toFixed(2)}</output><input aria-label={label} style={{ gridColumn: "1/-1", width: "100%", accentColor: "#315345" }} type="range" min={min} max={max} step={step} value={draft[key] ?? DEFAULT_PROFILE[key]} onChange={(event) => update(key, Number(event.target.value))}/></label>)}</div>
         </section>
         <section style={{ ...boxStyle, display: "grid", gap: 10 }}>
-          <div><h3 style={{ margin: 0, fontSize: 15 }}>Materials and colors</h3><p style={{ margin: "4px 0 0", color: "#867564", fontSize: 11 }}>These values affect the live 3D face and styling.</p></div>
+          <div><h3 style={{ margin: 0, fontSize: 15 }}>Fallback colors</h3><p style={{ margin: "4px 0 0", color: "#867564", fontSize: 11 }}>These colors apply to the procedural fallback. The GLB uses its embedded textures.</p></div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(135px,1fr))", gap: 8 }}>{COLORS.map(([key, label]) => <label key={key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "8px 9px", border: "1px solid #eee4da", borderRadius: 8, fontSize: 11 }}>{label}<input aria-label={label} type="color" value={draft[key] || DEFAULT_PROFILE[key]} onChange={(event) => update(key, event.target.value)}/></label>)}</div>
           <label style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "center", fontSize: 11 }}>Idle movement <output>{Number(draft.motionIntensity ?? 0.55).toFixed(2)}</output><input aria-label="Idle movement intensity" style={{ gridColumn: "1/-1", accentColor: "#315345" }} type="range" min="0" max="1" step="0.01" value={draft.motionIntensity ?? 0.55} onChange={(event) => update("motionIntensity", Number(event.target.value))}/></label>
         </section>

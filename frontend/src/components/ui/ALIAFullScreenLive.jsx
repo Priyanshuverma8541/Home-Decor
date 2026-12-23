@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Camera, CameraOff, ChevronDown, CircleAlert, Mic, MicOff, Minimize2, Send, Sparkles, Video, Volume2, X } from "lucide-react";
 import { aliaConversation } from "../../alia/aliaClient.js";
 import AliaResultActions from "../../alia/AliaResultActions.jsx";
-import { useAliaAvatarSync } from "../../alia-avatar/useAliaAvatarSync.js";
+import { cancelAliaSpeech, prepareAliaVoice, speakAlia } from "../../alia-avatar/aliaSpeech.js";
 import ALIAAvatarStage from "./ALIAAvatarStage.jsx";
 import "./ALIAFullScreenLive.css";
 
@@ -25,7 +25,6 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
   const micRef = useRef(false);
   const bottomRef = useRef(null);
   const latestReply = [...messages].reverse().find((item) => item.role === "assistant")?.text || "";
-  useAliaAvatarSync(state, latestReply, config.voiceRate, open);
 
   useEffect(() => { cameraRef.current = camera; }, [camera]);
   useEffect(() => { micRef.current = micActive; }, [micActive]);
@@ -36,7 +35,7 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
     micRef.current = false;
     recognitionRef.current?.stop?.();
     recognitionRef.current = null;
-    window.speechSynthesis?.cancel();
+    cancelAliaSpeech();
     cameraRef.current?.getTracks().forEach((track) => track.stop());
     cameraRef.current = null;
     setCamera(null);
@@ -55,7 +54,7 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
   useEffect(() => () => {
     cameraRef.current?.getTracks().forEach((track) => track.stop());
     recognitionRef.current?.stop?.();
-    window.speechSynthesis?.cancel();
+    cancelAliaSpeech();
   }, []);
 
   if (!open) return null;
@@ -67,31 +66,16 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
     setMicActive(false);
     recognitionRef.current?.stop?.();
     recognitionRef.current = null;
-    window.speechSynthesis?.cancel();
+    cancelAliaSpeech();
     setState("idle");
   };
 
-  const speakBoundaryRef = useRef([]);
-  const speakStartTimeRef = useRef(null);
-
   const speak = (text) => {
-    if (!config.voiceEnabled || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = config.voiceLanguage || "en-IN";
-    utterance.rate = Number(config.voiceRate) || 0.96;
-    utterance.pitch = Number(config.voicePitch) || 1.04;
-    speakBoundaryRef.current = [];
-    speakStartTimeRef.current = performance.now();
-    utterance.onboundary = (event) => {
-      if (event.name === "word" || event.name === "sentence") {
-        speakBoundaryRef.current.push({ charIndex: event.charIndex, t: event.elapsedTime });
-      }
-    };
-    utterance.onstart = () => setState("speaking");
-    utterance.onend = () => { if (micRef.current) { setState("listening"); setTimeout(startMic, 260); } else setState("idle"); };
-    utterance.onerror = () => setState("idle");
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
+    speakAlia(text, config, {
+      onPreparing: () => setState("thinking"),
+      onStart: () => setState("speaking"),
+      onEnd: () => { if (micRef.current) { setState("listening"); setTimeout(startMic, 260); } else setState("idle"); },
+    });
   };
 
   const sendMessage = async (raw) => {
@@ -141,6 +125,7 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
 
   const toggleMic = () => {
     if (micRef.current) { stopVoice(); return; }
+    prepareAliaVoice();
     micRef.current = true;
     setMicActive(true);
     setError("");
@@ -158,7 +143,7 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
     camera.getVideoTracks().forEach((track) => { track.enabled = !next; });
     setCameraPaused(next);
   };
-  const interrupt = () => { window.speechSynthesis?.cancel(); setState("interrupted"); setTimeout(() => setState(micRef.current ? "listening" : "idle"), 450); };
+  const interrupt = () => { cancelAliaSpeech(); setState("interrupted"); setTimeout(() => setState(micRef.current ? "listening" : "idle"), 450); };
   const endSession = () => { stopVoice(); cameraRef.current?.getTracks().forEach((track) => track.stop()); cameraRef.current = null; setCamera(null); setCameraPaused(false); onClose?.(); };
   const submit = (event) => { event.preventDefault(); sendMessage(draft); };
 
@@ -199,7 +184,7 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
         </div>
         <form className="alia-live-composer" onSubmit={submit}><input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={1800} placeholder="Ask ALIA anything…" aria-label="Message ALIA in live mode"/><button type="submit" disabled={busy || !draft.trim()} aria-label="Send message"><Send size={17}/></button></form>
         {error && <p className="alia-live-error" role="alert">{error}</p>}
-        <small className="alia-live-footnote">Voice processing uses your browser’s speech services. This preview does not record the session.</small>
+        <small className="alia-live-footnote">English replies use on-device speech after a model download. Voice input uses your browser’s speech service. This preview does not record the session.</small>
       </aside>
     </main>
   </div>, document.body);

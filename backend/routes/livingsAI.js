@@ -237,13 +237,14 @@ const defaultAvatarProfile = {
   hoodieColor: "#31383b", headphoneColor: "#34383c", motionIntensity: 0.55,
   faceWidth: 1, jawWidth: 0.96, chinLength: 1, eyeScale: 1, eyeSpacing: 1,
   noseWidth: 1, noseLength: 1, lipWidth: 1, lipFullness: 0.9, cheekFullness: 0.35, hairVolume: 1,
+  exposure: 0.9, skinRoughness: 0.55, eyeRoughness: 0.05, environmentIntensity: 0.7, skinTint: "#e3c3a7",
 };
 function safeAvatarProfile(value) {
   const profile = value && typeof value === "object" && !Array.isArray(value) ? value : {};
   const color = (key) => /^#[0-9a-f]{6}$/i.test(profile[key]) ? profile[key] : defaultAvatarProfile[key];
-  const ranges = { motionIntensity: [0, 1], faceWidth: [0.86, 1.14], jawWidth: [0.72, 1.15], chinLength: [0.82, 1.18], eyeScale: [0.82, 1.18], eyeSpacing: [0.82, 1.18], noseWidth: [0.75, 1.25], noseLength: [0.78, 1.22], lipWidth: [0.78, 1.22], lipFullness: [0.65, 1.3], cheekFullness: [0, 1], hairVolume: [0.82, 1.2] };
-  const number = (key) => { const parsed = Number(profile[key]); const [min, max] = ranges[key]; return Number.isFinite(parsed) ? Math.max(min, Math.min(max, parsed)) : defaultAvatarProfile[key]; };
-  return { skinColor: color("skinColor"), eyeColor: color("eyeColor"), hairColor: color("hairColor"), hoodieColor: color("hoodieColor"), headphoneColor: color("headphoneColor"), ...Object.fromEntries(Object.keys(ranges).map((key) => [key, number(key)])) };
+  const ranges = { motionIntensity: [0, 1], faceWidth: [0.86, 1.14], jawWidth: [0.72, 1.15], chinLength: [0.82, 1.18], eyeScale: [0.82, 1.18], eyeSpacing: [0.82, 1.18], noseWidth: [0.75, 1.25], noseLength: [0.78, 1.22], lipWidth: [0.78, 1.22], lipFullness: [0.65, 1.3], cheekFullness: [0, 1], hairVolume: [0.82, 1.2], exposure: [0.5, 2], skinRoughness: [0, 1], eyeRoughness: [0, 1], environmentIntensity: [0, 2] };
+  const number = (key) => { const parsed = Number(profile[key]); const [min, max] = ranges[key]; return profile[key] != null && Number.isFinite(parsed) ? Math.max(min, Math.min(max, parsed)) : defaultAvatarProfile[key]; };
+  return { skinColor: color("skinColor"), eyeColor: color("eyeColor"), hairColor: color("hairColor"), hoodieColor: color("hoodieColor"), headphoneColor: color("headphoneColor"), skinTint: color("skinTint"), ...Object.fromEntries(Object.keys(ranges).map((key) => [key, number(key)])) };
 }
 const safePublicConfig = (config) => {
   const { enabled, homepageEnabled, displayName, welcomeMessage, avatarProfile, voiceEnabled, voiceLanguage, voiceRate, voicePitch } = safeConfig(config);

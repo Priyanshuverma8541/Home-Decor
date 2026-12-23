@@ -6,7 +6,7 @@ import { livingsAIAPI } from "../../services/api.js";
 import { aliaConversation } from "../../alia/aliaClient.js";
 import AliaResultActions from "../../alia/AliaResultActions.jsx";
 import api from "../../services/api.js";
-import { useAliaAvatarSync } from "../../alia-avatar/useAliaAvatarSync.js";
+import { cancelAliaSpeech, prepareAliaVoice, speakAlia } from "../../alia-avatar/aliaSpeech.js";
 import { ALIA_CHARACTER_IDENTITY } from "../ui/aliaIdentity.js";
 import "./LivingsAI.css";
 import "./LivingsAIAvatar.css";
@@ -86,6 +86,8 @@ export default function LivingsAI() {
   const [error, setError] = useState("");
   const [assistantConfig, setAssistantConfig] = useState({ displayName: "ALIA", voiceEnabled: true, voiceLanguage: "en-IN", voiceRate: 0.96, voicePitch: 1.04, avatarProfile: ALIA_CHARACTER_IDENTITY.appearance });
   const [voiceState, setVoiceState] = useState("idle");
+  const [voiceProgress, setVoiceProgress] = useState(null);
+  const [voiceEngine, setVoiceEngine] = useState("");
   const [liveOpen, setLiveOpen] = useState(false);
   const inputRef = useRef(null);
   const endRef = useRef(null);
@@ -106,31 +108,20 @@ export default function LivingsAI() {
   }, [sending, messages.length]);
 
   useEffect(() => { let active = true; livingsAIAPI.publicConfig().then(({ data }) => { if (active && data.config) setAssistantConfig((current) => ({ ...current, ...data.config })); }).catch(() => {}); return () => { active = false; }; }, []);
-  useEffect(() => () => { voiceActiveRef.current = false; recognitionRef.current?.stop?.(); window.speechSynthesis?.cancel(); }, []);
-
-  const speakBoundaryRef = useRef([]);
-  const speakStartTimeRef = useRef(null);
+  useEffect(() => () => { voiceActiveRef.current = false; recognitionRef.current?.stop?.(); cancelAliaSpeech(); }, []);
 
   const speak = (text) => {
-    if (!assistantConfig.voiceEnabled || !window.speechSynthesis || !window.SpeechSynthesisUtterance) { setVoiceState("idle"); return; }
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = assistantConfig.voiceLanguage || "en-IN";
-    utterance.rate = Number(assistantConfig.voiceRate) || 0.96;
-    utterance.pitch = Number(assistantConfig.voicePitch) || 1.04;
-    const voices = window.speechSynthesis.getVoices();
-    utterance.voice = voices.find((voice) => voice.lang === utterance.lang && /female|zira|heera|priya|samantha/i.test(voice.name)) || voices.find((voice) => voice.lang === utterance.lang) || null;
-    speechOutputRef.current = true;
-    speakBoundaryRef.current = [];
-    speakStartTimeRef.current = performance.now();
-    utterance.onboundary = (event) => {
-      if (event.name === "word" || event.name === "sentence") {
-        speakBoundaryRef.current.push({ charIndex: event.charIndex, t: event.elapsedTime });
-      }
-    };
-    utterance.onstart = () => setVoiceState("speaking");
-    utterance.onend = () => { speechOutputRef.current = false; if (voiceActiveRef.current) { setVoiceState("listening"); window.setTimeout(() => startMicRef.current?.(), 300); } else setVoiceState("idle"); };
-    utterance.onerror = () => { speechOutputRef.current = false; setVoiceState("idle"); };
-    window.speechSynthesis.cancel(); window.speechSynthesis.speak(utterance);
+    speakAlia(text, assistantConfig, {
+      onPreparing: () => { speechOutputRef.current = true; setVoiceProgress(null); setVoiceEngine(""); setVoiceState("preparing"); },
+      onEngine: setVoiceEngine,
+      onProgress: (event) => { if (event.lengthComputable && event.total) setVoiceProgress(Math.round(event.loaded / event.total * 100)); },
+      onStart: () => { speechOutputRef.current = true; setVoiceState("speaking"); },
+      onEnd: () => {
+        speechOutputRef.current = false;
+        if (voiceActiveRef.current) { setVoiceState("listening"); window.setTimeout(() => startMicRef.current?.(), 300); }
+        else setVoiceState("idle");
+      },
+    });
   };
 
   function startMic() {
@@ -145,7 +136,7 @@ export default function LivingsAI() {
     try { recognizer.start(); setVoiceState("listening"); setError(""); } catch { voiceActiveRef.current = false; setVoiceState("idle"); setError("The microphone could not start. Check browser permissions and try again."); }
   }
   startMicRef.current = startMic;
-  const toggleVoice = () => { if (voiceActiveRef.current) { voiceActiveRef.current = false; speechOutputRef.current = false; recognitionRef.current?.stop?.(); recognitionRef.current = null; window.speechSynthesis?.cancel(); setVoiceState("idle"); } else { voiceActiveRef.current = true; startMic(); } };
+  const toggleVoice = () => { if (voiceActiveRef.current) { voiceActiveRef.current = false; speechOutputRef.current = false; recognitionRef.current?.stop?.(); recognitionRef.current = null; cancelAliaSpeech(); setVoiceState("idle"); } else { prepareAliaVoice(); voiceActiveRef.current = true; startMic(); } };
 
   const send = async (event, suggestedText, options = {}) => {
     event?.preventDefault?.();
@@ -187,10 +178,8 @@ export default function LivingsAI() {
     setSaveConversation(enabled); localStorage.setItem("sl_ai_learning_consent", String(enabled));
   };
 
-  const avatarState = sending ? "thinking" : voiceState;
+  const avatarState = sending || voiceState === "preparing" ? "thinking" : voiceState;
   const latestReply = [...messages].reverse().find((item) => item.role === "assistant")?.text || "";
-  useAliaAvatarSync(avatarState, latestReply, assistantConfig.voiceRate, true,
-    speakBoundaryRef.current, speakStartTimeRef.current);
   return <main className="livings-ai-page">
     <div className="livings-ai-shell">
       <header className="livings-ai-heading">
@@ -214,9 +203,14 @@ export default function LivingsAI() {
           <div className="livings-ai-character-actions">
             {assistantConfig.voiceEnabled !== false && <button type="button" className={voiceActiveRef.current ? "is-active" : ""} onClick={toggleVoice}><Mic size={16}/>{voiceActiveRef.current ? "Stop voice" : "Talk by voice"}</button>}
             <button type="button" className="is-live" onClick={() => setLiveOpen(true)}><Video size={16}/>Face-to-face</button>
+            {assistantConfig.voiceEnabled !== false && !voiceActiveRef.current && <button type="button" onClick={() => {
+              if (voiceState === "speaking" || voiceState === "preparing") { cancelAliaSpeech(); speechOutputRef.current = false; setVoiceState("idle"); }
+              else { prepareAliaVoice(); speak("Hello, I am ALIA. How can I help you explore Savitri Livings today?"); }
+            }}><Volume2 size={16}/>{voiceState === "preparing" ? `Cancel loading${voiceProgress == null ? "…" : ` (${voiceProgress}%)`}` : voiceState === "speaking" ? "Stop sample" : "Play voice sample"}</button>}
           </div>
+          {voiceEngine && <small role="status">{voiceEngine === "kokoro" ? "Kokoro voice active" : voiceEngine === "browser" ? "Browser speech fallback active" : "Speech unavailable in this browser"}</small>}
           {user && <div><button type="button" onClick={clearAliaMemory}>Forget saved ALIA preferences</button>{memoryStatus && <p role="status">{memoryStatus}</p>}</div>}
-          <small className="livings-ai-character-note"><Volume2 size={12}/> Voice uses this browser’s speech services.</small>
+          <small className="livings-ai-character-note"><Volume2 size={12}/> English voice runs on your device after a model download. Browser speech is available as a fallback.</small>
         </aside>
         <div className="livings-ai-conversation" aria-live="polite">
           {!messages.length ? <div className="livings-ai-welcome"><div className="livings-ai-welcome-icon"><Bot size={24}/></div><h2>{transportMode ? "Ask about getting around Kolkata" : careerMode ? "Explore Kolkata careers with LivingsAI" : "What would you like to know?"}</h2><p>{transportMode ? "Ask for bus routes between stops. LivingsAI checks the supplied route data and tells you when details need verification." : careerMode ? "Search the company directory, discover published roles, or prepare a role-specific pitch grounded in your own skills." : "Ask about Savitri Livings, find a feature, or get help understanding the page you came from."}</p><div className="livings-ai-suggestions">{(transportMode ? transportSuggestions : careerMode ? careerSuggestions : suggestions).map((suggestion) => <button key={suggestion} type="button" onClick={(event) => send(event, suggestion)} disabled={sending}>{suggestion}<ArrowUp size={14}/></button>)}</div></div> : <div className="livings-ai-message-list">{messages.map((message) => <article key={message.id} className={`livings-ai-message is-${message.role}`}><div className="livings-ai-avatar">{message.role === "assistant" ? <Sparkles size={15}/> : user?.fullName?.[0] || "Y"}</div><div className="livings-ai-message-body"><span className="livings-ai-message-name">{message.role === "assistant" ? "LivingsAI" : user?.fullName || "You"}</span><p>{message.text}</p><ReferenceList references={message.references}/><AliaResultActions links={message.links} proposals={message.proposals} /></div></article>)}{sending && <article className="livings-ai-message is-assistant"><div className="livings-ai-avatar"><Sparkles size={15}/></div><div className="livings-ai-message-body"><span className="livings-ai-message-name">LivingsAI</span><div role="status" className="livings-ai-typing"><i/><i/><i/> <span>{thinkingLabel}</span></div></div></article>}<div ref={endRef}/></div>}
