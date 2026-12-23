@@ -35,7 +35,7 @@ export const ALIA_AVATAR_CONFIG = {
   enabled: String(env.flag ?? 'false').toLowerCase() === 'true',
 
   /** GLB with ARKit + Oculus viseme blendshapes. Put it in frontend/public/alia-avatar/models/ */
-  modelUrl: env.glb || '/alia-avatar/models/alia.glb',
+  modelUrl: env.glb || 'https://huggingface.co/datasets/rxr1/rocketbox-avatars-glb/resolve/main/objects/business-female-01/business-female-01.glb',
 
   /** TalkingHead ES module (needs the importmap from importmap.snippet.html). VERIFY the version. */
   talkingHeadModuleUrl:
