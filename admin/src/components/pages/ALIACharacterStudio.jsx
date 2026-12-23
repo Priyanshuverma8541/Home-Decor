@@ -1,7 +1,7 @@
 import { Component, useEffect, useMemo, useState } from "react";
 import { Braces, Check, ClipboardPaste, Copy, Eye, RotateCcw, Save, ScanFace, Sparkles } from "lucide-react";
 import toast from "react-hot-toast";
-import ALIAAvatarStage from "../../../../frontend/src/components/ui/ALIAAvatarStage.jsx";
+import AliaRealisticPreview from "../../../../frontend/src/alia-avatar/AliaRealisticPreview.jsx";
 import { ALIA_CHARACTER_IDENTITY } from "../../../../frontend/src/components/ui/aliaIdentity.js";
 import "./ALIACharacterStudio.css";
 
@@ -63,6 +63,7 @@ export default function ALIACharacterStudio({ profile, revisions = [], onSave, b
   const [draft, setDraft] = useState(current);
   const [code, setCode] = useState(() => formatCode(current));
   const [previewState, setPreviewState] = useState("idle");
+  const [renderOptions, setRenderOptions] = useState({ toneMapping: true, toneMappingExposure: 1.05, skinRoughness: 0.55, skinEnvMapIntensity: 0.7, eyeRoughness: 0.05, eyeEnvMapIntensity: 1.2, anisotropy: true });
   const [validation, setValidation] = useState("");
 
   useEffect(() => { setDraft(current); setCode(formatCode(current)); }, [current]);
@@ -104,7 +105,7 @@ export default function ALIACharacterStudio({ profile, revisions = [], onSave, b
     <div style={{ display: "grid", gridTemplateColumns: "minmax(270px,.9fr) minmax(330px,1.1fr)", gap: 12, alignItems: "start" }}>
       <section style={{ padding: 12, border: "1px solid #e9e1d5", borderRadius: 13, background: "#1e1b19", minWidth: 0 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", padding: "3px 3px 10px", color: "#f4ecdf" }}><span style={{ display: "flex", gap: 7, alignItems: "center", fontSize: 12, fontWeight: 800 }}><Eye size={15}/> Live preview</span><span style={{ color: "#d1b98e", fontSize: 9, letterSpacing: 1 }}>DRAFT · {previewState.toUpperCase()}</span></div>
-        <div className="alia-studio-preview-stage"><PreviewBoundary><ALIAAvatarStage state={previewState} config={{ displayName: "ALIA", avatarProfile: draft }}/></PreviewBoundary></div>
+        <div className="alia-studio-preview-stage"><PreviewBoundary><AliaRealisticPreview state={previewState} renderOptions={renderOptions}/></PreviewBoundary></div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", paddingTop: 10 }}>{[["idle", "Idle"], ["thinking", "Thinking"], ["listening", "Listening"], ["speaking", "Speaking"]].map(([state, label]) => <button key={state} type="button" onClick={() => setPreviewState(state)} style={{ ...button, padding: "7px 9px", fontSize: 10, background: previewState === state ? "#315345" : "white", color: previewState === state ? "white" : "#513e2c" }}>{label}</button>)}</div>
       </section>
 
@@ -121,6 +122,19 @@ export default function ALIACharacterStudio({ profile, revisions = [], onSave, b
       </div>
     </div>
 
+        <section style={{ ...boxStyle, display: "grid", gap: 10 }}>
+          <div><h3 style={{ margin: 0, fontSize: 15 }}>3D renderer & skin materials</h3><p style={{ margin: "4px 0 0", color: "#867564", fontSize: 11 }}>Live preview controls for the TalkingHead Three.js renderer. These values are preview-only until persistent renderer settings are added to the server configuration.</p></div>
+          {[
+            ["toneMappingExposure", "Exposure", 0.5, 2, 0.01],
+            ["skinRoughness", "Skin roughness", 0, 1, 0.01],
+            ["skinEnvMapIntensity", "Skin environment intensity", 0, 2, 0.01],
+            ["eyeRoughness", "Eye roughness", 0, 1, 0.01],
+            ["eyeEnvMapIntensity", "Eye environment intensity", 0, 3, 0.01],
+          ].map(([key, label, min, max, step]) => <label key={key} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: "5px 8px", alignItems: "center", fontSize: 11, color: "#554331" }}><span>{label}</span><output>{Number(renderOptions[key]).toFixed(2)}</output><input aria-label={label} style={{ gridColumn: "1/-1", width: "100%", accentColor: "#315345" }} type="range" min={min} max={max} step={step} value={renderOptions[key]} onChange={(event) => setRenderOptions((value) => ({ ...value, [key]: Number(event.target.value) }))}/></label>)}
+          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11 }}><input type="checkbox" checked={renderOptions.toneMapping} onChange={(event) => setRenderOptions((value) => ({ ...value, toneMapping: event.target.checked }))}/>ACES tone mapping</label>
+          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11 }}><input type="checkbox" checked={renderOptions.anisotropy} onChange={(event) => setRenderOptions((value) => ({ ...value, anisotropy: event.target.checked }))}/>Texture anisotropy</label>
+          <p style={{ margin: 0, color: "#9a6a42", fontSize: 10, lineHeight: 1.5 }}>Live when supported by loaded GLB materials: exposure, ACES tone mapping, roughness, environment intensity and anisotropy. Unsupported/not exposed: custom GLSL skin shaders, subsurface scattering, pore/normal-map authoring and per-mesh material overrides.</p>
+        </section>
     <section style={{ ...boxStyle, display: "grid", gap: 9 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 10, flexWrap: "wrap" }}><div><h3 style={{ display: "flex", alignItems: "center", gap: 7, margin: 0, fontSize: 15 }}><Braces size={16}/> Paste AI appearance code</h3><p style={{ margin: "4px 0 0", color: "#867564", fontSize: 11 }}>Paste the JSON profile from Claude or another AI. This accepts validated appearance data only, not executable JavaScript or JSX.</p></div><button type="button" onClick={copyPrompt} style={button}><Sparkles size={14}/>Copy prompt for an AI</button></div>
       <textarea aria-label="Paste ALIA appearance profile JSON" spellCheck={false} rows={13} value={code} onChange={(event) => { setCode(event.target.value); setValidation(""); }} style={{ ...input, minHeight: 220, resize: "vertical", lineHeight: 1.45 }}/>
