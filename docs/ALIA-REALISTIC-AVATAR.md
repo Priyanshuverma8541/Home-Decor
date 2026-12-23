@@ -9,20 +9,25 @@
 - Existing browser SpeechSynthesis and procedural avatar paths remain available as fallback.
 - The existing GLB validator checks the exact 52 ARKit names and 15 Oculus viseme names before activation.
 
-## Model asset: required before production activation
+## Selected model: Rocketbox Business Female 01
 
-The repository intentionally does not commit a large third-party character binary. Obtain an approved female Rocketbox GLB or a compatible custom character and place it at:
+The default model is now the female business character `business-female-01` from the `rxr1/rocketbox-avatars-glb` collection. Its web-tier GLB is configured directly in `aliaAvatarConfig.js`:
 
 ```text
-frontend/public/alia-avatar/models/alia.glb
+https://huggingface.co/datasets/rxr1/rocketbox-avatars-glb/resolve/main/objects/business-female-01/business-female-01.glb
 ```
 
-A web-ready Rocketbox conversion is available at https://huggingface.co/datasets/rxr1/rocketbox-avatars-glb. It is a community conversion, not an official Microsoft distribution; the dataset describes the Rocketbox source as MIT-licensed and says its package includes the license text. Preserve the supplied MIT license and attribution alongside the selected model. Confirm the selected avatar is appropriate for Savitri Livings before publishing it.
+The dataset documents 140 GLB assets, a shared 80-bone Bip01 humanoid skeleton for human avatars, and 175 facial blendshapes (ARKit, FACS and visemes). The chosen web tier uses meshopt-compressed geometry and WebP textures; the existing TalkingHead GLTFLoader registers MeshoptDecoder. This is a community conversion, not an official Microsoft distribution. Preserve the MIT license and attribution from the dataset's `LICENSES.md` when mirroring or redistributing the asset.
 
-Rocketbox avatars share a humanoid skeleton, but do not assume that every downloaded GLB has the same morph targets. Validate the actual selected file:
+The original Rocketbox rig is Bip01, not literally a Mixamo-named skeleton. Treat it as a humanoid rig; if a future body-animation pipeline requires Mixamo bone names, implement and test an explicit retarget map rather than claiming the original skeleton is Mixamo.
+
+The model is externally hosted for this first integration. For production reliability, download and self-host the exact selected file at `frontend/public/alia-avatar/models/alia.glb`, then set `VITE_ALIA_AVATAR_GLB=/alia-avatar/models/alia.glb`. This avoids making the live avatar depend on a third-party CDN and allows deployment to pin the exact asset revision.
+
+Before production activation, validate the actual selected file:
 
 ```bash
 node frontend/scripts/check-glb-morphs.mjs frontend/public/alia-avatar/models/alia.glb
+# or download the configured business-female-01 GLB to a local path and pass that path
 ```
 
 The script exits non-zero if any ARKit or Oculus target is absent. Also check that the file has a humanoid/Mixamo-compatible skeleton, face mesh morph targets, reasonable texture resolution, and a mobile-appropriate file size. A GLB with missing targets needs Blender/asset-pipeline retargeting; renaming a missing target does not create its deformation.
