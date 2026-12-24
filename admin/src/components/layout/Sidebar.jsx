@@ -47,6 +47,7 @@ const GROUPS = [
     { to: "/analytics", Icon: BarChart2, label: "Analytics" },
   ] },
   { title: "Operations & access", hint: "Data & settings", Icon: ShieldCheck, links: [
+    { to: "/business-crm", Icon: Building2, label: "Business CRM management", adminOnly: true },
     { to: "/users-data", Icon: Users, label: "Users Data" },
     { to: "/crm", Icon: ContactRound, label: "CRM" },
     { to: "/audience", Icon: Search, label: "Audience" },

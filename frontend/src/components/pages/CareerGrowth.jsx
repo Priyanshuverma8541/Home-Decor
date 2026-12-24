@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowDown, ArrowRight, ArrowUpRight, Bot, BriefcaseBusiness, Building2, Check, ChevronDown, ExternalLink, Filter, LoaderCircle, Search, Sparkles, UsersRound } from "lucide-react";
 import { careerGrowthAPI, livingsAIAPI } from "../../services/api.js";
+import { EmployerOpportunities } from "./BusinessCRM.jsx";
+import ProfessionalDirectory from "./ProfessionalDirectory.jsx";
 
 const stacks = ["all", "MERN", "Salesforce", "Java", "Python / AI"];
 const areas = ["all", "Sector V", "New Town", "Remote"];
@@ -45,6 +47,9 @@ export default function CareerGrowth() {
 
   return <main className="cg-page">
     <div className="cg-wrap">
+      <div className="cg-actions"><Link className="cg-button secondary" to="/business-crm">Open employer CRM <ArrowRight size={15}/></Link></div>
+      <EmployerOpportunities/>
+      <ProfessionalDirectory/>
       <header className="cg-hero"><div className="cg-orbit" aria-hidden="true"><span/><span/><BriefcaseBusiness size={46}/></div><div className="cg-hero-copy"><div className="cg-kicker"><i/> SAVITRI LIVINGS · OPEN CAREER NETWORK</div><h1>Career Acceleration &amp;<br/><em>AI-Driven Talent Hub</em></h1><p>Discover Kolkata’s startup and employer landscape, explore roles, and use AI to prepare your next move.</p><div className="cg-actions"><a href="#company-matcher" className="cg-button">Explore companies <ArrowDown size={16}/></a><Link to="/livings-ai?topic=career" className="cg-button secondary"><Sparkles size={16}/> Ask LivingsAI</Link></div></div><div className="cg-live"><span/> Public directory <b>{total.toLocaleString()}+</b><small>company profiles</small></div></header>
 
       <section className="cg-audience" style={{ background:"linear-gradient(120deg,#172334,#352b29)", color:"#fff1d7" }}>

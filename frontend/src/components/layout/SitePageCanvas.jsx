@@ -12,7 +12,7 @@ function linkProps(value, navigate) {
   return { href: "#", onClick: (event) => event.preventDefault() };
 }
 
-function Section({ section }) {
+export function Section({ section }) {
   const navigate = useNavigate();
   const [products, setProducts] = useState([]);
   const content = section.content || {};

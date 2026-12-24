@@ -23,6 +23,7 @@ export default function MyCRM() {
 
   return <main className="mycrm-shell"><div className="mycrm-wrap">
     <header className="mycrm-hero"><span><ContactRound size={15}/> SAVITRI LIVINGS · PERSONAL WORKSPACE</span><h1>My CRM</h1><p>A simple customer and follow-up workspace for your shop, work and everyday records.</p><small>Private to {user?.fullName || "your account"}. Personal CRM data is separate from Savitri Livings admin records.</small></header>
+    <p><Link to="/business-crm">Open Business CRM <ArrowRight size={15}/></Link></p>
     <div className="mycrm-stats"><article><ContactRound/><span>Contacts</span><strong>{totals.contacts}</strong></article><article><CalendarClock/><span>Trackers & reminders</span><strong>{totals.trackers}</strong></article><article><Building2/><span>One workspace</span><strong>Yours</strong></article></div>
     <div className="mycrm-tabs" role="tablist" aria-label="My CRM record type"><button type="button" role="tab" aria-selected={kind === "contact"} onClick={() => { setKind("contact"); setForm({ ...emptyForm, kind: "contact" }); }}><ContactRound size={16}/> Contacts</button><button type="button" role="tab" aria-selected={kind === "tracker"} onClick={() => { setKind("tracker"); setForm({ ...emptyForm, kind: "tracker" }); }}><BriefcaseBusiness size={16}/> Shop & trackers</button></div>
     {error && <p className="mycrm-alert" role="alert">{error}</p>}{notice && <p className="mycrm-notice" role="status">{notice}</p>}

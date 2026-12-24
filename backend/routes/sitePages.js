@@ -1,4 +1,12 @@
 const router = require("express").Router();
+const publicSnapshot = (page) => {
+  if (!page) return null;
+  const raw = page.toObject ? page.toObject() : page;
+  if (raw.publishedSnapshot) return raw.publishedSnapshot;
+  if (raw.status !== "published") return null;
+  const { publishedSnapshot, ...snapshot } = raw;
+  return snapshot;
+};
 const SitePage = require("../models/SitePage");
 const SitePageRevision = require("../models/SitePageRevision");
 const routes = require("../data/sitePageRoutes");
@@ -59,7 +67,7 @@ router.post("/admin/rollback", protect, adminOnly, async (req, res) => {
     const previous = old.snapshot;
     const current = await SitePage.findOne({ routeKey });
     if (current) await SitePageRevision.create({ routeKey, revision: current.revision || 1, snapshot: current.toObject(), createdBy: req.user?._id });
-    const restored = { ...previous, status: "draft", revision: (current?.revision || revision) + 1, updatedBy: req.user?._id };
+    const restored = { ...previous, publishedSnapshot: publicSnapshot(current), status: "draft", revision: (current?.revision || revision) + 1, updatedBy: req.user?._id };
     const page = await SitePage.findOneAndUpdate({ routeKey }, { $set: restored }, { new: true, upsert: true, runValidators: true });
     res.json({ success: true, page, message: "Revision restored as a draft. Publish it when ready." });
   } catch (error) { res.status(400).json({ success: false, message: error.message || "Page revision could not be restored" }); }
@@ -68,14 +76,14 @@ router.get("/public", async (req, res) => {
   const path = cleanText(req.query.path, 240);
   if (!path.startsWith("/") || path.startsWith("//")) return res.status(400).json({ success: false, message: "Invalid route" });
   try {
-    let found = await SitePage.findOne({ routeKey: path, status: "published" }).lean();
+    let found = publicSnapshot(await SitePage.findOne({ routeKey: path }).lean());
     if (!found) {
       const matchingKeys = routes.map(([routeKey]) => routeKey).filter((routeKey) => routeKey.includes(":") || routeKey.includes("*"));
       const matchedKey = matchingKeys.find((routeKey) => {
         const pattern = routeKey.split("/").map((segment) => segment.startsWith(":") ? "[^/]+" : segment === "*" ? ".*" : segment).join("/");
         return new RegExp(`^${pattern}/?$`).test(path);
       });
-      if (matchedKey) found = await SitePage.findOne({ routeKey: matchedKey, status: "published" }).lean();
+      if (matchedKey) found = publicSnapshot(await SitePage.findOne({ routeKey: matchedKey }).lean());
     }
     if (!found) return res.json({ success: true, page: null });
     res.set("Cache-Control", "public, max-age=30, stale-while-revalidate=120");
@@ -96,6 +104,13 @@ router.put("/admin/:routeKey", protect, adminOnly, async (req, res) => {
       seo: { title: cleanText(input.seo?.title,70), description: cleanText(input.seo?.description,180), image: validMedia(input.seo?.image) },
       sections: sanitizeSections(input.sections || []), updatedBy: req.user?._id,
     } }, { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true });
+    // Draft edits must leave the last published page available to visitors.
+    // Capture legacy published pages on their first draft save.
+    const snapshot = input.status === "published"
+      ? (() => { const { publishedSnapshot, ...current } = page.toObject(); return current; })()
+      : publicSnapshot(previous);
+    page.publishedSnapshot = snapshot;
+    await page.save();
     res.json({ success: true, page });
   } catch (error) { res.status(400).json({ success: false, message: error.message || "Page configuration could not be saved" }); }
 });
