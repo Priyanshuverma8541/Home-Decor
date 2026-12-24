@@ -53,3 +53,12 @@
 @media(max-width:760px){.alia-home{width:calc(100% - 20px);margin:12px auto 24px;padding:21px 17px;border-radius:20px}.alia-home-main{grid-template-columns:1fr;gap:17px}.alia-home-identity{display:grid;grid-template-columns:minmax(0,1fr) 140px;column-gap:15px;align-items:center}.alia-home-kicker,.alia-home-identity h1,.alia-home-identity>p,.alia-home-presence{grid-column:1}.alia-home-kicker{font-size:8px}.alia-home-identity h1{font-size:32px}.alia-home-identity>p{font-size:12px}.alia-home-presence{margin:9px 0}.alia-avatar-frame{grid-column:2;grid-row:1 / span 4;width:140px;height:150px;margin:0;border-radius:15px}.alia-avatar-label{left:10px;bottom:8px}.alia-avatar-label b{font-size:16px}.alia-avatar-label span{font-size:6px}.alia-voice-wave{right:8px;bottom:11px}.alia-conversation{min-height:370px}.alia-message-list{max-height:235px;padding:13px}.alia-conversation-head{padding:12px 13px}.alia-conversation-footer{padding-inline:13px}.alia-privacy-note{padding-inline:13px}}
 @media(max-width:390px){.alia-home-identity{grid-template-columns:minmax(0,1fr) 108px;column-gap:10px}.alia-avatar-frame{width:108px;height:128px}.alia-home-identity h1{font-size:27px}.alia-home-identity>p{font-size:11px}.alia-welcome h2{font-size:16px}.alia-welcome button{font-size:9px;padding:7px 8px}.alia-conversation-footer{font-size:9px}.alia-conversation-footer button{font-size:9px}}
 
+.alia-self-preview{display:flex;align-items:center;gap:10px;margin:10px 14px 0;padding:9px 11px;border:1px solid #e1e7df;border-radius:13px;background:#f7faf6;color:#34483b}
+.alia-self-preview>div{display:grid;gap:2px;flex:1;min-width:0}.alia-self-preview strong{font-size:12px}.alia-self-preview small{font-size:10px;color:#68796d}
+.alia-self-preview button{display:flex;align-items:center;gap:5px;border:1px solid #cbd9cd;border-radius:9px;padding:7px 9px;background:white;color:#315345;font-size:11px;cursor:pointer}
+.alia-self-preview video{width:96px;aspect-ratio:4/3;object-fit:cover;border-radius:9px;transform:scaleX(-1);background:#26372e}
+.alia-avatar-frame{width:min(400px,100%);height:clamp(270px,30vw,410px)}
+.alia-avatar-frame .alia-avatar-compact-stage{width:100%;height:100%}
+.alia-avatar-frame .alia-avatar-label,.alia-avatar-frame .alia-voice-wave{z-index:5}
+.alia-avatar-frame .alia-avatar-state{display:none}
+@media(max-width:760px){.alia-home-identity{display:flex;align-items:flex-start}.alia-avatar-frame{width:100%;height:clamp(245px,68vw,360px);margin:10px 0 0}.alia-self-preview video{width:75px}}

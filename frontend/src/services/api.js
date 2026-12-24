@@ -30,6 +30,7 @@ api.interceptors.response.use(
 );
 
 export const authAPI = {
+  updateProfile: (data) => api.patch("/api/auth/profile", data),
   register: (d) => api.post("/api/auth/register", d),
   login:    (d) => api.post("/api/auth/login", d),
   me:       ()  => api.get("/api/auth/me"),

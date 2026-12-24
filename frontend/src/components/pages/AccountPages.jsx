@@ -119,7 +119,22 @@ export function MyOrders() {
 }
 
 export function MyAccount() {
-  const { user, logout } = useAuth();
+  const { user, logout, updateProfile } = useAuth();
+  const [editing, setEditing] = useState(false);
+  const [profile, setProfile] = useState({});
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [profileError, setProfileError] = useState("");
+  const [profileSaved, setProfileSaved] = useState(false);
+  const editProfile = () => {
+    setProfile({ fullName:user?.fullName || "", email:user?.email || "", phone:user?.phone || "", city:user?.city || "" });
+    setProfileError(""); setProfileSaved(false); setEditing(true);
+  };
+  const saveProfile = async (event) => {
+    event.preventDefault(); setProfileBusy(true); setProfileError("");
+    try { await updateProfile(profile); setEditing(false); setProfileSaved(true); }
+    catch (error) { setProfileError(error.response?.data?.message || "Could not save your profile."); }
+    finally { setProfileBusy(false); }
+  };
   const { totalItems } = useCart();
   const [orders, setOrders] = useState([]);
   const [points, setPoints] = useState(0);
@@ -166,6 +181,24 @@ export function MyAccount() {
               </div>
             ))}
           </div>
+
+          <section className="card" style={{ padding:"1rem", marginBottom:"1.5rem" }}>
+            <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:12 }}>
+              <h2 style={{ fontSize:"1.4rem" }}>Profile details</h2>
+              {!editing && <button type="button" className="btn-outline" onClick={editProfile}>Edit profile</button>}
+            </div>
+            {profileSaved && <p role="status">Profile saved.</p>}
+            {editing && <form onSubmit={saveProfile} style={{ display:"grid", gap:12, marginTop:14 }}>
+              {[["fullName","Full name","text"],["email","Email","email"],["phone","Phone","tel"],["city","City","text"]].map(([key,label,type]) =>
+                <label key={key} style={{ display:"grid", gap:5, fontSize:14 }}>{label}
+                  <input type={type} required={key === "fullName"} value={profile[key] || ""} onChange={(e) => setProfile((p) => ({ ...p, [key]:e.target.value }))}
+                    style={{ width:"100%", padding:10, border:"1px solid #d8c6ac", borderRadius:9, background:"#fffdf9" }}/>
+                </label>)}
+              {profileError && <p role="alert">{profileError}</p>}
+              <div style={{ display:"flex", gap:8 }}><button className="btn-primary" disabled={profileBusy}>{profileBusy ? "Saving…" : "Save changes"}</button>
+                <button type="button" className="btn-outline" onClick={() => setEditing(false)}>Cancel</button></div>
+            </form>}
+          </section>
 
           <div style={{ display:"flex", gap:10, flexWrap:"wrap" }}>
             <Link to="/account/orders" className="btn-primary" style={{ flex:1, justifyContent:"center" }}>

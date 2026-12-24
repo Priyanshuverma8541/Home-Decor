@@ -85,7 +85,7 @@ function AppShell() {
   const isImmersiveGame = isHitMachar || pathname === "/games/modi-dash";
   const isDeveloperWorkspace = pathname === "/tools/developer-zone";
   const isArchanaPortfolio = pathname === "/portfolio/archana" || pathname.startsWith("/portfolio/archana/");
-  const showLivingsAILauncher = !isImmersiveGame && !isDeveloperWorkspace && !isArchanaPortfolio && pathname !== "/livings-ai" && !pathname.startsWith("/login") && !pathname.startsWith("/register") && !pathname.startsWith("/tools/developer-zone/checklist");
+  const showLivingsAILauncher = !isImmersiveGame && !isDeveloperWorkspace && !isArchanaPortfolio && pathname !== "/" && pathname !== "/livings-ai" && !pathname.startsWith("/login") && !pathname.startsWith("/register") && !pathname.startsWith("/tools/developer-zone/checklist");
   const [permissionOpen, setPermissionOpen] = useState(false);
   const [privacyLauncherVisible, setPrivacyLauncherVisible] = useState(
     () => localStorage.getItem("savitri-hide-privacy-launcher") !== "true"

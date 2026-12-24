@@ -2,12 +2,16 @@ import { Outlet, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import Navbar from "./Navbar.jsx";
 import Footer from "./Footer.jsx";
-import ExperienceSwitcher from "./ExperienceSwitcher.jsx";
 import BottomNavigation from "./BottomNavigation.jsx";
 import SitePageCanvas from "./SitePageCanvas.jsx";
+import { useSiteConfig } from "../../context/SiteConfigContext.jsx";
 
 export default function Layout({ onOpenPermissions }) {
   const { pathname, hash } = useLocation();
+  const { chrome } = useSiteConfig();
+  const primary = chrome?.primaryNav || {};
+  const headerSpace = primary.enabled === false || pathname === "/reels" || pathname === "/games/hit-machar" || pathname === "/games/modi-dash" ? 0 :
+    (Number(primary.height) || 64) + (Number(primary.topOffset) || 0);
   const isReels = pathname === "/reels";
   const isHitMachar = pathname === "/games/hit-machar";
   const isImmersiveGame = isHitMachar || pathname === "/games/modi-dash";
@@ -17,8 +21,7 @@ export default function Layout({ onOpenPermissions }) {
   return (
     <div style={{ minHeight:"100vh", display:"flex", flexDirection:"column" }}>
       {!isReels && !isImmersiveGame && <Navbar />}
-      {pathname !== "/" && !isReels && !isImmersiveGame && <ExperienceSwitcher />}
-      <main style={{ flex:1, paddingTop:0, paddingBottom:isReels || isImmersiveGame ? 0 : "calc(86px + env(safe-area-inset-bottom,0px))" }}><SitePageCanvas><Outlet /></SitePageCanvas></main>
+      <main style={{ flex:"0 0 auto", paddingTop:headerSpace }}><SitePageCanvas><Outlet /></SitePageCanvas></main>
       {!isReels && !isImmersiveGame && <Footer onOpenPermissions={onOpenPermissions} />}
       <BottomNavigation hidden={isReels || isImmersiveGame} />
     </div>

@@ -1,7 +1,6 @@
 import { Component, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, Home, Gamepad2 } from "lucide-react";
-import ExperienceSwitcher from "../layout/ExperienceSwitcher.jsx";
 import ALIAAgent from "../ui/ALIAAgent.jsx";
 import { useCity } from "../../context/CityContext.jsx";
 import { productAPI } from "../../services/api.js";
@@ -42,7 +41,9 @@ export default function HomeExperience() {
   const { city } = useCity();
   const siteConfig = useSiteConfig();
   const home = { eyebrow: "SAVITRI LIVINGS · LIFESTYLE · LIVING · MORE", title: "Everyday living,\nthoughtfully brought together.", description: "Discover the things you love, find your next home in Kolkata and explore new opportunities.", primaryLabel: "Explore Savitri Livings", primaryUrl: "/mall", secondaryLabel: "Find a home", secondaryUrl: "/living", ...(siteConfig.homepage || {}) };
-  const sections = (Array.isArray(home.sections) && home.sections.length ? home.sections : defaultSections).filter((section) => section.enabled !== false).slice().sort((a, b) => a.key === "hero" ? 1 : b.key === "hero" ? -1 : (Number(a.order) || 0) - (Number(b.order) || 0));
+  const configuredSections = Array.isArray(home.sections) && home.sections.length ? home.sections : defaultSections;
+  const sections = (configuredSections.some((section) => section.key === "livings-ai") ? configuredSections : [defaultSections[0], ...configuredSections])
+    .filter((section) => section.enabled !== false).slice().sort((a, b) => a.key === "hero" ? 1 : b.key === "hero" ? -1 : (Number(a.order) || 0) - (Number(b.order) || 0));
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
 
@@ -75,7 +76,6 @@ export default function HomeExperience() {
   };
 
   return <main className="sl-homepage sl-home-v2">
-    <ExperienceSwitcher homepage />
     <div className="sl-home-ordered-sections">{sections.map((section) => <HomeSectionGuard key={section.key} title={section.title}>{renderSection(section)}</HomeSectionGuard>)}</div>
   </main>;
 }

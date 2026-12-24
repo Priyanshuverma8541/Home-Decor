@@ -24,6 +24,11 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
   const [saveConversation, setSaveConversation] = useState(() => localStorage.getItem("sl_ai_learning_consent") === "true");
   const [requestPending, setRequestPending] = useState(false);
   const [liveOpen, setLiveOpen] = useState(false);
+  const [cameraOn, setCameraOn] = useState(false);
+  const [cameraBusy, setCameraBusy] = useState(false);
+  const cameraStream = useRef(null);
+  const cameraVideo = useRef(null);
+  const cameraRequest = useRef(0);
   const recognitionRef = useRef(null);
   const startRecognitionRef = useRef(null);
   const voiceActiveRef = useRef(false);
@@ -36,7 +41,10 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
     livingsAIAPI.publicConfig().then(({ data }) => { if (active) setConfig((current) => ({ ...current, ...(data.config || {}) })); }).catch(() => {});
     return () => { active = false; };
   }, []);
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [messages, status]);
+  useEffect(() => {
+    const list = endRef.current?.parentElement;
+    if (list && messages.length) list.scrollTop = list.scrollHeight;
+  }, [messages, status]);
   const engagement = useAliaEngagement({ waiting: requestPending, speaking: status === "speaking", preparing: status === "thinking" && !requestPending, voice: voiceActiveRef.current, config });
   const thinkingLabel = engagement.label;
   const stageStatus = engagement.phase === ALIA_PHASE.SPEAKING ? "speaking" : engagement.phase === ALIA_PHASE.THINKING ? "thinking" : status;
@@ -108,6 +116,29 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
   };
   const submit = (event) => { event.preventDefault(); send(query, { speakReply: voiceActiveRef.current }); };
   useEffect(() => () => { voiceActiveRef.current = false; recognitionRef.current?.stop(); cancelAliaSpeech(); }, []);
+  useEffect(() => {
+    if (cameraOn && cameraVideo.current) cameraVideo.current.srcObject = cameraStream.current;
+  }, [cameraOn]);
+  useEffect(() => () => {
+    cameraRequest.current += 1;
+    cameraStream.current?.getTracks().forEach((track) => track.stop());
+  }, []);
+  const toggleCamera = async () => {
+    if (cameraOn) {
+      cameraRequest.current += 1;
+      cameraStream.current?.getTracks().forEach((track) => track.stop());
+      cameraStream.current = null; setCameraOn(false); return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) { setError("Camera preview is unavailable in this browser."); return; }
+    const request = ++cameraRequest.current;
+    setCameraBusy(true); setError("");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video:true, audio:false });
+      if (request !== cameraRequest.current) { stream.getTracks().forEach((track) => track.stop()); return; }
+      cameraStream.current = stream; setCameraOn(true);
+    } catch { setError("Camera access was unavailable. You can continue chatting without it."); }
+    finally { setCameraBusy(false); }
+  };
 
   if (config.enabled === false || config.homepageEnabled === false) return null;
   const name = config.displayName || "ALIA";
@@ -125,13 +156,18 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
         <div className={`alia-home-presence is-${status}`}><span className="alia-presence-dot" />{status === "listening" ? "Listening to you" : status === "thinking" ? `${name} is thinking` : status === "speaking" ? `${name} is speaking` : `${name} is here`}</div>
         <div className={`alia-avatar-frame is-${status}`}>
           <div className="alia-avatar-aura" />
-          <Suspense fallback={<div className="alia-avatar-loading" aria-hidden="true"/>}><ALIAAvatarStage state={stageStatus} config={config} className="alia-avatar-compact-stage" compact text={latestReply} voiceRate={config.voiceRate} /></Suspense>
+          <Suspense fallback={<div className="alia-avatar-loading" aria-hidden="true"/>}><ALIAAvatarStage state={stageStatus} config={config} className="alia-avatar-compact-stage" text={latestReply} voiceRate={config.voiceRate} /></Suspense>
           <div className="alia-avatar-label"><b>{name}</b><span>AI ASSISTANT</span></div>
           <div className="alia-voice-wave" aria-hidden="true">{Array.from({ length: 19 }, (_, index) => <i key={index} style={{ "--bar": (index % 5) + 1 }} />)}</div>
         </div>
       </div>
       <div className="alia-conversation">
         <header className="alia-conversation-head"><div><span className="alia-conversation-symbol"><Bot size={18} /></span><div><strong>Talk to {name}</strong><small>Ask anything about Savitri Livings</small></div></div><span className="alia-online"><i /> READY</span></header>
+        <div className="alia-self-preview">
+          {cameraOn && <video ref={cameraVideo} autoPlay playsInline muted aria-label="Your local camera preview"/>}
+          <div><strong>Your camera</strong><small>Optional local preview · video stays on this device</small></div>
+          <button type="button" onClick={toggleCamera} disabled={cameraBusy}><Video size={15}/>{cameraBusy ? "Starting…" : cameraOn ? "Turn off" : "Enable"}</button>
+        </div>
         <div className="alia-message-list" aria-live="polite">
           {!messages.length ? <div className="alia-welcome"><span className="alia-sparkle">✦</span><h2>{config.welcomeMessage || DEFAULT_CONFIG.welcomeMessage}</h2><p>We can chat about Savitri Livings, find a place to start, or explore what interests you.</p><div>{starters.map((starter) => <button type="button" key={starter} onClick={() => send(starter)}>{starter}<ArrowRight size={13} /></button>)}</div></div> : messages.map((item, index) => <article key={`${index}-${item.role}`} className={`alia-message is-${item.role}`}><span>{item.role === "assistant" ? name : "YOU"}</span><p>{item.text}</p><AliaResultActions links={item.links} proposals={item.proposals} /></article>)}
           {status === "thinking" && <div className="alia-thinking"><LoaderCircle size={14} /> {thinkingLabel}</div>}

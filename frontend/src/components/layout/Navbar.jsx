@@ -6,6 +6,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { useCity } from "../../context/CityContext.jsx";
 import NotificationButton from "../ui/NotificationButton.jsx";
 import { useSiteConfig } from "../../context/SiteConfigContext.jsx";
+import ExperienceSwitcher from "./ExperienceSwitcher.jsx";
 
 
 export default function Navbar() {
@@ -14,6 +15,7 @@ export default function Navbar() {
   const [cityMenu, setCityMenu] = useState(false);
   const [ecosystemMenu, setEcosystemMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [destinationsOpen, setDestinationsOpen] = useState(false);
   const { isAuthenticated, user, logout } = useAuth();
   const { city, selectCity, cities } = useCity();
   const siteConfig = useSiteConfig();
@@ -27,7 +29,7 @@ export default function Navbar() {
 
   if (primary.enabled === false) return null;
 
-  useEffect(() => { setOpen(false); setUserMenu(false); setCityMenu(false); setEcosystemMenu(false); }, [pathname]);
+  useEffect(() => { setOpen(false); setUserMenu(false); setCityMenu(false); setEcosystemMenu(false); setDestinationsOpen(false); }, [pathname]);
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 8);
     window.addEventListener("scroll", fn, { passive:true });
@@ -48,7 +50,13 @@ export default function Navbar() {
 
   return (
     <>
-      <header style={{
+      <header
+        onPointerEnter={(e) => { if (e.pointerType === "mouse" && window.matchMedia("(min-width: 768px)").matches) setDestinationsOpen(true); }}
+        onPointerLeave={(e) => { if (e.pointerType === "mouse" && !(e.currentTarget.contains(document.activeElement) && document.activeElement?.matches(":focus-visible"))) setDestinationsOpen(false); }}
+        onFocusCapture={(e) => { if (e.target.matches(":focus-visible")) setDestinationsOpen(true); }}
+        onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDestinationsOpen(false); }}
+        onKeyDown={(e) => { if (e.key === "Escape") setDestinationsOpen(false); }}
+        style={{
         position:primary.sticky === false ? "absolute" : "fixed", top:`${primary.topOffset || 0}px`, left:0, right:0, zIndex:100, height:`${primary.height}px`,
         // background: scrolled || open ? "rgba(26,60,52,.97)" : "transparent",
         background: primary.background,
@@ -109,6 +117,7 @@ export default function Navbar() {
 
           {/* Right side */}
           <div style={{ display:"flex", alignItems:"center", gap:6 }}>
+            <button type="button" className="mobile-destinations-toggle" aria-label="Savitri destinations" aria-expanded={destinationsOpen} onClick={() => setDestinationsOpen(!destinationsOpen)}><ChevronDown size={19}/></button>
             {primary.showNotifications !== false && <NotificationButton />}
             {/* City selector */}
             <div ref={cityRef} style={{ position:"relative" }} className="desk-nav">
@@ -182,6 +191,7 @@ export default function Navbar() {
             </button>
           </div>
         </div>
+        {destinationsOpen && <div className="nav-destinations-panel"><ExperienceSwitcher /></div>}
       </header>
 
       {/* Mobile drawer */}
@@ -284,8 +294,11 @@ export default function Navbar() {
       </AnimatePresence>
 
       <style>{`
+        .nav-destinations-panel{position:absolute;top:100%;left:0;right:0;z-index:120;box-shadow:0 12px 24px #33200d26}
+        .nav-destinations-panel .experience-switcher{margin:0!important;min-height:0}
+        .mobile-destinations-toggle{display:none;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid #ffffff55;border-radius:50%;color:inherit;background:#ffffff19;cursor:pointer}
         @media(min-width:768px){.desk-nav{display:flex!important}.mob-only{display:none!important}}
-        @media(max-width:767px){.desk-nav{display:none!important}}
+        @media(max-width:767px){.desk-nav{display:none!important}.mobile-destinations-toggle{display:flex}}
       `}</style>
     </>
   );

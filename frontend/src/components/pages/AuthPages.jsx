@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Leaf, Phone, Lock, Eye, EyeOff, User } from "lucide-react";
+import { Leaf, Phone, Mail, ArrowLeft, Lock, Eye, EyeOff, User } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 function AuthShell({ children, title, sub }) {
@@ -27,6 +27,7 @@ function AuthShell({ children, title, sub }) {
 
 export function Login() {
   const [form, setForm] = useState({ identifier:"", password:"" });
+  const [method, setMethod] = useState("phone");
   const [show, setShow] = useState(false);
   const { login, loading, isAuthenticated } = useAuth();
   const navigate  = useNavigate();
@@ -45,12 +46,18 @@ export function Login() {
 
   return (
     <AuthShell title="Welcome back" sub="Sign in to your account">
+      <Link to="/" style={{ display:"inline-flex", alignItems:"center", gap:7, color:"#f1d09b", marginBottom:16, fontSize:13 }}><ArrowLeft size={15}/> Back to Savitri Livings</Link>
+      <div role="group" aria-label="Sign-in method" style={{ display:"flex", gap:8, marginBottom:16 }}>
+        {["phone", "email"].map((m) => <button key={m} type="button" aria-pressed={method === m} onClick={() => { setMethod(m); setForm((f) => ({ ...f, identifier:"" })); }}
+          style={{ flex:1, padding:9, borderRadius:10, border:"1px solid #ffffff44", background:method === m ? "#e7c489" : "transparent", color:method === m ? "#352414" : "white", cursor:"pointer" }}>
+          {m === "phone" ? "Phone number" : "Email address"}</button>)}
+      </div>
       <form onSubmit={submit} style={{ display:"flex", flexDirection:"column", gap:14 }}>
         <div>
-          <label style={{ display:"block", fontSize:"0.7rem", fontWeight:500, color:"rgba(255,255,255,.5)", textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:6 }}>Phone or Email</label>
+          <label htmlFor="login-identifier" style={{ display:"block", fontSize:"0.7rem", fontWeight:500, color:"rgba(255,255,255,.5)", textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:6 }}>{method === "phone" ? "Phone number" : "Email address"}</label>
           <div style={{ position:"relative" }}>
-            <Phone style={{ position:"absolute", left:12, top:"50%", transform:"translateY(-50%)", width:14, height:14, color:"rgba(255,255,255,.3)", pointerEvents:"none" }}/>
-            <input type="text" required autoComplete="username" placeholder="6207855397"
+            {method === "phone" ? <Phone style={{ position:"absolute", left:12, top:"50%", transform:"translateY(-50%)", width:14, height:14, color:"rgba(255,255,255,.3)", pointerEvents:"none" }}/> : <Mail style={{ position:"absolute", left:12, top:"50%", transform:"translateY(-50%)", width:14, height:14, color:"rgba(255,255,255,.3)", pointerEvents:"none" }}/>}
+            <input id="login-identifier" type={method === "phone" ? "tel" : "email"} required autoComplete="username" placeholder={method === "phone" ? "Enter phone number" : "you@example.com"}
               style={{ width:"100%", height:46, paddingLeft:38, paddingRight:14, borderRadius:"0.75rem", border:"1px solid rgba(255,255,255,.15)", background:"rgba(255,255,255,.08)", color:"white", fontSize:"16px", fontFamily:"'DM Sans',sans-serif", outline:"none" }}
               value={form.identifier} onChange={fi("identifier")}/>
           </div>
@@ -80,7 +87,7 @@ export function Login() {
 }
 
 export function Register() {
-  const [form, setForm] = useState({ fullName:"", phone:"", password:"", city:"" });
+  const [form, setForm] = useState({ fullName:"", phone:"", email:"", password:"", city:"" });
   const [show, setShow] = useState(false);
   const { register, loading, isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -90,7 +97,7 @@ export function Register() {
   const submit = async (e) => {
     e.preventDefault();
     if (form.password.length < 6) { return; }
-    const r = await register(form);
+    const r = await register({ ...form, email:form.email.trim() || undefined });
     if (r.success) navigate("/");
   };
 
@@ -100,12 +107,13 @@ export function Register() {
     <AuthShell title="Create account" sub="Join Savitri Livings">
       <form onSubmit={submit} style={{ display:"flex", flexDirection:"column", gap:12 }}>
         {[{ k:"fullName",l:"Full Name",Icon:User,t:"text",a:"name",ph:"Priya Sharma" },
-          { k:"phone",   l:"Phone",    Icon:Phone,t:"tel", a:"tel",ph:"9876543210"  }].map(({ k,l,Icon,t,a,ph }) => (
+          { k:"phone",   l:"Phone",    Icon:Phone,t:"tel", a:"tel",ph:"9876543210"  },
+          { k:"email", l:"Email (optional)", Icon:Mail,t:"email",a:"email",ph:"you@example.com" }].map(({ k,l,Icon,t,a,ph }) => (
           <div key={k}>
             <label style={{ display:"block", fontSize:"0.7rem", fontWeight:500, color:"rgba(255,255,255,.5)", textTransform:"uppercase", letterSpacing:"0.1em", marginBottom:6 }}>{l}</label>
             <div style={{ position:"relative" }}>
               <Icon style={{ position:"absolute", left:12, top:"50%", transform:"translateY(-50%)", width:14, height:14, color:"rgba(255,255,255,.3)", pointerEvents:"none" }}/>
-              <input type={t} required autoComplete={a} placeholder={ph}
+              <input type={t} required={k !== "email"} autoComplete={a} placeholder={ph}
                 style={{ width:"100%", height:46, paddingLeft:38, paddingRight:14, borderRadius:"0.75rem", border:"1px solid rgba(255,255,255,.15)", background:"rgba(255,255,255,.08)", color:"white", fontSize:"16px", fontFamily:"'DM Sans',sans-serif", outline:"none" }}
                 value={form[k]} onChange={fi(k)}/>
             </div>

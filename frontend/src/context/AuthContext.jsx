@@ -215,9 +215,15 @@ export function AuthProvider({ children }) {
     setUser(nextUser);
     return nextUser;
   }, []);
+  const updateProfile = useCallback(async (profile) => {
+    const { data } = await authAPI.updateProfile(profile);
+    localStorage.setItem("sl_user", JSON.stringify(data.user));
+    setUser(data.user);
+    return data.user;
+  }, []);
 
   return (
-    <Ctx.Provider value={{ user, token, isAuthenticated, loading, login, register, logout, refreshUser }}>
+    <Ctx.Provider value={{ user, token, isAuthenticated, loading, login, register, logout, refreshUser, updateProfile }}>
       {children}
     </Ctx.Provider>
   );
