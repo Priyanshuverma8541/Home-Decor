@@ -137,42 +137,12 @@ export default function PageRenderer({ Navbar, Footer }) {
   useEffect(() => {
     if (!page) return;
     const seo = page.seo || {};
-    const previousTitle = document.title;
-    const metaSpecs = [
-      ["description", "name"], ["keywords", "name"], ["robots", "name"],
-      ["og:title", "property"], ["og:description", "property"], ["og:image", "property"],
-    ];
-    const previousMeta = metaSpecs.map(([name, attribute]) => ({
-      name,
-      attribute,
-      tag: document.head.querySelector(`meta[${attribute}="${name}"]`),
-      content: document.head.querySelector(`meta[${attribute}="${name}"]`)?.getAttribute("content"),
-    }));
-    const previousCanonical = document.head.querySelector('link[rel="canonical"]');
-    const previousCanonicalUrl = previousCanonical?.getAttribute("href");
-    document.title = seo.title || page.name || "Savitri Livings";
-    setMeta("description", seo.description || page.description || "");
-    setMeta("keywords", seo.keywords || "");
-    setMeta("robots", previewToken ? "noindex,nofollow" : seo.robots || "index,follow");
-    setMeta("og:title", seo.ogTitle || seo.title || page.name || "", "property");
-    setMeta("og:description", seo.ogDescription || seo.description || page.description || "", "property");
-    setMeta("og:image", seo.ogImage || "", "property");
-    const canonical = getCanonicalLink();
-    if (seo.canonicalUrl && !previewToken) canonical.href = safeHref(seo.canonicalUrl);
-    else canonical.removeAttribute("href");
-    return () => {
-      document.title = previousTitle;
-      for (const item of previousMeta) {
-        const tag = document.head.querySelector(`meta[${item.attribute}="${item.name}"]`);
-        if (!item.tag) tag?.remove();
-        else if (item.content === null) tag?.removeAttribute("content");
-        else tag?.setAttribute("content", item.content);
-      }
-      const canonicalTag = document.head.querySelector('link[rel="canonical"]');
-      if (!previousCanonical) canonicalTag?.remove();
-      else if (previousCanonicalUrl) canonicalTag.href = previousCanonicalUrl;
-      else canonicalTag?.removeAttribute("href");
-    };
+    const path = window.location.pathname;
+    window.dispatchEvent(new CustomEvent("savitri:seo", { detail:{ path, seo:{
+      ...seo, title:seo.title || page.name, description:seo.description || page.description,
+      image:seo.ogImage, robots:previewToken ? "noindex,nofollow" : seo.robots
+    } } }));
+    return () => window.dispatchEvent(new CustomEvent("savitri:seo", { detail:{ path, seo:null } }));
   }, [page, previewToken]);
 
   if (loading) return <div style={{ minHeight:"100vh", display:"grid", placeItems:"center", color:"#6b5040" }}>Loading page…</div>;

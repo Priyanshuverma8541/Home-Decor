@@ -26,6 +26,7 @@ import {
   Zap,
 } from "lucide-react";
 import { privacyAPI, settingsAPI } from "../../services/api.js";
+import { analyticsConsentKey } from "../../seo/Analytics.jsx";
 
 const getPrivacySubjectId = () => {
   let subjectId = localStorage.getItem("savitri-privacy-subject");
@@ -74,6 +75,7 @@ const getInitialPermissions = () => {
 };
 
 export default function PermissionCenter({ open, onClose }) {
+  const [analyticsAllowed, setAnalyticsAllowed] = useState(() => localStorage.getItem(analyticsConsentKey) === "granted");
   const [capabilities, setCapabilities] = useState([]);
   const [permissions, setPermissions] = useState(getInitialPermissions());
   const [loading, setLoading] = useState(true);
@@ -170,6 +172,13 @@ export default function PermissionCenter({ open, onClose }) {
           <p style={{ color: "#5c4a32", lineHeight: 1.7, marginTop: 8, marginBottom: 20 }}>
             Choose whether Savitri Livings may use each capability when a related feature is used. Browser prompts appear only when a feature needs them; this choice does not itself grant operating-system access.
           </p>
+          {import.meta.env.VITE_GA4_MEASUREMENT_ID && <label style={{ display:"flex", alignItems:"center", gap:10, padding:"12px 0", color:"#493328" }}>
+            <input type="checkbox" checked={analyticsAllowed} onChange={(e) => {
+              setAnalyticsAllowed(e.target.checked);
+              localStorage.setItem(analyticsConsentKey, e.target.checked ? "granted" : "denied");
+              window.dispatchEvent(new Event("savitri-analytics-consent"));
+            }}/> Allow Google Analytics to measure page visits
+          </label>}
 
           {loading ? (
             <div style={{ color: "#5c4a32", padding: "0.5rem 0" }}>Loading capability catalog…</div>

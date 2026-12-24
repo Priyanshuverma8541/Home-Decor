@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --port 5176",
     "build": "npm run typecheck:archana && vite build",
+    "postbuild": "node scripts/generate-seo.mjs",
     "preview": "vite preview --port 5176",
     "typecheck:archana": "tsc -p tsconfig.archana.json"
   },

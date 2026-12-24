@@ -13,7 +13,6 @@ const experiences = [
 ];
 
 export default function ExplorerLanding() {
-  useEffect(() => { document.title = "SL Explorer | Discover · Connect · Grow"; }, []);
   return <div className="explorer-page">
     <main>
       <section className="explorer-hero">

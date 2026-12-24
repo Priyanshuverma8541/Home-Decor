@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /account
+Disallow: /cart
+Disallow: /login
+Disallow: /register
+Sitemap: https://home-decor-inky.vercel.app/sitemap.xml

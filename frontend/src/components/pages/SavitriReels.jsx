@@ -17,7 +17,7 @@ export default function SavitriReels() {
   const [active, setActive] = useState(0); const [heart, setHeart] = useState(null); const feedRef = useRef(null); const itemRefs = useRef([]); const heartTimer = useRef();
   const isAdmin = user?.role === "admin";
   const load = useCallback(async () => { try { const data = await request("/"); setReels(data.reels || []); if (isAdmin) { const queue = await request("/pending"); setPending(queue.reels || []); } setError(""); } catch (e) { setError(e.message); } finally { setLoading(false); } }, [isAdmin]);
-  useEffect(() => { document.title = "Savitri Reels"; load(); return () => clearTimeout(heartTimer.current); }, [load]);
+  useEffect(() => { load(); return () => clearTimeout(heartTimer.current); }, [load]);
   useEffect(() => {
     const root = feedRef.current; if (!root) return;
     const observer = new IntersectionObserver((entries) => entries.forEach((entry) => { if (entry.isIntersecting && entry.intersectionRatio >= 0.65) setActive(Number(entry.target.dataset.index)); }), { root, threshold: [0.65] });

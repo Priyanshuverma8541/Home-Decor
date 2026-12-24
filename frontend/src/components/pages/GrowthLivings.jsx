@@ -45,7 +45,6 @@ export default function GrowthLivings() {
     growthLivingsAPI.settings().then(({ data }) => { if (active && data.settings) { const products = { ...defaults.products, ...data.settings.products }; if (!products.resume.url) products.resume.url = "/portfolio-builder"; if (products.resume.status === "in-development") products.resume.status = "active"; setSettings((current) => ({ ...current, ...data.settings, products })); } }).catch(() => { if (active) setError("Live product settings could not be reached. Showing the published default overview."); });
     return () => { active = false; };
   }, []);
-  useEffect(() => { document.title = `${settings.title || "Growth Livings"} | Savitri Livings`; }, [settings.title]);
 
   const products = [
     { key: "resume", Icon: Building2, preview: <ResumePreview />, eyebrow: "RESUME / PORTFOLIO", product: settings.products.resume },

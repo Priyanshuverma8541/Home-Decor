@@ -32,7 +32,7 @@
   background: #473528;
   color: #fffaf2;
 }
-.sl-v2-hero > img {
+.sl-v2-hero > picture > img {
   position: absolute;
   inset: 0;
   z-index: -2;
@@ -742,7 +742,7 @@
     min-height: 335px;
     margin-top: 4px;
   }
-  .sl-v2-hero > img {
+  .sl-v2-hero > picture > img {
     object-position: 60% center;
   }
   .sl-v2-hero-shade {

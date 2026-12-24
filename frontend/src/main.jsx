@@ -4,6 +4,7 @@ import { Toaster }     from "react-hot-toast";
 import App             from "./App.jsx";
 import { SiteConfigProvider } from "./context/SiteConfigContext.jsx";
 import "./index.css";
+import "./seo/brand.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

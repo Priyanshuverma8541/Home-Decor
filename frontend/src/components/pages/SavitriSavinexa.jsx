@@ -22,7 +22,6 @@ export default function SavitriSavinexa() {
     return () => { active = false; };
   }, [reloadKey]);
 
-  useEffect(() => { const oldTitle = document.title; document.title = "Careers · Savitri Livings × Savinexa"; return () => { document.title = oldTitle; }; }, []);
 
   useEffect(() => {
     const role = new URLSearchParams(window.location.search).get("role");

@@ -29,35 +29,39 @@ import Footer from "./components/layout/Footer.jsx";
 import PageRenderer from "./components/pages/PageRenderer.jsx";
 import SavinexaRedirect from "./components/pages/SavinexaRedirect.jsx";
 import Tools from "./components/pages/Tools.jsx";
-import MallExperience from "./components/pages/MallExperience.jsx";
+const MallExperience = lazy(() => import("./components/pages/MallExperience.jsx"));
 import EngagementPrompts from "./components/ui/EngagementPrompts.jsx";
 import AudienceTracker from "./components/ui/AudienceTracker.jsx";
 import PersonalizationExperience from "./components/ui/PersonalizationExperience.jsx";
-import DeveloperZone from "./components/pages/DeveloperZone.jsx";
-import ChecklistEditor from "./components/pages/ChecklistEditor.jsx";
-import GrowthLivings from "./components/pages/GrowthLivings.jsx";
-import ExplorerLanding from "./components/pages/ExplorerLanding.jsx";
-import PortfolioBuilder from "./components/pages/PortfolioBuilder.jsx";
-import Development from "./components/pages/Development.jsx";
-import Games from "./components/pages/Games.jsx";
-import LivingsAI from "./components/pages/LivingsAI.jsx";
-import CareerGrowth from "./components/pages/CareerGrowth.jsx";
-import AutomationHub from "./components/pages/AutomationHub.jsx";
-import SkillUp from "./components/pages/SkillUp.jsx";
-import Earn from "./components/pages/Earn.jsx";
-import Wallet from "./components/pages/Wallet.jsx";
-import Transport from "./components/pages/Transport.jsx";
+const DeveloperZone = lazy(() => import("./components/pages/DeveloperZone.jsx"));
+const ChecklistEditor = lazy(() => import("./components/pages/ChecklistEditor.jsx"));
+const GrowthLivings = lazy(() => import("./components/pages/GrowthLivings.jsx"));
+const ExplorerLanding = lazy(() => import("./components/pages/ExplorerLanding.jsx"));
+const PortfolioBuilder = lazy(() => import("./components/pages/PortfolioBuilder.jsx"));
+const Development = lazy(() => import("./components/pages/Development.jsx"));
+const Games = lazy(() => import("./components/pages/Games.jsx"));
+const LivingsAI = lazy(() => import("./components/pages/LivingsAI.jsx"));
+const CareerGrowth = lazy(() => import("./components/pages/CareerGrowth.jsx"));
+const AutomationHub = lazy(() => import("./components/pages/AutomationHub.jsx"));
+const SkillUp = lazy(() => import("./components/pages/SkillUp.jsx"));
+const Earn = lazy(() => import("./components/pages/Earn.jsx"));
+const Wallet = lazy(() => import("./components/pages/Wallet.jsx"));
+const Transport = lazy(() => import("./components/pages/Transport.jsx"));
 import ModuleProductRoute from "./components/pages/ModuleProductRoute.jsx";
-import DeveloperDashboard from "./components/pages/DeveloperDashboard.jsx";
-import BuildHub from "./components/pages/BuildHub.jsx";
-import LivingProperties from "./components/pages/LivingProperties.jsx";
+const DeveloperDashboard = lazy(() => import("./components/pages/DeveloperDashboard.jsx"));
+const BuildHub = lazy(() => import("./components/pages/BuildHub.jsx"));
+const LivingProperties = lazy(() => import("./components/pages/LivingProperties.jsx"));
 import SavitriSavinexa from "./components/pages/SavitriSavinexa.jsx";
-import SavitriReels from "./components/pages/SavitriReels.jsx";
+const SavitriReels = lazy(() => import("./components/pages/SavitriReels.jsx"));
 import HitMacharPage from "./components/pages/HitMacharPage.jsx";
-import MyCRM from "./components/pages/MyCRM.jsx";
-import BusinessCRM, { PublicCareerSite, PublicCRMForm } from "./components/pages/BusinessCRM.jsx";
+const MyCRM = lazy(() => import("./components/pages/MyCRM.jsx"));
+const BusinessCRM = lazy(() => import("./components/pages/BusinessCRM.jsx"));
+const PublicCareerSite = lazy(() => import("./components/pages/BusinessCRM.jsx").then(m => ({ default:m.PublicCareerSite })));
+const PublicCRMForm = lazy(() => import("./components/pages/BusinessCRM.jsx").then(m => ({ default:m.PublicCRMForm })));
 import SitePageCanvas from "./components/layout/SitePageCanvas.jsx";
 import { useSiteConfig } from "./context/SiteConfigContext.jsx";
+import RouteSeo from "./seo/RouteSeo.jsx";
+import Analytics from "./seo/Analytics.jsx";
 const ModiDash = lazy(() => import("./components/pages/ModiDash.jsx"));
 const MediaDownloader = lazy(() => import("./components/pages/MediaDownloader.jsx"));
 const ArchanaPortfolio = lazy(() => import("./portfolio/archana/App.tsx"));
@@ -104,7 +108,10 @@ function AppShell() {
 
   return (
     <>
+      <RouteSeo />
+      <Analytics />
       <WebMCPProvider />
+      <Suspense fallback={<div role="status" style={{ padding:24 }}>Loading Savitri Livings…</div>}>
       <Routes>
         <Route element={<Layout onOpenPermissions={() => setPermissionOpen(true)} />}>
           <Route index element={<HomeGuard><Home /></HomeGuard>} />
@@ -160,6 +167,7 @@ function AppShell() {
         <Route path="register" element={<SitePageCanvas><Register /></SitePageCanvas>} />
         <Route path="p/:slug" element={<SitePageCanvas><PageRenderer Navbar={Navbar} Footer={Footer} /></SitePageCanvas>} />
       </Routes>
+      </Suspense>
 
       {showLivingsAILauncher && !hiddenElements.includes("ai-launcher") && <Link to="/livings-ai" state={{ from: pathname }} aria-label="Open ALIA" style={{ position:"fixed", right:18, bottom:"calc(150px + env(safe-area-inset-bottom,0px))", zIndex:80, display:"flex", alignItems:"center", gap:8, minHeight:44, padding:"0 15px", border:"1px solid rgba(244,206,124,.55)", borderRadius:999, background:"linear-gradient(135deg,#315443,#1a3c34)", boxShadow:"0 12px 28px rgba(26,60,52,.28)", color:"white", textDecoration:"none", fontSize:13, fontWeight:700 }}><Sparkles size={16} color="#f4ce7c"/>Talk to ALIA</Link>}
 

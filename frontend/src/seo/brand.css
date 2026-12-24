@@ -1,0 +1,12 @@
+.sl-brand-intro{width:min(1480px,calc(100% - 36px));margin:0 auto;padding:clamp(22px,4vw,50px) clamp(12px,3vw,40px) 0;color:#493328}
+.sl-brand-intro>p{margin:0 0 5px;color:#805c32;font:700 .72rem/1.5 'DM Sans',sans-serif;letter-spacing:.09em;text-transform:uppercase}
+.sl-brand-intro h1{margin:0;font:600 clamp(2.1rem,5vw,4.4rem)/1.04 'Cormorant Garamond',Georgia,serif;letter-spacing:-.035em}
+.sl-brand-intro>span{display:inline-block;margin:8px 14px 0 0;color:#715c43;font-size:clamp(.9rem,2vw,1.15rem)}
+.sl-brand-intro a{display:inline-flex;align-items:center;gap:6px;color:#80551f;font-weight:700;font-size:.85rem}
+.sl-ecosystem-architecture{max-width:1080px;margin:3.5rem auto;text-align:left}
+.sl-ecosystem-architecture h2{font-size:clamp(1.8rem,4vw,2.6rem);margin-bottom:16px}
+.sl-ecosystem-architecture>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
+.sl-ecosystem-architecture a{display:grid;gap:6px;padding:18px;border:1px solid #e4d0b5;border-radius:16px;background:#fffdf8;color:#493328}
+.sl-ecosystem-architecture a strong{font:600 1.4rem Georgia,serif}.sl-ecosystem-architecture a span{font-size:.87rem;color:#6e573a;line-height:1.5}.sl-ecosystem-architecture a svg{color:#9d6a27}
+.sl-ecosystem-architecture a:hover{border-color:#ad8044}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}

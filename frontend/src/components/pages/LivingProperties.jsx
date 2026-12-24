@@ -65,7 +65,6 @@ export default function LivingProperties() {
     finally { setSending(false); }
   };
 
-  useEffect(() => { const oldTitle = document.title; document.title = "Living in Kolkata | Savitri Livings"; return () => { document.title = oldTitle; }; }, []);
 
   return <main className="sl-living-page">
     <section className="sl-living-hero"><img src={propertyHero} alt="Contemporary Kolkata home interior" fetchPriority="high"/><div className="sl-living-hero-shade"/><div className="sl-living-hero-copy"><span className="sl-living-kicker"><MapPin size={14}/> KOLKATA · LIVING</span><h1>Find a place<br/><em>to call your own.</em></h1><p>Explore available rentals and homes for sale in Kolkata, or share your requirements with our team.</p><div className="sl-living-hero-actions"><button type="button" onClick={() => { chooseIntent("rent"); document.getElementById("sl-property-listings")?.scrollIntoView({ behavior: "smooth" }); }}>Find a rental <ArrowRight size={15}/></button><button type="button" onClick={() => { chooseIntent("buy"); document.getElementById("sl-property-listings")?.scrollIntoView({ behavior: "smooth" }); }}>Buy a home <Building2 size={15}/></button></div></div></section>

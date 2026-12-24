@@ -14,6 +14,27 @@ const ALIAFullScreenLive = lazy(() => import("./ALIAFullScreenLive.jsx"));
 const DEFAULT_CONFIG = { enabled: true, homepageEnabled: true, displayName: ALIA_CHARACTER_IDENTITY.name, welcomeMessage: "Hi, I’m ALIA. What would you like to explore today?", avatarProfile: ALIA_CHARACTER_IDENTITY.appearance, voiceEnabled: true, voiceLanguage: "en-IN", voiceRate: 0.96, voicePitch: 1.04 };
 const starters = ["What can I do on Savitri Livings?", "Help me find something", "Where should I start?"];
 
+function DeferredAvatar(props) {
+  const target = useRef(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let idle, timer, observer;
+    const schedule = () => {
+      if ("requestIdleCallback" in window) idle = window.requestIdleCallback(() => setReady(true), { timeout:1200 });
+      else timer = window.setTimeout(() => setReady(true), 150);
+    };
+    if ("IntersectionObserver" in window) {
+      observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { observer.disconnect(); schedule(); } }, { rootMargin:"100px" });
+      observer.observe(target.current);
+    } else schedule();
+    return () => { observer?.disconnect(); if (idle) window.cancelIdleCallback(idle); if (timer) window.clearTimeout(timer); };
+  }, []);
+  return <div ref={target} className="alia-avatar-deferred">
+    {ready ? <Suspense fallback={<div className="alia-avatar-loading" aria-hidden="true"/>}><ALIAAvatarStage {...props}/></Suspense>
+      : <div className="alia-avatar-loading" role="status" aria-label="Loading ALIA avatar"/>}
+  </div>;
+}
+
 export default function ALIAAgent({ section, settings = {}, sectionStyle = {} }) {
   const navigate = useNavigate();
   const [config, setConfig] = useState(DEFAULT_CONFIG);
@@ -151,12 +172,12 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
     <div className="alia-home-main">
       <div className="alia-home-identity">
         <span className="alia-home-kicker"><Sparkles size={14} /> SAVITRI LIVINGS · YOUR AI COMPANION</span>
-        <h1 id="alia-home-title">{title}</h1>
+        <h2 id="alia-home-title">{title}</h2>
         <p>{settings.description || section?.description || "Ask a question, explore the platform, or simply say hello."}</p>
         <div className={`alia-home-presence is-${status}`}><span className="alia-presence-dot" />{status === "listening" ? "Listening to you" : status === "thinking" ? `${name} is thinking` : status === "speaking" ? `${name} is speaking` : `${name} is here`}</div>
         <div className={`alia-avatar-frame is-${status}`}>
           <div className="alia-avatar-aura" />
-          <Suspense fallback={<div className="alia-avatar-loading" aria-hidden="true"/>}><ALIAAvatarStage state={stageStatus} config={config} className="alia-avatar-compact-stage" text={latestReply} voiceRate={config.voiceRate} /></Suspense>
+          <DeferredAvatar state={stageStatus} config={config} className="alia-avatar-compact-stage" text={latestReply} voiceRate={config.voiceRate} />
           <div className="alia-avatar-label"><b>{name}</b><span>AI ASSISTANT</span></div>
           <div className="alia-voice-wave" aria-hidden="true">{Array.from({ length: 19 }, (_, index) => <i key={index} style={{ "--bar": (index % 5) + 1 }} />)}</div>
         </div>

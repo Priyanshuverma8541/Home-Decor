@@ -1,11 +1,12 @@
 import { Component, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Home, Gamepad2 } from "lucide-react";
 import ALIAAgent from "../ui/ALIAAgent.jsx";
 import { useCity } from "../../context/CityContext.jsx";
 import { productAPI } from "../../services/api.js";
 import { getProductImage } from "../../utils/productImage.js";
 import { useSiteConfig } from "../../context/SiteConfigContext.jsx";
+import { HOME_HEADING } from "../../seo/catalog.js";
 import "./HomeExperience.css";
 
 const placeholderGroups = [
@@ -24,6 +25,13 @@ const defaultSections = [
   { key: "personal", title: "What would make life easier in {city}?", eyebrow: "YOUR SAVITRI LIVINGS EXPERIENCE", description: "Find local discoveries, explore property options in Kolkata or tell us what you’re looking for.", enabled: true, order: 6, settings: { primaryLabel: "Explore your city", primaryUrl: "/explorer", secondaryLabel: "Explore Living", secondaryUrl: "/living", image: "/brand/home.png" } },
   { key: "hero", title: "Everyday living,\nthoughtfully brought together.", eyebrow: "SAVITRI LIVINGS · LIFESTYLE · LIVING · MORE", description: "Discover the things you love, find your next home in Kolkata and explore new opportunities.", enabled: true, order: 7, settings: { image: "/brand/home.png", primaryLabel: "Explore Savitri Livings", primaryUrl: "/mall", secondaryLabel: "Find a home", secondaryUrl: "/living" } },
 ];
+
+function HomeImage({ src }) {
+  const local = !src || src === "/brand/home.png";
+  return <picture>{local && <source type="image/webp" srcSet="/brand/home-640.webp 640w, /brand/home-1280.webp 1280w" sizes="100vw"/>}
+    <img src={src || "/brand/home.png"} alt="Savitri Livings showroom interior" loading="lazy" decoding="async" {...(local ? { width:1536, height:1024 } : {})}/>
+  </picture>;
+}
 
 function SectionHeading({ section, children }) {
   return <div className="sl-v2-heading"><div>{section.eyebrow && <span className="sl-home-section-eyebrow">{section.eyebrow}</span>}<h2>{section.title}</h2>{section.description && <p>{section.description}</p>}</div>{children}</div>;
@@ -55,7 +63,7 @@ export default function HomeExperience() {
 
   const picks = useMemo(() => products.filter((item) => (item.stock == null || item.stock > 0) && getProductImage(item)).slice(0, 12), [products]);
   const open = (path) => path && navigate(path);
-  const renderLinks = (items = [], variant = "") => <div className={`sl-home-link-grid ${variant}`}>{items.map((item, index) => <button type="button" className="sl-home-link-card" key={`${item.title}-${index}`} onClick={() => open(item.to || "/shop")}><span className="sl-home-link-image">{item.image && <img src={item.image} alt="" loading="lazy" />}{item.badge && <small>{item.badge}</small>}</span><strong>{item.title}</strong>{item.description && <small>{item.description}</small>}</button>)}</div>;
+  const renderLinks = (items = [], variant = "") => <div className={`sl-home-link-grid ${variant}`}>{items.map((item, index) => <Link className="sl-home-link-card" key={`${item.title}-${index}`} to={item.to || "/shop"}><span className="sl-home-link-image">{item.image && <img src={item.image} alt="" loading="lazy" decoding="async" />}{item.badge && <small>{item.badge}</small>}</span><strong>{item.title}</strong>{item.description && <small>{item.description}</small>}</Link>)}</div>;
 
   const renderSection = (section) => {
     const settings = section.settings || {};
@@ -71,11 +79,17 @@ export default function HomeExperience() {
     }
     if (section.key === "arcade") return <section key={section.key} className="sl-home-game-spotlight" style={sectionStyle}><div className="sl-home-game-copy">{section.eyebrow && <span><Gamepad2 size={15} /> {section.eyebrow}</span>}<h2>{section.title}</h2><p>{section.description}</p><button type="button" onClick={() => open(settings.buttonUrl || "/games/hit-machar")}>{settings.buttonLabel || "Play now"} <ArrowRight size={16} /></button></div><div className="sl-home-game-art" aria-hidden="true">{settings.image && <img className="sl-home-game-image" src={settings.image} alt="" loading="lazy" />}<i>🦟</i><b>✋</b><span>100 <small>KILLS</small></span></div></section>;
     if (section.key === "personal") return <section key={section.key} className="sl-home-personal" style={sectionStyle}><div>{section.eyebrow && <span className="sl-home-section-eyebrow">{section.eyebrow}</span>}<h2>{section.title.replace("{city}", city || "your city")}</h2><p>{section.description}</p><div className="sl-home-personal-actions"><button type="button" onClick={() => open(settings.primaryUrl || "/explorer")}>{settings.primaryLabel || "Explore your city"}<ArrowRight size={15} /></button><button type="button" onClick={() => open(settings.secondaryUrl || "/living")}>{settings.secondaryLabel || "Explore Living"}<Home size={15} /></button></div></div>{settings.image && <img src={settings.image} alt="" loading="lazy" />}</section>;
-    if (section.key === "hero") return <section key={section.key} className="sl-v2-hero" aria-labelledby="sl-v2-hero-title" style={sectionStyle}><img src={home.heroImage || settings.image || "/brand/home.png"} alt="Welcoming Savitri Livings home experience" loading="lazy" /><div className="sl-v2-hero-shade" /><div className="sl-v2-hero-copy">{home.eyebrow && <span className="sl-v2-eyebrow">{home.eyebrow}</span>}<h2 id="sl-v2-hero-title">{(home.title || section.title).split("\n").map((line, index) => <span key={`${line}-${index}`}>{index > 0 && <br />}{index === 1 ? <em>{line}</em> : line}</span>)}</h2><p>{home.description || section.description}</p><div><button type="button" className="sl-v2-button sl-v2-button-gold" onClick={() => open(home.primaryUrl || settings.primaryUrl || "/mall")}>{home.primaryLabel || settings.primaryLabel || "Explore Savitri Livings"}<ArrowRight size={16} /></button><button type="button" className="sl-v2-button sl-v2-button-light" onClick={() => open(home.secondaryUrl || settings.secondaryUrl || "/living")}>{home.secondaryLabel || settings.secondaryLabel || "Find a home"}<Home size={15} /></button></div></div><span className="sl-v2-hero-note"><Home size={15} /> Shop · discover · find your place</span></section>;
+    if (section.key === "hero") return <section key={section.key} className="sl-v2-hero" aria-labelledby="sl-v2-hero-title" style={sectionStyle}><HomeImage src={home.heroImage || settings.image || "/brand/home.png"}/><div className="sl-v2-hero-shade" /><div className="sl-v2-hero-copy">{home.eyebrow && <span className="sl-v2-eyebrow">{home.eyebrow}</span>}<h2 id="sl-v2-hero-title">{(home.title || section.title).split("\n").map((line, index) => <span key={`${line}-${index}`}>{index > 0 && <br />}{index === 1 ? <em>{line}</em> : line}</span>)}</h2><p>{home.description || section.description}</p><div><button type="button" className="sl-v2-button sl-v2-button-gold" onClick={() => open(home.primaryUrl || settings.primaryUrl || "/mall")}>{home.primaryLabel || settings.primaryLabel || "Explore Savitri Livings"}<ArrowRight size={16} /></button><button type="button" className="sl-v2-button sl-v2-button-light" onClick={() => open(home.secondaryUrl || settings.secondaryUrl || "/living")}>{home.secondaryLabel || settings.secondaryLabel || "Find a home"}<Home size={15} /></button></div></div><span className="sl-v2-hero-note"><Home size={15} /> Shop · discover · find your place</span></section>;
     return null;
   };
 
-  return <main className="sl-homepage sl-home-v2">
+  return <div className="sl-homepage sl-home-v2">
+    <section className="sl-brand-intro" aria-labelledby="sl-brand-heading">
+      <p>Savitri Livings – The Digital Ecosystem for Everyone</p>
+      <h1 id="sl-brand-heading">{HOME_HEADING}</h1>
+      <span>Technology Without Barriers.</span>
+      <Link to="/ecosystem">Explore the ecosystem <ArrowRight size={15}/></Link>
+    </section>
     <div className="sl-home-ordered-sections">{sections.map((section) => <HomeSectionGuard key={section.key} title={section.title}>{renderSection(section)}</HomeSectionGuard>)}</div>
-  </main>;
+  </div>;
 }

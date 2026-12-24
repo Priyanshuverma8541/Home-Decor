@@ -1,1 +1,12 @@
-{ "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }
+{
+  "functions": {
+    "api/seo.js": { "includeFiles": "dist/index.html" }
+  },
+  "routes": [
+    { "src": "/sitemap.xml", "dest": "/api/sitemap" },
+    { "src": "/sitemap-(.*)\\.xml", "dest": "/api/sitemap?part=$1" },
+    { "src": "/", "dest": "/api/seo?path=/" },
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "/api/seo?path=/$1" }
+  ]
+}

@@ -47,16 +47,6 @@ export default function SitePageCanvas({ children }) {
     return () => { live = false; };
   }, [pathname]);
   useEffect(() => {
-    const oldTitle = document.title;
-    if (page?.seo?.title) document.title = page.seo.title;
-    let descriptionMeta = document.querySelector('meta[name="description"]');
-    const originalDescription = descriptionMeta?.content;
-    const createdDescription = !descriptionMeta && Boolean(page?.seo?.description);
-    if (page?.seo?.description) { if (!descriptionMeta) { descriptionMeta = document.createElement("meta"); descriptionMeta.name = "description"; document.head.appendChild(descriptionMeta); } descriptionMeta.content = page.seo.description; }
-    let ogImage = document.querySelector('meta[property="og:image"]');
-    const originalOgImage = ogImage?.content;
-    const createdOgImage = !ogImage && Boolean(page?.seo?.image);
-    if (page?.seo?.image) { if (!ogImage) { ogImage = document.createElement("meta"); ogImage.setAttribute("property", "og:image"); document.head.appendChild(ogImage); } ogImage.content = page.seo.image; }
     const root = document.documentElement;
     if (page?.theme?.preset) root.dataset.slPageTheme = page.theme.preset;
     if (page?.theme?.primary) root.style.setProperty("--sl-page-primary", page.theme.primary);
@@ -66,8 +56,13 @@ export default function SitePageCanvas({ children }) {
     if (page?.theme?.text) root.style.setProperty("--sl-page-text", page.theme.text);
     if (page?.theme?.font) root.style.setProperty("--sl-page-font", page.theme.font);
     if (page?.theme?.radius != null) root.style.setProperty("--sl-page-radius", `${Math.max(0, Math.min(48, Number(page.theme.radius) || 0))}px`);
-    return () => { document.title = oldTitle; if (createdDescription) descriptionMeta?.remove(); else if (descriptionMeta && originalDescription != null) descriptionMeta.content = originalDescription; if (createdOgImage) ogImage?.remove(); else if (ogImage && originalOgImage != null) ogImage.content = originalOgImage; delete root.dataset.slPageTheme; ["--sl-page-primary", "--sl-page-accent", "--sl-page-background", "--sl-page-surface", "--sl-page-text", "--sl-page-font", "--sl-page-radius"].forEach((key) => root.style.removeProperty(key)); };
+    return () => { delete root.dataset.slPageTheme; ["--sl-page-primary","--sl-page-accent","--sl-page-background","--sl-page-surface","--sl-page-text","--sl-page-font","--sl-page-radius"].forEach((key) => root.style.removeProperty(key)); };
   }, [page]);
+  useEffect(() => {
+    if (!page?.seo) return;
+    window.dispatchEvent(new CustomEvent("savitri:seo", { detail:{ path:pathname, seo:page.seo } }));
+    return () => window.dispatchEvent(new CustomEvent("savitri:seo", { detail:{ path:pathname, seo:null } }));
+  }, [page, pathname]);
   if (!page || page.status !== "published") return children;
   const now = Date.now();
   const sections = [...(page.sections || [])].filter((section) => section.visible !== false && (!section.schedule?.startAt || new Date(section.schedule.startAt).getTime() <= now) && (!section.schedule?.endAt || new Date(section.schedule.endAt).getTime() >= now)).sort((a,b) => a.order - b.order).map((section) => <Section key={section.id} section={section}/>);

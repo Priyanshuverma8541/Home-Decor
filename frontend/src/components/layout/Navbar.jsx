@@ -69,7 +69,7 @@ export default function Navbar() {
           {/* Logo */}
           {primary.showLogo !== false && <Link to="/" style={{ display:"flex", alignItems:"center", gap:8, textDecoration:"none", flexShrink:0 }}>
             <div style={{ width:primary.logoSize, height:primary.logoSize, borderRadius:"50%", background:"#f5dfb8", overflow:"hidden", display:"flex", alignItems:"center", justifyContent:"center", boxShadow:"0 4px 16px rgba(26,60,52,.3)" }}>
-              {primary.logoImage && <img src={primary.logoImage} alt={`${primary.logoTitle} ${primary.logoSubtitle}`} style={{ width:"126%", height:"126%", objectFit:"cover", mixBlendMode:"multiply" }}/>}
+              {primary.logoImage && <img src={primary.logoImage === "/brand/savitri-jewellers-mark.png" ? "/brand/savitri-mark-120.webp" : primary.logoImage} alt={`${primary.logoTitle} ${primary.logoSubtitle}`} style={{ width:"126%", height:"126%", objectFit:"cover", mixBlendMode:"multiply" }}/>}
             </div>
             <div style={{ lineHeight:1.1 }}>
               <p style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"1.1rem", fontWeight:600, color:primary.textColor, margin:0 }}>{primary.logoTitle}</p>
@@ -206,7 +206,7 @@ export default function Navbar() {
               style={{ position:"fixed", top:0, right:0, bottom:0, zIndex:110, width:"82vw", maxWidth:300, background:primary.background, display:"flex", flexDirection:"column" }}>
               <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:`0 ${primary.horizontalPadding}px`, height:primary.height, borderBottom:`1px solid ${primary.borderColor}33`, flexShrink:0 }}>
                 <div style={{ display:"flex", alignItems:"center", gap:8 }}>
-                  {primary.logoImage && <img src={primary.logoImage} alt="" style={{ width:24, height:24, borderRadius:"50%", objectFit:"cover", mixBlendMode:"multiply" }}/ >}
+                  {primary.logoImage && <img src={primary.logoImage === "/brand/savitri-jewellers-mark.png" ? "/brand/savitri-mark-120.webp" : primary.logoImage} alt="" style={{ width:24, height:24, borderRadius:"50%", objectFit:"cover", mixBlendMode:"multiply" }}/ >}
                   <span style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"1.1rem", color:primary.textColor }}>{primary.logoTitle} {primary.logoSubtitle}</span>
                 </div>
                 <button onClick={() => setOpen(false)} style={{ width:30, height:30, borderRadius:"50%", border:"none", background:"rgba(255,255,255,.1)", cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>
