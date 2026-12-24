@@ -57,6 +57,7 @@ const routes = {
   "/cart": ["Shopping Cart", "Review your Savitri Livings cart.", "", true],
 };
 export const publicRoutes = Object.entries(routes).filter(([, value]) => !value[3]).map(([path]) => path);
+export const staticRoutes = Object.keys(routes).filter(path => path !== "/");
 export function normalizeSite(value) {
   try { const u = new URL(value || DEFAULT_SITE); return ["https:", "http:"].includes(u.protocol) ? u.origin : DEFAULT_SITE; }
   catch { return DEFAULT_SITE; }

@@ -1,12 +1,27 @@
 {
-  "functions": {
-    "api/seo.js": { "includeFiles": "dist/index.html" }
-  },
   "routes": [
-    { "src": "/sitemap.xml", "dest": "/api/sitemap" },
-    { "src": "/sitemap-(.*)\\.xml", "dest": "/api/sitemap?part=$1" },
-    { "src": "/", "dest": "/api/seo?path=/" },
-    { "handle": "filesystem" },
-    { "src": "/(.*)", "dest": "/api/seo?path=/$1" }
+    {
+      "src": "^/sitemap\\.xml$",
+      "dest": "/api/sitemap"
+    },
+    {
+      "src": "^/sitemap-(.*)\\.xml$",
+      "dest": "/api/sitemap?part=$1"
+    },
+    {
+      "src": "^/$",
+      "dest": "/index.html"
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "^/(ecosystem|shop|mall|living|marketplace|explorer|my-crm|business-crm|livings-ai|development|buildhub|portfolio-builder|career-growth|growth-livings|skillup|earn|automation|tools|tools/developer-zone|games|games/hit-machar|games/modi-dash|transport|marketplace/sell|media-downloader|developer|tools/developer-zone/checklists|portfolio/archana|reels|savitri-savinexa|about|contact|faqs|legal|partner-with-us|login|register|account|account/orders|account/wallet|cart)$",
+      "dest": "/seo-pages/$1.html"
+    },
+    {
+      "src": "^/(.*)$",
+      "dest": "/index.html"
+    }
   ]
 }
