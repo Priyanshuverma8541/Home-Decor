@@ -1,193 +1,207 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Camera, CameraOff, ChevronDown, CircleAlert, Mic, MicOff, Minimize2, Send, Sparkles, Video, Volume2, X } from "lucide-react";
+import { ArrowUp, Camera, CameraOff, Expand, Mic, MicOff, Minimize2, Sparkles, Square, Volume2, X } from "lucide-react";
 import { aliaConversation } from "../../alia/aliaClient.js";
 import AliaResultActions from "../../alia/AliaResultActions.jsx";
 import { cancelAliaSpeech, prepareAliaVoice, speakAlia } from "../../alia-avatar/aliaSpeech.js";
-import { ALIA_PHASE, useAliaEngagement } from "../../alia-avatar/useAliaEngagement.js";
 import ALIAAvatarStage from "./ALIAAvatarStage.jsx";
 import "./ALIAFullScreenLive.css";
 
-const initialMessage = { role: "assistant", text: "Hi, I’m ALIA. I’m here with you. What would you like to explore?" };
+const greeting = "Hi, I’m ALIA, your Savitri Livings assistant. What can I help you with today?";
 
 export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
-  const [state, setState] = useState("idle");
-  const [camera, setCamera] = useState(null);
-  const [cameraPaused, setCameraPaused] = useState(false);
-  const [micActive, setMicActive] = useState(false);
+  const name = config.displayName || "ALIA";
+  const [messages, setMessages] = useState([{ role:"assistant", text:config.welcomeMessage || greeting }]);
   const [draft, setDraft] = useState("");
-  const [messages, setMessages] = useState([initialMessage]);
+  const [phase, setPhase] = useState("idle");
+  const [expanded, setExpanded] = useState(false);
+  const [mic, setMic] = useState(false);
+  const [camera, setCamera] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const engagement = useAliaEngagement({ waiting: busy, speaking: state === "speaking", preparing: state === "thinking" && !busy, voice: micActive, config });
-  const stageState = engagement.phase === ALIA_PHASE.SPEAKING ? "speaking" : engagement.phase === ALIA_PHASE.THINKING ? "thinking" : state;
-  const videoRef = useRef(null);
-  const recognitionRef = useRef(null);
-  const busyRef = useRef(false);
-  const cameraRef = useRef(null);
-  const micRef = useRef(false);
-  const bottomRef = useRef(null);
-  const latestReply = [...messages].reverse().find((item) => item.role === "assistant")?.text || "";
+  const micRef = useRef(false), busyRef = useRef(false), openRef = useRef(open);
+  const recognition = useRef(null), stream = useRef(null), video = useRef(null);
+  const timer = useRef(null), session = useRef(0), list = useRef(null), input = useRef(null), dialog = useRef(null);
+  const startRef = useRef(null);
 
-  useEffect(() => { cameraRef.current = camera; }, [camera]);
-  useEffect(() => { micRef.current = micActive; }, [micActive]);
-  useEffect(() => { if (videoRef.current && camera) videoRef.current.srcObject = camera; }, [camera]);
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [messages]);
+  const stopMic = () => {
+    micRef.current = false; setMic(false);
+    clearTimeout(timer.current);
+    const current = recognition.current;
+    recognition.current = null;
+    if (current) { current.onend = null; current.abort(); }
+  };
+  const stopCamera = () => {
+    stream.current?.getTracks().forEach(track => track.stop());
+    stream.current = null; setCamera(null);
+  };
   useEffect(() => {
-    if (open) return;
-    micRef.current = false;
-    recognitionRef.current?.stop?.();
-    recognitionRef.current = null;
-    cancelAliaSpeech();
-    cameraRef.current?.getTracks().forEach((track) => track.stop());
-    cameraRef.current = null;
-    setCamera(null);
-    setCameraPaused(false);
-    setMicActive(false);
-    setState("idle");
+    openRef.current = open;
+    if (open) {
+      const desktop = window.matchMedia("(min-width: 850px)").matches;
+      setExpanded(desktop);
+      if (desktop) input.current?.focus();
+      return;
+    }
+    session.current++;
+    stopMic(); stopCamera(); cancelAliaSpeech();
+    busyRef.current = false; setBusy(false); setPhase("idle"); setExpanded(false); setError("");
   }, [open]);
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (event) => { if (event.key === "Escape") onClose?.(); };
-    window.addEventListener("keydown", onKey);
-    const oldOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = oldOverflow; };
-  }, [open, onClose]);
   useEffect(() => () => {
-    cameraRef.current?.getTracks().forEach((track) => track.stop());
-    recognitionRef.current?.stop?.();
+    openRef.current = false; session.current++;
+    clearTimeout(timer.current);
+    if (recognition.current) { recognition.current.onend = null; recognition.current.abort(); }
+    stream.current?.getTracks().forEach(track => track.stop());
     cancelAliaSpeech();
   }, []);
+  useEffect(() => { if (video.current) video.current.srcObject = camera; }, [camera, expanded]);
+  useEffect(() => { if (list.current) list.current.scrollTop = list.current.scrollHeight; }, [messages, phase, open]);
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement;
+    const key = event => {
+      if (event.key === "Escape") onClose?.();
+      if (event.key !== "Tab" || !expanded) return;
+      const elements = [...(dialog.current?.querySelectorAll("button:not(:disabled), input:not(:disabled), a[href]") || [])];
+      if (!elements.length) return;
+      if (event.shiftKey && document.activeElement === elements[0]) { event.preventDefault(); elements.at(-1).focus(); }
+      else if (!event.shiftKey && document.activeElement === elements.at(-1)) { event.preventDefault(); elements[0].focus(); }
+    };
+    const overflow = document.body.style.overflow;
+    if (expanded) document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", key);
+    return () => { window.removeEventListener("keydown", key); document.body.style.overflow = overflow; if (!openRef.current) previous?.focus?.(); };
+  }, [open, expanded, onClose]);
 
-  if (!open) return null;
-  const name = config.displayName || "ALIA";
-  const statusLabel = { idle: "Ready · Face-to-face preview", listening: "Listening…", thinking: "Thinking…", speaking: "Speaking…", interrupted: "Reply interrupted" }[state] || "Ready";
+  function resumeListening() {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => startRef.current?.(), 300);
+  }
+  function startListening() {
+    if (!openRef.current || !micRef.current || busyRef.current || recognition.current) return;
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) { stopMic(); setPhase("idle"); setError("Voice input is unavailable in this browser. You can still type."); return; }
+    const r = new Recognition();
+    r.lang = config.voiceLanguage || "en-IN"; r.continuous = false; r.interimResults = true;
+    recognition.current = r;
+    r.onstart = () => setPhase("listening");
+    r.onresult = event => {
+      const result = event.results[event.results.length - 1];
+      const text = result?.[0]?.transcript?.trim();
+      if (text) setDraft(text);
+      if (result?.isFinal && text) {
+        r.onend = null; recognition.current = null; r.stop();
+        void send(text);
+      }
+    };
+    r.onerror = event => {
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        stopMic(); setPhase("idle"); setError("Allow microphone access in your browser to talk to ALIA.");
+      } else if (!["no-speech", "aborted"].includes(event.error)) {
+        stopMic(); setPhase("idle"); setError("Voice input stopped. Try the microphone again or type.");
+      }
+    };
+    r.onend = () => {
+      if (recognition.current === r) recognition.current = null;
+      if (micRef.current && !busyRef.current) resumeListening();
+    };
+    try { r.start(); } catch { recognition.current = null; stopMic(); setPhase("idle"); setError("The microphone could not start."); }
+  }
+  startRef.current = startListening;
 
-  const stopVoice = () => {
-    micRef.current = false;
-    setMicActive(false);
-    recognitionRef.current?.stop?.();
-    recognitionRef.current = null;
-    cancelAliaSpeech();
-    setState("idle");
-  };
-
-  const speak = (text) => {
-    speakAlia(text, config, {
-      onPreparing: () => setState("thinking"),
-      onStart: () => setState("speaking"),
-      onEnd: () => { if (micRef.current) { setState("listening"); setTimeout(startMic, 260); } else setState("idle"); },
-    });
-  };
-
-  const sendMessage = async (raw) => {
+  async function send(raw) {
     const message = String(raw || "").trim();
     if (!message || busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
-    setError("");
-    setDraft("");
-    setState("thinking");
-    const history = messages.slice(-8).map((item) => ({ role: item.role === "assistant" ? "model" : "user", text: item.text }));
-    setMessages((items) => [...items, { role: "user", text: message }].slice(-14));
+    // A typed message may be sent while recognition is still listening.
+    // Stop capture before playing the reply so it cannot hear ALIA herself.
+    if (recognition.current) {
+      const current = recognition.current;
+      recognition.current = null;
+      current.onend = null;
+      current.abort();
+    }
+    cancelAliaSpeech();
+    const id = session.current;
+    busyRef.current = true; setBusy(true); setError(""); setDraft(""); setPhase("thinking");
+    const history = messages.slice(-8).map(item => ({ role:item.role === "assistant" ? "model" : "user", text:item.text }));
+    setMessages(items => [...items, { role:"user", text:message }].slice(-40));
     try {
-      const data = await aliaConversation({ message, history, pagePath: "/", mode: "face-to-face-preview", saveConversation: localStorage.getItem("sl_ai_learning_consent") === "true" });
-      const reply = data.answer || "I’m here. Could you tell me a little more?";
-      setMessages((items) => [...items, { role: "assistant", text: reply, links: data.links || [], proposals: data.proposals || [] }].slice(-14));
-      if (micRef.current) speak(reply); else setState("idle");
-    } catch (requestError) {
-      setError(requestError.response?.data?.message || "I couldn’t reach the Savitri AI service. Please try again.");
-      setState("idle");
-    } finally { busyRef.current = false; setBusy(false); }
-  };
-
-  function startMic() {
-    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Recognition) { setError("Speech recognition isn’t available here. You can still type to ALIA."); stopVoice(); return; }
-    const recognizer = new Recognition();
-    recognizer.lang = config.voiceLanguage || "en-IN";
-    recognizer.continuous = false;
-    recognizer.interimResults = true;
-    recognitionRef.current = recognizer;
-    recognizer.onstart = () => { setState("listening"); setMicActive(true); };
-    recognizer.onresult = (event) => {
-      const result = event.results[event.results.length - 1];
-      const text = result?.[0]?.transcript?.trim() || "";
-      if (text) setDraft(text);
-      if (result?.isFinal && text) { recognizer.stop(); sendMessage(text); }
-    };
-    recognizer.onerror = (event) => {
-      if (event.error === "not-allowed" || event.error === "service-not-allowed") { setError("Allow microphone access in your browser to speak with ALIA."); stopVoice(); }
-      else if (!['no-speech', 'aborted'].includes(event.error)) setError("The microphone stopped. Try again or type your message.");
-    };
-    recognizer.onend = () => { if (micRef.current && !busyRef.current && state !== "speaking") setMicActive(true); };
-    try { recognizer.start(); setMicActive(true); setState("listening"); }
-    catch { setError("The microphone couldn’t start. Check browser permissions and try again."); stopVoice(); }
+      const data = await aliaConversation({ message, history, pagePath:window.location.pathname, mode:"face-to-face", saveConversation:localStorage.getItem("sl_ai_learning_consent") === "true" });
+      if (id !== session.current || !openRef.current) return;
+      const answer = data.answer || "Could you tell me a little more?";
+      setMessages(items => [...items, { role:"assistant", text:answer, links:data.links, proposals:data.proposals }].slice(-40));
+      if (micRef.current) {
+        speakAlia(answer, config, {
+          onPreparing:() => setPhase("thinking"),
+          onStart:() => setPhase("speaking"),
+          onEnd:() => { if (micRef.current) { setPhase("listening"); resumeListening(); } else setPhase("idle"); }
+        });
+      } else setPhase("idle");
+    } catch (e) {
+      if (id !== session.current) return;
+      setError(e.response?.data?.message || "I couldn’t reach the assistant service. Please try again.");
+      setPhase("idle");
+      if (micRef.current) resumeListening();
+    } finally {
+      if (id === session.current) { busyRef.current = false; setBusy(false); }
+    }
+  }
+  function toggleMic() {
+    if (micRef.current) { stopMic(); cancelAliaSpeech(); setPhase("idle"); return; }
+    if (config.voiceEnabled === false) { setError("Voice is currently disabled by the administrator."); return; }
+    prepareAliaVoice(config); micRef.current = true; setMic(true); setExpanded(true); setError("");
+    if (!busyRef.current) startListening();
+  }
+  function interrupt() {
+    cancelAliaSpeech();
+    setPhase(micRef.current ? "listening" : "idle");
+    if (micRef.current) resumeListening();
+  }
+  async function toggleCamera() {
+    if (stream.current) { stopCamera(); return; }
+    if (!navigator.mediaDevices?.getUserMedia) { setError("Camera preview is unavailable in this browser."); return; }
+    const id = session.current;
+    try {
+      const media = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:"user" }, audio:false });
+      if (id !== session.current || !openRef.current) { media.getTracks().forEach(track => track.stop()); return; }
+      stream.current = media; setCamera(media); setExpanded(true); setError("");
+    } catch { setError("Camera access was unavailable. You can continue by voice or text."); }
   }
 
-  const toggleMic = () => {
-    if (micRef.current) { stopVoice(); return; }
-    prepareAliaVoice();
-    micRef.current = true;
-    setMicActive(true);
-    setError("");
-    startMic();
-  };
-  const toggleCamera = async () => {
-    if (camera) { camera.getTracks().forEach((track) => track.stop()); setCamera(null); setCameraPaused(false); return; }
-    if (!navigator.mediaDevices?.getUserMedia) { setError("Camera access requires a secure HTTPS page and a supported browser."); return; }
-    try { const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }); setCamera(stream); setCameraPaused(false); setError(""); }
-    catch (cameraError) { setError(cameraError.name === "NotAllowedError" ? "Camera permission was declined. ALIA can still talk by voice or text." : "The camera could not start. Check that another app isn’t using it."); }
-  };
-  const togglePause = () => {
-    if (!camera) return;
-    const next = !cameraPaused;
-    camera.getVideoTracks().forEach((track) => { track.enabled = !next; });
-    setCameraPaused(next);
-  };
-  const interrupt = () => { cancelAliaSpeech(); setState("interrupted"); setTimeout(() => setState(micRef.current ? "listening" : "idle"), 450); };
-  const endSession = () => { stopVoice(); cameraRef.current?.getTracks().forEach((track) => track.stop()); cameraRef.current = null; setCamera(null); setCameraPaused(false); onClose?.(); };
-  const submit = (event) => { event.preventDefault(); sendMessage(draft); };
-
-  return createPortal(<div className="alia-live" role="dialog" aria-modal="true" aria-label={`${name} face-to-face live mode`}>
-    <header className="alia-live-top">
-      <div className="alia-live-brand"><span className="alia-live-mark"><Sparkles size={17}/></span><span><strong>{name}</strong><small>SAVITRI LIVINGS · LIVE</small></span></div>
-      <div className={`alia-live-status is-${stageState}`}><i/>{busy ? engagement.label : statusLabel}</div>
-      <button type="button" className="alia-live-icon-btn" onClick={onClose} aria-label="Minimize face-to-face mode" title="Minimize"><Minimize2 size={18}/></button>
-      <button type="button" className="alia-live-icon-btn is-close" onClick={endSession} aria-label="End ALIA live session" title="End session"><X size={21}/></button>
-    </header>
-
-    <main className="alia-live-layout">
-      <section className={`alia-live-stage is-${stageState}`} aria-label="ALIA portrait expression preview">
-        <div className="alia-live-stage-grid" aria-hidden="true" />
-        <div className="alia-live-aura" aria-hidden="true" />
-        <ALIAAvatarStage state={stageState} config={config} text={latestReply} voiceRate={config.voiceRate}/>
-        <div className="alia-live-stage-caption"><b>{name}</b><span>REAL-TIME 3D CHARACTER · {state.toUpperCase()}</span></div>
-        <div className="alia-live-wave" aria-hidden="true">{Array.from({ length: 35 }, (_, index) => <i key={index} style={{ "--n": (index * 7 % 13) + 3 }} />)}</div>
-        {camera && <div className="alia-live-user-video"><video ref={videoRef} autoPlay playsInline muted className={cameraPaused ? "is-paused" : ""}/>{cameraPaused && <span><Video size={14}/> Camera paused</span>}<small>YOU · {cameraPaused ? "PAUSED" : "CAMERA ON"}</small></div>}
-        {!camera && <div className="alia-live-camera-hint"><Camera size={15}/> Camera is off</div>}
-        <div className="alia-live-transcript" aria-live="polite">
-          {messages.slice(-3).map((item, index) => <article key={`${index}-${item.role}`} className={`is-${item.role}`}><b>{item.role === "assistant" ? name : "YOU"}</b><span>{item.text}</span><AliaResultActions links={item.links} proposals={item.proposals} /></article>)}
-          <div ref={bottomRef}/>
-        </div>
+  if (!open) return null;
+  const labels = { idle:"Ready to help", listening:"Listening to you", thinking:"Preparing your answer", speaking:"Speaking", };
+  return createPortal(<div className={"alia-dock-overlay" + (expanded ? " is-expanded" : "")} onMouseDown={event => { if (event.target === event.currentTarget) onClose?.(); }}>
+    <div ref={dialog} className={"alia-dock" + (expanded ? " is-expanded" : "")} role="dialog" aria-label={name + " assistant"} aria-modal={expanded ? "true" : undefined}>
+      <section className={"alia-dock-portrait" + (!expanded ? " is-mini" : "")} aria-label="Live ALIA avatar">
+        <ALIAAvatarStage state={phase} config={config} text={[...messages].reverse().find(m => m.role === "assistant")?.text || ""} voiceRate={config.voiceRate}/>
+        <div className="alia-dock-portrait-label"><span className={"alia-dock-dot is-" + phase}/>{name} · {labels[phase]}</div>
+        {camera && <video className="alia-dock-camera" ref={video} autoPlay playsInline muted aria-label="Your local camera preview"/>}
       </section>
-
-      <aside className="alia-live-side">
-        <div className="alia-live-session-card"><span className="alia-live-session-dot"/><span><small>SESSION</small><b>{statusLabel}</b></span><Volume2 size={18}/></div>
-        <div className="alia-live-side-copy"><span className="alia-live-eyebrow">FACE-TO-FACE PREVIEW</span><h1>Here with you,<br/><em>in real time.</em></h1><p>Talk by voice or text. Turn on your camera when you choose to share a local preview.</p></div>
-        <div className="alia-live-privacy"><CircleAlert size={17}/><p><b>Privacy in this preview</b><br/>Camera video stays in this browser and is not sent to ALIA. Visual understanding and camera-to-AI sharing are on the roadmap.</p></div>
-        <div className="alia-live-controls" aria-label="Call controls">
-          <button type="button" className={`alia-live-control ${micActive ? "is-on" : ""}`} onClick={toggleMic} aria-label={micActive ? "Turn microphone off" : "Turn microphone on"} title={micActive ? "Turn microphone off" : "Turn microphone on"}>{micActive ? <Mic size={19}/> : <MicOff size={19}/>}<small>{micActive ? "Mic on" : "Mic off"}</small></button>
-          <button type="button" className={`alia-live-control ${camera ? "is-on" : ""}`} onClick={toggleCamera} aria-label={camera ? "Turn camera off" : "Turn camera on"} title={camera ? "Turn camera off" : "Turn camera on"}>{camera ? <Video size={19}/> : <CameraOff size={19}/>}<small>{camera ? "Camera on" : "Camera off"}</small></button>
-          {camera && <button type="button" className={`alia-live-control ${cameraPaused ? "is-paused" : ""}`} onClick={togglePause} aria-label={cameraPaused ? "Resume camera" : "Pause camera"} title={cameraPaused ? "Resume camera" : "Pause camera"}>{cameraPaused ? <Camera size={19}/> : <ChevronDown size={19}/>}<small>{cameraPaused ? "Resume" : "Pause"}</small></button>}
-          {state === "speaking" && <button type="button" className="alia-live-interrupt" onClick={interrupt}>Interrupt ALIA</button>}
-          <button type="button" className="alia-live-end" onClick={endSession} aria-label="End live session"><X size={20}/></button>
+      <section className="alia-dock-panel">
+        <header className="alia-dock-header"><div className="alia-dock-brand"><span><Sparkles size={19}/></span><div><strong>{name}</strong><small>Savitri Livings assistant</small></div></div>
+          <button type="button" onClick={() => setExpanded(v => !v)} aria-label={expanded ? "Collapse avatar" : "Expand avatar"} title={expanded ? "Collapse avatar" : "Expand avatar"}>{expanded ? <Minimize2 size={18}/> : <Expand size={18}/>}</button>
+          <button type="button" onClick={onClose} aria-label="Close ALIA"><X size={20}/></button>
+        </header>
+        <div className="alia-dock-status" role="status"><span className={"alia-dock-dot is-" + phase}/>{labels[phase]}</div>
+        <div className="alia-dock-messages" ref={list} aria-live="polite">
+          {messages.map((item, index) => <article key={index} className={"is-" + item.role}>
+            <small>{item.role === "assistant" ? name : "You"}</small><p>{item.text}</p>
+            <AliaResultActions links={item.links} proposals={item.proposals}/>
+          </article>)}
+          {busy && <div className="alia-dock-typing" aria-label="ALIA is thinking"><i/><i/><i/></div>}
         </div>
-        <form className="alia-live-composer" onSubmit={submit}><input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={1800} placeholder="Ask ALIA anything…" aria-label="Message ALIA in live mode"/><button type="submit" disabled={busy || !draft.trim()} aria-label="Send message"><Send size={17}/></button></form>
-        {error && <p className="alia-live-error" role="alert">{error}</p>}
-        <small className="alia-live-footnote">English replies use on-device speech after a model download. Voice input uses your browser’s speech service. This preview does not record the session.</small>
-      </aside>
-    </main>
+        {error && <p className="alia-dock-error" role="alert">{error}</p>}
+        <div className="alia-dock-actions">
+          <button type="button" className={mic ? "is-on" : ""} onClick={toggleMic}>{mic ? <MicOff size={16}/> : <Mic size={16}/>} {mic ? "Stop voice" : "Talk to ALIA"}</button>
+          {expanded && <button type="button" onClick={toggleCamera}>{camera ? <CameraOff size={16}/> : <Camera size={16}/>} {camera ? "Camera off" : "Camera on"}</button>}
+          {phase === "speaking" && <button type="button" onClick={interrupt}><Square size={14}/> Stop reply</button>}
+        </div>
+        <form className="alia-dock-compose" onSubmit={event => { event.preventDefault(); void send(draft); }}>
+          <input ref={input} value={draft} onChange={event => setDraft(event.target.value)} maxLength={1800} placeholder="Ask ALIA a question…" aria-label="Message ALIA"/>
+          <button type="submit" disabled={busy || !draft.trim()} aria-label="Send message"><ArrowUp size={19}/></button>
+        </form>
+        <p className="alia-dock-disclaimer"><Volume2 size={13}/> ALIA is AI and can make mistakes. Voice input uses your browser’s speech service. Camera preview stays on this device.</p>
+      </section>
+    </div>
   </div>, document.body);
 }

@@ -24,6 +24,7 @@ import { MarketplaceHome, ListingDetail, SellerHub } from "./components/pages/Ma
 import Ecosystem from "./components/pages/Ecosystem.jsx";
 import PartnerWithUs from "./components/pages/PartnerWithUs.jsx";
 import PermissionCenter from "./components/ui/PermissionCenter.jsx";
+import ALIALauncher from "./components/ui/ALIALauncher.jsx";
 import Navbar from "./components/layout/Navbar.jsx";
 import Footer from "./components/layout/Footer.jsx";
 import PageRenderer from "./components/pages/PageRenderer.jsx";
@@ -89,7 +90,7 @@ function AppShell() {
   const isImmersiveGame = isHitMachar || pathname === "/games/modi-dash";
   const isDeveloperWorkspace = pathname === "/tools/developer-zone";
   const isArchanaPortfolio = pathname === "/portfolio/archana" || pathname.startsWith("/portfolio/archana/");
-  const showLivingsAILauncher = !isImmersiveGame && !isDeveloperWorkspace && !isArchanaPortfolio && pathname !== "/" && pathname !== "/livings-ai" && !pathname.startsWith("/login") && !pathname.startsWith("/register") && !pathname.startsWith("/tools/developer-zone/checklist");
+  const showLivingsAILauncher = !isImmersiveGame && !isDeveloperWorkspace && !isArchanaPortfolio && !pathname.startsWith("/login") && !pathname.startsWith("/register") && !pathname.startsWith("/tools/developer-zone/checklist");
   const [permissionOpen, setPermissionOpen] = useState(false);
   const [privacyLauncherVisible, setPrivacyLauncherVisible] = useState(
     () => localStorage.getItem("savitri-hide-privacy-launcher") !== "true"
@@ -169,7 +170,7 @@ function AppShell() {
       </Routes>
       </Suspense>
 
-      {showLivingsAILauncher && !hiddenElements.includes("ai-launcher") && <Link to="/livings-ai" state={{ from: pathname }} aria-label="Open ALIA" style={{ position:"fixed", right:18, bottom:"calc(150px + env(safe-area-inset-bottom,0px))", zIndex:80, display:"flex", alignItems:"center", gap:8, minHeight:44, padding:"0 15px", border:"1px solid rgba(244,206,124,.55)", borderRadius:999, background:"linear-gradient(135deg,#315443,#1a3c34)", boxShadow:"0 12px 28px rgba(26,60,52,.28)", color:"white", textDecoration:"none", fontSize:13, fontWeight:700 }}><Sparkles size={16} color="#f4ce7c"/>Talk to ALIA</Link>}
+      <ALIALauncher visible={showLivingsAILauncher && !hiddenElements.includes("ai-launcher")}/>
 
       {privacyLauncherVisible && !isImmersiveGame && !isDeveloperWorkspace && !isArchanaPortfolio && !hiddenElements.includes("privacy-launcher") && (
         <div style={{ position: "fixed", right: 18, bottom: "calc(88px + env(safe-area-inset-bottom,0px))", zIndex: 1000 }}>

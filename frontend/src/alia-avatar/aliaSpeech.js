@@ -16,12 +16,15 @@ function withTimeout(promise, milliseconds) {
 }
 
 // Call from the voice button's click handler to unlock browser audio.
-export function prepareAliaVoice() {
+export function prepareAliaVoice(config = {}) {
   try {
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio) return;
     context ||= new Audio();
     if (context.state === "suspended") void context.resume().catch(() => {});
+    // Warm the local model after an explicit voice action. Browser speech can
+    // answer immediately while the first model download completes.
+    if (/^en(?:-|$)/i.test(config.voiceLanguage || "en-IN")) void getEngine().catch(() => {});
   } catch { /* Browser speech remains available. */ }
 }
 
@@ -72,8 +75,12 @@ function browserSpeech(text, config, callbacks, id) {
   utterance.rate = Number(config.voiceRate) || 0.96;
   utterance.pitch = Number(config.voicePitch) || 1.04;
   const voices = window.speechSynthesis.getVoices();
-  utterance.voice = voices.find((v) => v.lang === utterance.lang && /female|zira|heera|priya|samantha/i.test(v.name))
-    || voices.find((v) => v.lang === utterance.lang) || null;
+  const ranked = voices.filter(v =>
+    (/^en/i.test(utterance.lang) && /^en/i.test(v.lang)) ||
+    v.lang.toLowerCase() === utterance.lang.toLowerCase());
+  utterance.voice = ranked.find(v => v.lang.toLowerCase() === utterance.lang.toLowerCase() && /natural|neural|female|zira|heera|priya|samantha/i.test(v.name))
+    || ranked.find(v => /natural|neural|samantha/i.test(v.name))
+    || ranked.find(v => v.lang.toLowerCase() === utterance.lang.toLowerCase()) || ranked[0] || null;
   utterance.onstart = () => {
     if (id !== generation) return;
     callbacks.onEngine?.("browser");
@@ -102,10 +109,10 @@ export function speakAlia(text, config = {}, callbacks = {}) {
   if (!neural) { browserSpeech(text, config, callbacks, id); return cancel; }
   (async () => {
     try {
-      const engine = await getEngine(callbacks.onProgress);
+      const engine = await withTimeout(getEngine(callbacks.onProgress), 2500);
       if (id !== generation) return;
       engine.setup({ voice: "af_bella", language: "en-us", speed: Number(config.voiceRate) || 0.96, audioEncoding: "wav" });
-      const messages = await withTimeout(engine.synthesize({ input: text }), 120000);
+      const messages = await withTimeout(engine.synthesize({ input: text }), 10000);
       if (id !== generation) return;
       const chunks = [];
       let offset = 0;

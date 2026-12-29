@@ -13,7 +13,6 @@ import "./LivingsAI.css";
 import "./LivingsAIAvatar.css";
 
 const ALIAAvatarStage = lazy(() => import("../ui/ALIAAvatarStage.jsx"));
-const ALIAFullScreenLive = lazy(() => import("../ui/ALIAFullScreenLive.jsx"));
 
 const suggestions = [
   "What can I do on Savitri Livings?",
@@ -88,7 +87,6 @@ export default function LivingsAI() {
   const [voiceState, setVoiceState] = useState("idle");
   const [voiceProgress, setVoiceProgress] = useState(null);
   const [voiceEngine, setVoiceEngine] = useState("");
-  const [liveOpen, setLiveOpen] = useState(false);
   const inputRef = useRef(null);
   const endRef = useRef(null);
   const sendingRef = useRef(false);
@@ -198,7 +196,7 @@ export default function LivingsAI() {
           </label>}
           <div className="livings-ai-character-actions">
             {assistantConfig.voiceEnabled !== false && <button type="button" className={voiceActiveRef.current ? "is-active" : ""} onClick={toggleVoice}><Mic size={16}/>{voiceActiveRef.current ? "Stop voice" : "Talk by voice"}</button>}
-            <button type="button" className="is-live" onClick={() => setLiveOpen(true)}><Video size={16}/>Face-to-face</button>
+            <button type="button" className="is-live" onClick={() => window.dispatchEvent(new Event("savitri:open-alia"))}><Video size={16}/>Face-to-face</button>
             {assistantConfig.voiceEnabled !== false && !voiceActiveRef.current && <button type="button" onClick={() => {
               if (voiceState === "speaking" || voiceState === "preparing") { cancelAliaSpeech(); speechOutputRef.current = false; setVoiceState("idle"); }
               else { prepareAliaVoice(); speak("Hello, I am ALIA. How can I help you explore Savitri Livings today?"); }
@@ -206,7 +204,6 @@ export default function LivingsAI() {
           </div>
           {voiceEngine && <small role="status">{voiceEngine === "kokoro" ? "Kokoro voice active" : voiceEngine === "browser" ? "Browser speech fallback active" : "Speech unavailable in this browser"}</small>}
           {user && <div><button type="button" onClick={clearAliaMemory}>Forget saved ALIA preferences</button>{memoryStatus && <p role="status">{memoryStatus}</p>}</div>}
-          <small className="livings-ai-character-note"><Volume2 size={12}/> English voice runs on your device after a model download. Browser speech is available as a fallback.</small>
         </aside>
         <div className="livings-ai-conversation" aria-live="polite">
           {!messages.length ? <div className="livings-ai-welcome"><div className="livings-ai-welcome-icon"><Bot size={24}/></div><h2>{transportMode ? "Ask about getting around Kolkata" : careerMode ? "Explore Kolkata careers with LivingsAI" : "What would you like to know?"}</h2><p>{transportMode ? "Ask for bus routes between stops. LivingsAI checks the supplied route data and tells you when details need verification." : careerMode ? "Search the company directory, discover published roles, or prepare a role-specific pitch grounded in your own skills." : "Ask about Savitri Livings, find a feature, or get help understanding the page you came from."}</p><div className="livings-ai-suggestions">{(transportMode ? transportSuggestions : careerMode ? careerSuggestions : suggestions).map((suggestion) => <button key={suggestion} type="button" onClick={(event) => send(event, suggestion)} disabled={sending}>{suggestion}<ArrowUp size={14}/></button>)}</div></div> : <div className="livings-ai-message-list">{messages.map((message) => <article key={message.id} className={`livings-ai-message is-${message.role}`}><div className="livings-ai-avatar">{message.role === "assistant" ? <Sparkles size={15}/> : user?.fullName?.[0] || "Y"}</div><div className="livings-ai-message-body"><span className="livings-ai-message-name">{message.role === "assistant" ? "LivingsAI" : user?.fullName || "You"}</span><p>{message.text}</p><ReferenceList references={message.references}/><AliaResultActions links={message.links} proposals={message.proposals} /></div></article>)}{sending && <article className="livings-ai-message is-assistant"><div className="livings-ai-avatar"><Sparkles size={15}/></div><div className="livings-ai-message-body"><span className="livings-ai-message-name">LivingsAI</span><div role="status" className="livings-ai-typing"><i/><i/><i/> <span>{thinkingLabel}</span></div></div></article>}<div ref={endRef}/></div>}
@@ -215,7 +212,7 @@ export default function LivingsAI() {
           {error && <p className="livings-ai-error" role="alert">{error}</p>}
           <form className="livings-ai-composer" onSubmit={send}><textarea ref={inputRef} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); } }} placeholder="Ask ALIA anything about Savitri Livings…" aria-label="Message ALIA" maxLength={1800} rows={2}/><button type="submit" aria-label="Send message to ALIA" disabled={!input.trim() || sending}><ArrowUp size={18}/></button></form>
           <div className="livings-ai-composer-meta"><span>Enter to send · Shift + Enter for a new line</span><button type="button" onClick={() => { setMessages([]); setError(""); setInput(""); inputRef.current?.focus(); }} disabled={!messages.length || sending}><Trash2 size={13}/>New conversation</button></div>
-          <label style={{ display: "flex", alignItems: "start", gap: 7, marginTop: 9, color: "#806d5c", fontSize: 11, lineHeight: 1.45 }}><input type="checkbox" checked={saveConversation} onChange={changeLearningConsent}/>Allow Savitri Livings to save my questions and AI replies for up to 90 days to improve its answers. Contact details in chat text are removed when possible. This is optional.</label>
+          <label style={{ display: "flex", alignItems: "start", gap: 7, marginTop: 9, color: "#806d5c", fontSize: 11, lineHeight: 1.45 }}><input type="checkbox" checked={saveConversation} onChange={changeLearningConsent}/>Allow Savitri Livings to save my questions and AI replies for up to 90 days to improve its answers. Contact details in chat text are removed when possible.</label>
           <details style={{ marginTop: 9, color: "#806d5c", fontSize: 12 }}><summary style={{ cursor: "pointer" }}>Personalize help or ask the team to contact me (optional)</summary>
             <form onSubmit={saveContact} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 7, marginTop: 9 }}>
               <input maxLength={100} aria-label="Your name" placeholder="Name" value={contactForm.fullName} onChange={(event) => setContactForm({ ...contactForm, fullName: event.target.value })} style={{ padding: 8, border: "1px solid #e7dbce", borderRadius: 7 }}/>
@@ -230,9 +227,7 @@ export default function LivingsAI() {
           </details>
         </div>
       </section>
-      <footer className="livings-ai-footer">Answers are generated by Gemini and grounded in Savitri Livings information. LivingsAI may be wrong; verify important details with the relevant team or page.</footer>
     </div>
-    <Suspense fallback={null}><ALIAFullScreenLive open={liveOpen} onClose={() => setLiveOpen(false)} config={assistantConfig}/></Suspense>
   </main>;
 }
 
