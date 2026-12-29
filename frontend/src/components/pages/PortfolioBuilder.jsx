@@ -150,8 +150,18 @@ export default function PortfolioBuilder() {
     const request = async (path, method, body, token) => { const response = await fetch(`${API}${path}`, { method, headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.message || "Could not continue."); return data; };
     try {
       const oldId = localStorage.getItem("sl-portfolio-site-id"); const oldToken = localStorage.getItem("sl-portfolio-site-token"); let project;
-      if (oldId && oldToken) { project = await request(`/projects/${oldId}`, "GET", null, oldToken); await request(`/projects/${oldId}`, "PUT", { profile, email: profile.email || "", siteSlug }, oldToken); project.editToken = oldToken; project.project.id = oldId; }
-      else { project = await request("/projects", "POST", { profile, email: profile.email || "", siteSlug }); localStorage.setItem("sl-portfolio-site-id", project.project.id); localStorage.setItem("sl-portfolio-site-token", project.editToken); }
+      if (oldId && oldToken) {
+        const previous = await request(`/projects/${oldId}`, "GET", null, oldToken);
+        if (previous.project?.slug === siteSlug) {
+          await request(`/projects/${oldId}`, "PUT", { profile, email: profile.email || "", siteSlug }, oldToken);
+          project = { ...previous, editToken:oldToken };
+        }
+      }
+      if (!project) {
+        project = await request("/projects", "POST", { profile, email: profile.email || "", siteSlug });
+        localStorage.setItem("sl-portfolio-site-id", project.project.id);
+        localStorage.setItem("sl-portfolio-site-token", project.editToken);
+      }
       const token = project.editToken;
       const result = await request(`/projects/${project.project.id}/deploy`, "POST", {}, token);
       setNotice(result.url ? `Published free: ${result.url}` : "Your free Savitri Page is published.");
