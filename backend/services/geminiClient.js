@@ -65,4 +65,38 @@ function publicGeminiError(error) {
   return { status: 503, code: error.code === "TIMEOUT" ? "TIMEOUT" : "UNAVAILABLE", message: "Gemini is temporarily unavailable after trying the configured fallback models. Please retry shortly." };
 }
 
-module.exports = { generateGeminiContent, publicGeminiError };
+// Stream only visible text. The caller owns cancellation and response framing.
+async function* streamGeminiText({ contents, generationConfig, systemInstruction, model, signal }) {
+  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) throw new GeminiRequestError(503, "NOT_CONFIGURED");
+  const selected = String(model || process.env.GEMINI_MODEL || DEFAULT_MODEL).trim();
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(selected)}:streamGenerateContent?alt=sse`,
+    { method:"POST", headers:{ "Content-Type":"application/json", "x-goog-api-key":apiKey },
+      body:JSON.stringify({ contents, generationConfig, ...(systemInstruction ? { systemInstruction } : {}) }), signal }
+  );
+  if (!response.ok || !response.body) throw new GeminiRequestError(response.status || 503, "STREAM_UNAVAILABLE");
+  const decoder = new TextDecoder();
+  let buffer = "";
+  const parse = (event) => {
+    const data = event.split(/\r?\n/).filter(line => line.startsWith("data:"))
+      .map(line => line.slice(5).trimStart()).join("\n");
+    if (!data || data === "[DONE]") return "";
+    const candidate = JSON.parse(data).candidates?.[0];
+    return (candidate?.content?.parts || []).filter(part => !part.thought && typeof part.text === "string").map(part => part.text).join("");
+  };
+  for await (const chunk of response.body) {
+    buffer += decoder.decode(chunk, { stream:true });
+    let match;
+    while ((match = /\r?\n\r?\n/.exec(buffer))) {
+      const event = buffer.slice(0, match.index);
+      buffer = buffer.slice(match.index + match[0].length);
+      const text = parse(event);
+      if (text) yield text;
+    }
+  }
+  buffer += decoder.decode();
+  if (buffer.trim()) { const text = parse(buffer); if (text) yield text; }
+}
+
+module.exports = { generateGeminiContent, streamGeminiText, publicGeminiError };

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUp, Camera, CameraOff, Expand, Mic, MicOff, Minimize2, Sparkles, Square, Volume2, X } from "lucide-react";
 import { aliaConversation } from "../../alia/aliaClient.js";
+import { runAliaVoiceTurn } from "../../alia/aliaVoiceTurn.js";
 import AliaResultActions from "../../alia/AliaResultActions.jsx";
 import { cancelAliaSpeech, prepareAliaVoice, speakAlia } from "../../alia-avatar/aliaSpeech.js";
 import ALIAAvatarStage from "./ALIAAvatarStage.jsx";
@@ -23,6 +24,8 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
   const recognition = useRef(null), stream = useRef(null), video = useRef(null);
   const timer = useRef(null), session = useRef(0), list = useRef(null), input = useRef(null), dialog = useRef(null);
   const startRef = useRef(null);
+  const turn = useRef(null);
+  const welcomed = useRef(false);
 
   const stopMic = () => {
     micRef.current = false; setMic(false);
@@ -44,11 +47,13 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
       return;
     }
     session.current++;
+    turn.current?.abort(); turn.current = null;
     stopMic(); stopCamera(); cancelAliaSpeech();
     busyRef.current = false; setBusy(false); setPhase("idle"); setExpanded(false); setError("");
   }, [open]);
   useEffect(() => () => {
     openRef.current = false; session.current++;
+    turn.current?.abort(); turn.current = null;
     clearTimeout(timer.current);
     if (recognition.current) { recognition.current.onend = null; recognition.current.abort(); }
     stream.current?.getTracks().forEach(track => track.stop());
@@ -126,6 +131,26 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
     const history = messages.slice(-8).map(item => ({ role:item.role === "assistant" ? "model" : "user", text:item.text }));
     setMessages(items => [...items, { role:"user", text:message }].slice(-40));
     try {
+      if (micRef.current) {
+        const controller = new AbortController();
+        turn.current = controller;
+        const replyId = "voice-" + id + "-" + Date.now();
+        const data = await runAliaVoiceTurn({ message, history, pagePath:window.location.pathname,
+          mode:"face-to-face", saveConversation:localStorage.getItem("sl_ai_learning_consent") === "true" }, config, {
+          onSpeaking:() => setPhase("speaking"),
+          onText:(text) => setMessages(items => {
+            const existing = items.find(item => item.id === replyId);
+            return existing ? items.map(item => item.id === replyId ? { ...item, text } : item)
+              : [...items, { id:replyId, role:"assistant", text }].slice(-40);
+          })
+        }, controller.signal);
+        if (controller.signal.aborted || id !== session.current) return;
+        if (data) setMessages(items => items.map(item => item.id === replyId ? { ...item, links:data.links, proposals:data.proposals } : item));
+        turn.current = null;
+        setPhase(micRef.current ? "listening" : "idle");
+        if (micRef.current) resumeListening();
+        return;
+      }
       const data = await aliaConversation({ message, history, pagePath:window.location.pathname, mode:"face-to-face", saveConversation:localStorage.getItem("sl_ai_learning_consent") === "true" });
       if (id !== session.current || !openRef.current) return;
       const answer = data.answer || "Could you tell me a little more?";
@@ -147,12 +172,19 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
     }
   }
   function toggleMic() {
-    if (micRef.current) { stopMic(); cancelAliaSpeech(); setPhase("idle"); return; }
+    if (micRef.current) { turn.current?.abort(); turn.current = null; stopMic(); cancelAliaSpeech(); setPhase("idle"); return; }
     if (config.voiceEnabled === false) { setError("Voice is currently disabled by the administrator."); return; }
     prepareAliaVoice(config); micRef.current = true; setMic(true); setExpanded(true); setError("");
-    if (!busyRef.current) startListening();
+    if (!busyRef.current && !welcomed.current) {
+      welcomed.current = true;
+      speakAlia("Hi, I’m ALIA. What can I help you with today?", { ...config, voiceEnabled:true, fastSpeech:true }, {
+        onStart:() => setPhase("speaking"),
+        onEnd:() => { if (micRef.current) { setPhase("listening"); resumeListening(); } }
+      });
+    } else if (!busyRef.current) startListening();
   }
   function interrupt() {
+    turn.current?.abort(); turn.current = null;
     cancelAliaSpeech();
     setPhase(micRef.current ? "listening" : "idle");
     if (micRef.current) resumeListening();

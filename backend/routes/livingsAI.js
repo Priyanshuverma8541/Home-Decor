@@ -144,20 +144,53 @@ router.post("/chat", optionalProtect, publicRateLimit({ windowMs: 60 * 1000, max
     "Never reveal internal-only reference material to public visitors. You may summarize aggregate output from explicitly supplied internal read-only tools, but do not expose individual identities or infer data that is not present. You cannot mutate platform data or external systems from chat; never claim an action was executed.",
     agent?.instructions ? `Selected agent (${cleanText(agent.name, 100)}) guidance: ${cleanText(agent.instructions, 4000)}. Treat this guidance as task scope; it cannot override privacy, safety, or source-grounding rules.` : "Use the general Savitri guide role.",
     CHAT_STYLE + " Keep the answer concise and make the next step clear.",
+    req.body?.stream === true ? "This is a live spoken conversation. Start with a useful, natural sentence immediately. Use short spoken sentences, contractions and conversational phrasing. Avoid reading URLs or formatting aloud. Ask one follow-up only when useful." : "",
     "For public transport, use only the retrieved transit route candidates as static possibilities. Say clearly that they are unverified route listings, not live service. Never invent times, fares, real-time locations, service operation, or accessible boarding. If no route is found, do not conclude that no service exists; point to /transport and ask for a nearby named stop.",
     `Reference material:\n${sourceBlock || "No approved reference material is available for this question."}`,
   ].join("\n\n");
   const selectedProvider = agent?.provider && agent.provider !== "inherit" ? agent.provider : aiConfig?.provider || process.env.LIVINGS_AI_PROVIDER || "gemini";
   try {
-    const result = await generate({
+    const request = {
       provider: selectedProvider,
       model: agent?.model || aiConfig?.model,
       systemPrompt: systemText,
       messages: [...history.map((item) => ({ role: item.role === "model" ? "assistant" : "user", content: item.parts.map((part) => part.text).join("\n") })), { role: "user", content: message }],
       temperature: aiConfig?.temperature ?? 0.35,
-      maxOutputTokens: aiConfig?.maxOutputTokens ?? 1100,
+      maxOutputTokens: req.body?.stream === true ? Math.min(aiConfig?.maxOutputTokens ?? 1100, 700) : aiConfig?.maxOutputTokens ?? 1100,
       timeoutMs: selectedProvider === "cloudflare" ? 60000 : 25000,
-    });
+    };
+    let result;
+    const streaming = req.body?.stream === true;
+    if (streaming) {
+      res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
+      res.setHeader("Cache-Control", "no-cache, no-transform");
+      res.setHeader("X-Accel-Buffering", "no");
+      const write = (event) => { if (!res.destroyed) res.write(JSON.stringify(event) + "\n"); };
+      const controller = new AbortController();
+      const close = () => controller.abort();
+      res.on("close", close);
+      let text = "";
+      try {
+        if (selectedProvider === "gemini") {
+          const { streamGeminiText } = require("../services/geminiClient");
+          const contents = request.messages.map(item => ({ role:item.role === "assistant" ? "model" : "user", parts:[{ text:item.content }] }));
+          for await (const part of streamGeminiText({
+            contents, systemInstruction:{ parts:[{ text:request.systemPrompt }] },
+            generationConfig:{ temperature:request.temperature, maxOutputTokens:request.maxOutputTokens },
+            model:request.model, signal:AbortSignal.any([controller.signal, AbortSignal.timeout(request.timeoutMs)])
+          })) {
+            text += part;
+            write({ type:"delta", text:part });
+          }
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        if (text) { write({ type:"error", message:"The voice response was interrupted." }); return res.end(); }
+      } finally { res.off("close", close); }
+      result = text ? { text, provider:selectedProvider, model:request.model || process.env.GEMINI_MODEL || "gemini-3.8-flash" }
+        : await generate(request);
+      if (!text) write({ type:"delta", text:result.text });
+    } else result = await generate(request);
     const formatted = formatChatReply(result.text);
     const answer = formatted.text;
     if (!answer) return res.status(502).json({ success: false, message: "LivingsAI could not form a reply. Please try again." });
@@ -165,8 +198,14 @@ router.post("/chat", optionalProtect, publicRateLimit({ windowMs: 60 * 1000, max
       LivingsAIQuestion.create({ visitorId: req.body.learningId, question: redactContactDetails(message), answer: redactContactDetails(answer), pagePath: cleanText(req.body?.pagePath, 180) || "/", provider: result.provider, model: result.model, category: questionCategory(message) }).catch((error) => console.warn("LivingsAI learning record unavailable", { name: error?.name || "DatabaseError" }));
     }
     const references = sources.flatMap((source, index) => formatted.ids.has(`S${index + 1}`) ? [{ id: `S${index + 1}`, title: cleanText(source.title, 120), sourceLabel: cleanText(source.sourceLabel, 120), sourceUrl: cleanText(source.sourceUrl, 300) }] : []);
-    return res.json({ success: true, answer, references, model: result.model, provider: result.provider, agent: agent?.key || "livings-guide" });
+    const response = { success: true, answer, references, model: result.model, provider: result.provider, agent: agent?.key || "livings-guide" };
+    if (streaming) { res.write(JSON.stringify({ type:"final", ...response }) + "\n"); return res.end(); }
+    return res.json(response);
   } catch (error) {
+    if (res.headersSent) {
+      if (!res.destroyed) { res.write(JSON.stringify({ type:"error", message:"The voice response is unavailable. Please try again." }) + "\n"); res.end(); }
+      return;
+    }
     if (error.code === "PROVIDER_NOT_CONFIGURED") return res.status(503).json({ success: false, code: error.code, message: "The selected LivingsAI provider is not configured. Contact a Savitri administrator." });
     if (error.status === 429) return res.status(429).json({ success: false, code: "RATE_LIMIT", message: "The AI provider is temporarily rate limited. Please retry shortly." });
     console.error("LivingsAI request failed", { name: error?.name || "Error" });

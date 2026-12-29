@@ -3,6 +3,7 @@ import { ArrowRight, Bot, LoaderCircle, Mic, MicOff, Sparkles, Video, Volume2 } 
 import { useNavigate } from "react-router-dom";
 import { livingsAIAPI } from "../../services/api.js";
 import { aliaConversation } from "../../alia/aliaClient.js";
+import { runAliaVoiceTurn } from "../../alia/aliaVoiceTurn.js";
 import AliaResultActions from "../../alia/AliaResultActions.jsx";
 import { ALIA_CHARACTER_IDENTITY } from "./aliaIdentity.js";
 import { cancelAliaSpeech, prepareAliaVoice, speakAlia } from "../../alia-avatar/aliaSpeech.js";
@@ -53,6 +54,8 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
   const voiceActiveRef = useRef(false);
   const busyRef = useRef(false);
   const speakingRef = useRef(false);
+  const voiceTurnRef = useRef(null);
+  const welcomedRef = useRef(false);
   const endRef = useRef(null);
 
   useEffect(() => {
@@ -64,7 +67,7 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
     const list = endRef.current?.parentElement;
     if (list && messages.length) list.scrollTop = list.scrollHeight;
   }, [messages, status]);
-  const engagement = useAliaEngagement({ waiting: requestPending, speaking: status === "speaking", preparing: status === "thinking" && !requestPending, voice: voiceActiveRef.current, config });
+  const engagement = useAliaEngagement({ waiting: requestPending, speaking: status === "speaking", preparing: status === "thinking" && !requestPending, voice: false, config });
   const thinkingLabel = engagement.label;
   const stageStatus = engagement.phase === ALIA_PHASE.SPEAKING ? "speaking" : engagement.phase === ALIA_PHASE.THINKING ? "thinking" : status;
   const latestReply = [...messages].reverse().find((item) => item.role === "assistant")?.text || "";
@@ -91,11 +94,29 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
     setMessages((items) => [...items, { role: "user", text: message }].slice(-14));
     setQuery("");
     try {
+      if (speakReply && voiceActiveRef.current) {
+        const controller = new AbortController();
+        voiceTurnRef.current = controller;
+        speakingRef.current = true;
+        const replyId = "voice-" + Date.now();
+        const data = await runAliaVoiceTurn({ message, history, pagePath:"/", saveConversation }, config, {
+          onSpeaking:() => setStatus("speaking"),
+          onText:(text) => setMessages(items => items.some(item => item.id === replyId)
+            ? items.map(item => item.id === replyId ? { ...item, text } : item)
+            : [...items, { id:replyId, role:"assistant", text }].slice(-14))
+        }, controller.signal);
+        if (controller.signal.aborted) return;
+        if (data) setMessages(items => items.map(item => item.id === replyId ? { ...item, references:data.references || [], links:data.links || [], proposals:data.proposals || [] } : item));
+        voiceTurnRef.current = null;
+        speakingRef.current = false;
+        return;
+      }
       const data = await aliaConversation({ message, history, pagePath: "/", saveConversation });
       const answer = data.answer || "I couldn’t find an answer just yet. Could you tell me a little more?";
       setMessages((items) => [...items, { role: "assistant", text: answer, references: data.references || [], links: data.links || [], proposals: data.proposals || [] }].slice(-14));
       if (speakReply && voiceActiveRef.current) speak(answer); else setStatus("ready");
     } catch (requestError) {
+      voiceTurnRef.current = null; speakingRef.current = false;
       setError(requestError.response?.data?.message || "I can’t reach the Savitri assistant service right now. Please try again in a moment.");
       setStatus("ready");
     } finally {
@@ -130,11 +151,23 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
 
   const toggleVoice = () => {
     if (!config.voiceEnabled) { setError("Voice interaction is turned off by the Savitri administrator."); return; }
-    if (voiceActiveRef.current) { voiceActiveRef.current = false; recognitionRef.current?.stop(); cancelAliaSpeech(); speakingRef.current = false; setStatus("ready"); setQuery(""); return; }
-    prepareAliaVoice(); voiceActiveRef.current = true; setError(""); startVoice();
+    if (voiceActiveRef.current) { voiceActiveRef.current = false; voiceTurnRef.current?.abort(); voiceTurnRef.current = null; recognitionRef.current?.stop(); cancelAliaSpeech(); speakingRef.current = false; setStatus("ready"); setQuery(""); return; }
+    prepareAliaVoice(config); voiceActiveRef.current = true; setError("");
+    if (!welcomedRef.current) {
+      welcomedRef.current = true; speakingRef.current = true; setStatus("speaking");
+      speakAlia("Hi, I’m ALIA. What can I help you with today?", { ...config, fastSpeech:true }, {
+        onEnd:() => { speakingRef.current = false; if (voiceActiveRef.current) { setStatus("listening"); window.setTimeout(() => startRecognitionRef.current?.(), 300); } }
+      });
+    } else startVoice();
+  };
+  const interruptVoice = () => {
+    voiceTurnRef.current?.abort(); voiceTurnRef.current = null;
+    cancelAliaSpeech(); speakingRef.current = false;
+    setStatus("listening");
+    window.setTimeout(() => startRecognitionRef.current?.(), 350);
   };
   const submit = (event) => { event.preventDefault(); send(query, { speakReply: voiceActiveRef.current }); };
-  useEffect(() => () => { voiceActiveRef.current = false; recognitionRef.current?.stop(); cancelAliaSpeech(); }, []);
+  useEffect(() => () => { voiceActiveRef.current = false; voiceTurnRef.current?.abort(); recognitionRef.current?.stop(); cancelAliaSpeech(); }, []);
   useEffect(() => {
     if (cameraOn && cameraVideo.current) cameraVideo.current.srcObject = cameraStream.current;
   }, [cameraOn]);
@@ -199,7 +232,7 @@ export default function ALIAAgent({ section, settings = {}, sectionStyle = {} })
           <button type="submit" className="alia-send" aria-label="Send to ALIA" disabled={!query.trim() || status === "thinking"}><ArrowRight size={17} /></button>
         </form>
         <label className="alia-privacy-note" style={{ display:"flex", alignItems:"flex-start", gap:7, cursor:"pointer" }}><input type="checkbox" checked={saveConversation} onChange={(event) => { setSaveConversation(event.target.checked); localStorage.setItem("sl_ai_learning_consent", String(event.target.checked)); }}/>Let Savitri save my questions and ALIA’s answers for up to 90 days to improve its help. Contact details in chat text are removed when possible.</label>
-        <div className="alia-conversation-footer"><span><Volume2 size={13} /> Voice language · {languageNames[config.voiceLanguage] || "English (India)"}</span><button type="button" className="alia-live-launch" onClick={() => window.dispatchEvent(new Event("savitri:open-alia"))}><Video size={14}/> Face-to-face live</button><button type="button" onClick={() => navigate("/livings-ai", { state: { from: "/" } })}>Open full conversation <ArrowRight size={13} /></button></div>
+        <div className="alia-conversation-footer"><span><Volume2 size={13} /> Voice language · {languageNames[config.voiceLanguage] || "English (India)"}</span>{status === "speaking" && <button type="button" onClick={interruptVoice}>Interrupt & listen</button>}<button type="button" className="alia-live-launch" onClick={() => window.dispatchEvent(new Event("savitri:open-alia"))}><Video size={14}/> Face-to-face live</button><button type="button" onClick={() => navigate("/livings-ai", { state: { from: "/" } })}>Open full conversation <ArrowRight size={13} /></button></div>
         <small className="alia-privacy-note">Microphone audio is processed by the speech service provided by your browser. Text chat uses Savitri Livings AI.</small>
       </div>
     </div>

@@ -4,6 +4,7 @@ import { ArrowUp, BookOpen, Bot, Camera, ChevronRight, CircleHelp, ExternalLink,
 import { useAuth } from "../../context/AuthContext.jsx";
 import { livingsAIAPI } from "../../services/api.js";
 import { aliaConversation } from "../../alia/aliaClient.js";
+import { runAliaVoiceTurn } from "../../alia/aliaVoiceTurn.js";
 import AliaResultActions from "../../alia/AliaResultActions.jsx";
 import api from "../../services/api.js";
 import { cancelAliaSpeech, prepareAliaVoice, speakAlia } from "../../alia-avatar/aliaSpeech.js";
@@ -94,15 +95,17 @@ export default function LivingsAI() {
   const startMicRef = useRef(null);
   const voiceActiveRef = useRef(false);
   const speechOutputRef = useRef(false);
+  const voiceTurnRef = useRef(null);
+  const welcomedRef = useRef(false);
   const audience = user?.role === "admin" ? "Savitri Livings team" : user?.role === "vendor" ? "Partner" : user ? "Customer" : "Guest";
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, sending]);
 
-  const engagement = useAliaEngagement({ waiting: sending, speaking: voiceState === "speaking", preparing: voiceState === "preparing", voice: voiceActiveRef.current, config: assistantConfig });
+  const engagement = useAliaEngagement({ waiting: sending, speaking: voiceState === "speaking", preparing: voiceState === "preparing", voice: false, config: assistantConfig });
   const thinkingLabel = engagement.label;
 
   useEffect(() => { let active = true; livingsAIAPI.publicConfig().then(({ data }) => { if (active && data.config) setAssistantConfig((current) => ({ ...current, ...data.config })); }).catch(() => {}); return () => { active = false; }; }, []);
-  useEffect(() => () => { voiceActiveRef.current = false; recognitionRef.current?.stop?.(); cancelAliaSpeech(); }, []);
+  useEffect(() => () => { voiceActiveRef.current = false; voiceTurnRef.current?.abort(); recognitionRef.current?.stop?.(); cancelAliaSpeech(); }, []);
 
   const speak = (text) => {
     speakAlia(text, assistantConfig, {
@@ -130,7 +133,25 @@ export default function LivingsAI() {
     try { recognizer.start(); setVoiceState("listening"); setError(""); } catch { voiceActiveRef.current = false; setVoiceState("idle"); setError("The microphone could not start. Check browser permissions and try again."); }
   }
   startMicRef.current = startMic;
-  const toggleVoice = () => { if (voiceActiveRef.current) { voiceActiveRef.current = false; speechOutputRef.current = false; recognitionRef.current?.stop?.(); recognitionRef.current = null; cancelAliaSpeech(); setVoiceState("idle"); } else { prepareAliaVoice(); voiceActiveRef.current = true; startMic(); } };
+  const toggleVoice = () => {
+    if (voiceActiveRef.current) {
+      voiceActiveRef.current = false; voiceTurnRef.current?.abort(); voiceTurnRef.current = null;
+      speechOutputRef.current = false; recognitionRef.current?.stop?.(); recognitionRef.current = null;
+      cancelAliaSpeech(); setVoiceState("idle"); return;
+    }
+    prepareAliaVoice(assistantConfig); voiceActiveRef.current = true;
+    if (!welcomedRef.current) {
+      welcomedRef.current = true; speechOutputRef.current = true; setVoiceState("speaking");
+      speakAlia("Hi, I’m ALIA. What can I help you with today?", { ...assistantConfig, voiceEnabled:true, fastSpeech:true }, {
+        onEnd:() => { speechOutputRef.current = false; if (voiceActiveRef.current) { setVoiceState("listening"); window.setTimeout(() => startMicRef.current?.(), 300); } }
+      });
+    } else startMic();
+  };
+  const interruptVoice = () => {
+    voiceTurnRef.current?.abort(); voiceTurnRef.current = null;
+    cancelAliaSpeech(); speechOutputRef.current = false; setVoiceState("listening");
+    window.setTimeout(() => startMicRef.current?.(), 350);
+  };
 
   const send = async (event, suggestedText, options = {}) => {
     event?.preventDefault?.();
@@ -141,10 +162,28 @@ export default function LivingsAI() {
     setInput(""); setError(""); setSending(true);
     setMessages((current) => [...current, { id: crypto.randomUUID(), role: "user", text: prompt }]);
     try {
+      if ((options.speakReply ?? voiceActiveRef.current) && voiceActiveRef.current) {
+        const controller = new AbortController();
+        voiceTurnRef.current = controller;
+        speechOutputRef.current = true;
+        const replyId = crypto.randomUUID();
+        const data = await runAliaVoiceTurn({ message:prompt, history, pagePath:fromPath, saveConversation,
+          personalization:profile, ...(agentKey ? { agentKey } : {}) }, assistantConfig, {
+          onSpeaking:() => setVoiceState("speaking"),
+          onText:(text) => setMessages(items => items.some(item => item.id === replyId)
+            ? items.map(item => item.id === replyId ? { ...item, text } : item)
+            : [...items, { id:replyId, role:"assistant", text }])
+        }, controller.signal);
+        if (controller.signal.aborted) return;
+        if (data) setMessages(items => items.map(item => item.id === replyId ? { ...item, references:data.references || [], links:data.links || [], proposals:data.proposals || [] } : item));
+        voiceTurnRef.current = null; speechOutputRef.current = false;
+        return;
+      }
       const data = await aliaConversation({ message: prompt, history, pagePath: fromPath, saveConversation, personalization: profile, ...(agentKey ? { agentKey } : {}) });
       setMessages((current) => [...current, { id: crypto.randomUUID(), role: "assistant", text: data.answer, references: data.references || [], links: data.links || [], proposals: data.proposals || [] }]);
       if (options.speakReply ?? voiceActiveRef.current) speak(data.answer || "I’m here. What would you like to explore?");
     } catch (requestError) {
+      voiceTurnRef.current = null; speechOutputRef.current = false;
       setError(requestError.response?.data?.message || "LivingsAI could not connect. Please try again.");
     } finally { sendingRef.current = false; setSending(false); if (voiceActiveRef.current && !speechOutputRef.current) { setVoiceState("listening"); window.setTimeout(() => startMicRef.current?.(), 300); } }
   };
@@ -196,6 +235,7 @@ export default function LivingsAI() {
           </label>}
           <div className="livings-ai-character-actions">
             {assistantConfig.voiceEnabled !== false && <button type="button" className={voiceActiveRef.current ? "is-active" : ""} onClick={toggleVoice}><Mic size={16}/>{voiceActiveRef.current ? "Stop voice" : "Talk by voice"}</button>}
+            {voiceState === "speaking" && voiceActiveRef.current && <button type="button" onClick={interruptVoice}>Interrupt & listen</button>}
             <button type="button" className="is-live" onClick={() => window.dispatchEvent(new Event("savitri:open-alia"))}><Video size={16}/>Face-to-face</button>
             {assistantConfig.voiceEnabled !== false && !voiceActiveRef.current && <button type="button" onClick={() => {
               if (voiceState === "speaking" || voiceState === "preparing") { cancelAliaSpeech(); speechOutputRef.current = false; setVoiceState("idle"); }

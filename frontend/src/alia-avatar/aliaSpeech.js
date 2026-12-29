@@ -3,6 +3,7 @@ import { estimateSpeechSeconds } from "./speechPayload";
 
 let context;
 let enginePromise;
+let engineReady = false;
 let generation = 0;
 let source;
 let cancelPlayer;
@@ -46,6 +47,7 @@ async function getEngine(onProgress) {
       try { await withTimeout(engine.connect(null, onProgress), 120000); }
       catch (error) { engine.ww?.terminate(); throw error; }
       if (!engine.isConnected) throw new Error("HeadTTS unavailable");
+      engineReady = true;
       return engine;
     })().catch((error) => { enginePromise = null; throw error; });
   }
@@ -106,13 +108,13 @@ export function speakAlia(text, config = {}, callbacks = {}) {
   if (!config.voiceEnabled || !text) { callbacks.onEnd?.(); return cancel; }
   callbacks.onPreparing?.();
   const neural = /^en(?:-|$)/i.test(config.voiceLanguage || "en-IN");
-  if (!neural) { browserSpeech(text, config, callbacks, id); return cancel; }
+  if (!neural || (config.fastSpeech && !engineReady)) { browserSpeech(text, config, callbacks, id); return cancel; }
   (async () => {
     try {
-      const engine = await withTimeout(getEngine(callbacks.onProgress), 2500);
+      const engine = await withTimeout(getEngine(callbacks.onProgress), config.fastSpeech ? 1200 : 2500);
       if (id !== generation) return;
       engine.setup({ voice: "af_bella", language: "en-us", speed: Number(config.voiceRate) || 0.96, audioEncoding: "wav" });
-      const messages = await withTimeout(engine.synthesize({ input: text }), 10000);
+      const messages = await withTimeout(engine.synthesize({ input: text }), config.fastSpeech ? 1800 : 10000);
       if (id !== generation) return;
       const chunks = [];
       let offset = 0;
