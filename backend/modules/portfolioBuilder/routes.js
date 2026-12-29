@@ -27,6 +27,18 @@ const safeProfile = (input) => {
       type: ["hero", "heading", "text", "about", "work", "skills", "services", "experience", "education", "image", "imageText", "video", "button", "products", "productCarousel", "categoryGrid", "collection", "faq", "form", "countdown", "testimonials", "socialLinks", "whatsapp", "referral", "custom", "portfolioGrid", "skillCloud", "contact", "code"].includes(section.type) ? section.type : "custom",
       title: text(section.title, 120), body: text(section.body, 1500), items: section.items.slice(0, 30).map((item) => text(item, 500)),
       image: safeUrl(section.image), alt: text(section.alt, 240), ctaText: text(section.ctaText, 80), ctaUrl: safeUrl(section.ctaUrl), successMessage: text(section.successMessage, 240, "Thanks for reaching out. Your response has been received."),
+      design: (() => {
+        const d = section.design && typeof section.design === "object" ? section.design : {};
+        const result = {};
+        for (const key of ["background", "color", "borderColor"]) if (/^#[0-9a-f]{6}$/i.test(d[key] || "")) result[key] = d[key];
+        if (["left", "center", "right"].includes(d.align)) result.align = d.align;
+        if (["Arial", "Georgia", "system-ui", "monospace"].includes(d.font)) result.font = d.font;
+        if (["100%", "80%", "60%"].includes(d.width)) result.width = d.width;
+        for (const [key, min, max] of [["fontSize",10,96],["padding",0,120],["radius",0,80],["borderWidth",0,12]]) {
+          if (typeof d[key] === "number" && Number.isFinite(d[key])) result[key] = Math.min(max, Math.max(min, d[key]));
+        }
+        return result;
+      })(),
       ...(section.type === "code" ? { html: text(section.html, 30_000), css: text(section.css, 30_000), js: text(section.js, 30_000) } : {}),
     })),
   };
@@ -57,9 +69,9 @@ const toSavitriPage = (project) => {
         : section.type === "skills" ? "skillCloud"
           : ["work", "services", "experience", "education"].includes(section.type) ? "portfolioGrid"
             : section.type === "contact" ? "form" : "text";
-    const mapped = { id: section.id || `portfolio-${index + 1}`, type: sectionType, title: section.title, text: section.body, items: section.items || [], image: section.image || "", alt: section.alt || "", ctaText: section.ctaText || "", ctaUrl: section.ctaUrl || "", visible: true };
+    const mapped = { id: section.id || `portfolio-${index + 1}`, type: sectionType, title: section.title, text: section.body, items: section.items || [], image: section.image || "", alt: section.alt || "", ctaText: section.ctaText || "", ctaUrl: section.ctaUrl || "", visible: true, ...(section.design && Object.keys(section.design).length ? { design:section.design } : {}) };
     if (sectionType === "code") { mapped.html = section.html || ""; mapped.css = section.css || ""; mapped.js = section.js || ""; }
-    if (sectionType === "hero") { mapped.title = profile.name || section.title; mapped.text = `${profile.role || ""}${profile.role && profile.intro ? "\n\n" : ""}${profile.intro || section.body || ""}`; mapped.ctaText = section.ctaText || "Explore my work"; mapped.ctaUrl = section.ctaUrl || "#portfolio-work"; mapped.fullBleed = true; }
+    if (sectionType === "hero") { mapped.title = section.title; mapped.text = section.body; mapped.fullBleed = true; mapped.builderPlain = true; }
     if (sectionType === "skillCloud") mapped.items = section.items || [];
     if (sectionType === "portfolioGrid") mapped.items = (section.items || []).map((item) => { const [title, description = "", url = ""] = String(item).split("|").map((part) => part.trim()); return { title, description, url: safeUrl(url) }; });
     if (sectionType === "imageText") mapped.text = section.body;
@@ -74,7 +86,7 @@ const toSavitriPage = (project) => {
   return {
     name: `${profile.name || "Website"} — ${siteKind === "portfolio" ? "Portfolio" : "Website"}`, slug: project.slug, description: text(profile.intro, 500), status: "published", sourceType: "builder", sections,
     settings: { showNavbar: typeof websiteSettings.showNavbar === "boolean" ? websiteSettings.showNavbar : siteKind !== "portfolio", showFooter: typeof websiteSettings.showFooter === "boolean" ? websiteSettings.showFooter : siteKind !== "portfolio", fullWidth: websiteSettings.fullWidth !== false, background: websiteSettings.background || (profile.template === "orbit" ? "#10151d" : "#faf7f0"), primaryColor: websiteSettings.primaryColor || accent, secondaryColor: websiteSettings.secondaryColor || "#253345", fontFamily: websiteSettings.fontFamily || "DM Sans", productCategory:websiteSettings.productCategory || "", productId:websiteSettings.productId || "" },
-    customizations: { title: profile.name || "Portfolio", description: text(profile.intro, 500) },
+    customizations: {},
     seo: { title: seo.title || `${profile.name || "Portfolio"} | ${siteKind === "portfolio" ? "Portfolio" : "Website"}`, description: seo.description || text(profile.intro, 180), keywords:seo.keywords || "", ogTitle:seo.title || `${profile.name || "Portfolio"} | ${siteKind === "portfolio" ? "Portfolio" : "Website"}`, ogDescription:seo.description || text(profile.intro, 180), ogImage:safeUrl(seo.ogImage), canonicalUrl:safeUrl(seo.canonicalUrl), robots:seo.robots || "index,follow" },
     campaignName: siteKind === "portfolio" ? "Portfolio Builder" : "Website Builder",
   };

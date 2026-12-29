@@ -1,3 +1,4 @@
+import { blockStyle } from "../../services/blockDesign.js";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowRight, ExternalLink, ImageOff } from "lucide-react";
@@ -164,7 +165,7 @@ export default function PageRenderer({ Navbar, Footer }) {
     ) : (
       <main style={{ width:"100%", maxWidth:settings.fullWidth ? "none" : 1200, margin:"0 auto", padding:settings.fullWidth ? 0 : "clamp(1rem,4vw,3rem) 1rem" }}>
         {previewToken && <div role="status" style={{ marginBottom:16, padding:".6rem .8rem", borderRadius:8, background:"#fff0ce", color:"#79501d", fontSize:13 }}>Admin preview · this page is not public</div>}
-        {customizeSections(page).filter((section) => section.visible !== false).map((section) => <PageSection key={section.id} section={section} slug={slug} sessionId={sessionId} addToCart={addToCart} primaryColor={settings.primaryColor || "#9d6a27"} secondaryColor={settings.secondaryColor || "#1a3c34"} productCategory={settings.productCategory}/>) }
+        {customizeSections(page).filter((section) => section.visible !== false).map((section) => <div key={section.id} style={section.design ? blockStyle(section.design) : undefined}><PageSection section={section} slug={slug} sessionId={sessionId} addToCart={addToCart} primaryColor={settings.primaryColor || "#9d6a27"} secondaryColor={settings.secondaryColor || "#1a3c34"} productCategory={settings.productCategory}/></div>) }
       </main>
     )}
     {showFooter && <Footer/>}
@@ -242,8 +243,8 @@ function PageSection({ section, slug, sessionId, addToCart, primaryColor, second
   }, [section.type, section.targetDate]);
 
   if (section.type === "code") return <section aria-label={title || "Custom code block"} style={{ margin:"1.5rem 0", minWidth:0 }}><SandboxedCodeFrame section={section} title={title}/></section>;
-  if (section.type === "hero") return <section style={{ position:"relative", minHeight:360, display:"grid", alignItems:"center", overflow:"hidden", background:"#4a3728", margin:section.fullBleed ? "0 calc((100vw - 100%)/-2) 1.5rem" : "0 0 1.5rem", color:"white" }}>
-    {section.image && <img src={safeHref(section.image)} alt="" style={{ position:"absolute", inset:0, width:"100%", height:"100%", objectFit:"cover", opacity:.58 }}/>}<div style={{ position:"relative", width:"min(100%,980px)", margin:"0 auto", padding:"clamp(2rem,7vw,5rem) 1.5rem" }}>{section.offerText && <p style={{ display:"inline-block", margin:"0 0 1rem", padding:".35rem .65rem", borderRadius:4, background:"rgba(255,255,255,.16)", fontWeight:600 }}>{section.offerText}</p>}<h1 style={{ maxWidth:760, fontSize:"clamp(2.3rem,6vw,4.4rem)", margin:"0 0 1rem", lineHeight:1.05 }}>{title}</h1><p style={{ maxWidth:650, fontSize:"1.05rem", lineHeight:1.75 }}>{section.text}</p><Cta section={section} product={products[0]} slug={slug} sessionId={sessionId} addToCart={addToCart} primaryColor={primaryColor}/></div>
+  if (section.type === "hero") return <section style={{ position:"relative", minHeight:section.builderPlain ? 0 : 360, display:"grid", alignItems:"center", overflow:"hidden", background:section.design?.background || (section.builderPlain ? "transparent" : "#4a3728"), margin:section.builderPlain ? 0 : section.fullBleed ? "0 calc((100vw - 100%)/-2) 1.5rem" : "0 0 1.5rem", color:section.design?.color || (section.builderPlain ? "inherit" : "white"), textAlign:section.design?.align || "left" }}>
+    {section.image && <img src={safeHref(section.image)} alt="" style={{ position:"absolute", inset:0, width:"100%", height:"100%", objectFit:"cover", opacity:.58 }}/>}<div style={{ position:"relative", width:"min(100%,980px)", margin:"0 auto", padding:section.builderPlain ? (section.design?.padding !== undefined ? 0 : 20) : "clamp(2rem,7vw,5rem) 1.5rem" }}>{section.offerText && <p style={{ display:"inline-block", margin:"0 0 1rem", padding:".35rem .65rem", borderRadius:4, background:"rgba(255,255,255,.16)", fontWeight:600 }}>{section.offerText}</p>}<h1 style={{ maxWidth:760, fontSize:section.design?.fontSize || (section.builderPlain ? "2em" : "clamp(2.3rem,6vw,4.4rem)"), margin:"0 0 1rem", lineHeight:1.05 }}>{title}</h1><p style={{ maxWidth:650, fontSize:"1.05rem", lineHeight:1.75 }}>{section.text}</p><Cta section={section} product={products[0]} slug={slug} sessionId={sessionId} addToCart={addToCart} primaryColor={primaryColor}/></div>
   </section>;
   if (section.type === "heading") return <section style={{ margin:"2rem 0 1rem" }}><h2 style={{ fontSize:"clamp(1.7rem,4vw,2.5rem)", margin:0 }}>{title}</h2></section>;
   if (section.type === "text") return <section style={{ maxWidth:850, margin:"1.5rem 0", whiteSpace:"pre-wrap", lineHeight:1.8 }}>{section.text}</section>;
