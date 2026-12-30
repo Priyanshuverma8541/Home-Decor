@@ -1,0 +1,11 @@
+{
+  "name": "home-decor",
+  "account_id": "846c8b60260c9da58cc52415ff9ea178",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "vars": {
+    "API_ORIGIN": "https://home-decor-0rfj.onrender.com"
+  }
+}
