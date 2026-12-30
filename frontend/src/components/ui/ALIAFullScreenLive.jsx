@@ -10,7 +10,7 @@ import "./ALIAFullScreenLive.css";
 
 const greeting = "Hi, I’m ALIA, your Savitri Livings assistant. What can I help you with today?";
 
-export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
+export default function ALIAFullScreenLive({ open, onClose, config = {}, initialMessage = "", initialVoice = false, initialSubmit = false }) {
   const name = config.displayName || "ALIA";
   const [messages, setMessages] = useState([{ role:"assistant", text:config.welcomeMessage || greeting }]);
   const [draft, setDraft] = useState("");
@@ -26,6 +26,7 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
   const startRef = useRef(null);
   const turn = useRef(null);
   const welcomed = useRef(false);
+  const submittedInitialMessage = useRef("");
 
   const stopMic = () => {
     micRef.current = false; setMic(false);
@@ -41,16 +42,16 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
   useEffect(() => {
     openRef.current = open;
     if (open) {
-      const desktop = window.matchMedia("(min-width: 850px)").matches;
-      setExpanded(desktop);
-      if (desktop) input.current?.focus();
+      setExpanded(false);
+      if (initialMessage) setDraft(initialMessage);
+      else input.current?.focus();
       return;
     }
     session.current++;
     turn.current?.abort(); turn.current = null;
     stopMic(); stopCamera(); cancelAliaSpeech();
     busyRef.current = false; setBusy(false); setPhase("idle"); setExpanded(false); setError("");
-  }, [open]);
+  }, [open, initialMessage]);
   useEffect(() => () => {
     openRef.current = false; session.current++;
     turn.current?.abort(); turn.current = null;
@@ -183,6 +184,26 @@ export default function ALIAFullScreenLive({ open, onClose, config = {} }) {
       });
     } else if (!busyRef.current) startListening();
   }
+  useEffect(() => {
+    if (!open) { submittedInitialMessage.current = ""; return; }
+    const message = String(initialMessage || "").trim();
+    if (!message) return;
+    setDraft(message);
+    if (!initialSubmit || submittedInitialMessage.current === message) return;
+    const timerId = window.setTimeout(() => {
+      submittedInitialMessage.current = message;
+      void send(message);
+    }, 80);
+    return () => window.clearTimeout(timerId);
+  }, [open, initialMessage, initialSubmit]);
+  const initialVoiceStarted = useRef(false);
+  useEffect(() => {
+    if (!open) { initialVoiceStarted.current = false; return; }
+    if (!initialVoice || initialVoiceStarted.current) return;
+    initialVoiceStarted.current = true;
+    const timerId = window.setTimeout(() => toggleMic(), 160);
+    return () => window.clearTimeout(timerId);
+  }, [open, initialVoice]);
   function interrupt() {
     turn.current?.abort(); turn.current = null;
     cancelAliaSpeech();

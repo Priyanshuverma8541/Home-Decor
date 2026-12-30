@@ -1,39 +1,86 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { Sparkles } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { ArrowRight, Bot, Mic, Sparkles } from "lucide-react";
 import { livingsAIAPI } from "../../services/api.js";
+import "./ALIALauncher.css";
 
 const Panel = lazy(() => import("./ALIAFullScreenLive.jsx"));
-export const openAlia = () => window.dispatchEvent(new Event("savitri:open-alia"));
 
-export default function ALIALauncher({ visible = true }) {
+export const openAlia = (message = "", options = {}) => window.dispatchEvent(new CustomEvent("savitri:open-alia", {
+  detail: { message: String(message || ""), voice: Boolean(options.voice), submit: options.submit ?? Boolean(String(message || "").trim()) },
+}));
+
+export default function ALIALauncher({ visible = true, homepage = false }) {
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [initialMessage, setInitialMessage] = useState("");
+  const [initialVoice, setInitialVoice] = useState(false);
+  const [initialSubmit, setInitialSubmit] = useState(false);
   const [config, setConfig] = useState({ displayName:"ALIA", voiceEnabled:true, voiceLanguage:"en-IN", voiceRate:0.96 });
-  const close = useCallback(() => setOpen(false), []);
-  useEffect(() => {
-    let active = true;
-    livingsAIAPI.publicConfig().then(({ data }) => {
-      if (active && data.config) setConfig(current => ({ ...current, ...data.config }));
-    }).catch(() => {});
-    return () => { active = false; };
+  const configLoaded = useRef(false);
+  const close = useCallback(() => {
+    setOpen(false);
+    setInitialMessage("");
+    setInitialVoice(false);
+    setInitialSubmit(false);
   }, []);
+
   useEffect(() => {
-    const show = () => {
+    const show = (event) => {
       if (!visible || config.enabled === false) return;
-      setLoaded(true); setOpen(true);
+      const message = String(event.detail?.message || "").trim();
+      setInitialMessage(message);
+      setInitialVoice(Boolean(event.detail?.voice));
+      setInitialSubmit(Boolean(event.detail?.submit));
+      setLoaded(true);
+      setOpen(true);
     };
     window.addEventListener("savitri:open-alia", show);
     return () => window.removeEventListener("savitri:open-alia", show);
   }, [visible, config.enabled]);
-  useEffect(() => { if (!visible || config.enabled === false) setOpen(false); }, [visible, config.enabled]);
+
+  useEffect(() => {
+    if (!open || configLoaded.current) return;
+    configLoaded.current = true;
+    let active = true;
+    livingsAIAPI.publicConfig().then(({ data }) => {
+      if (active && data.config) setConfig(current => ({ ...current, ...data.config }));
+    }).catch(() => { configLoaded.current = false; });
+    return () => { active = false; };
+  }, [open]);
+
+  useEffect(() => { if (!visible || config.enabled === false) close(); }, [visible, config.enabled, close]);
   if (!visible || config.enabled === false) return null;
+
+  const name = config.displayName || "ALIA";
+  const submit = (event) => {
+    event.preventDefault();
+    const message = draft.trim();
+    openAlia(message);
+    setDraft("");
+  };
+
   return <>
-    {!open && <button type="button" onClick={openAlia} aria-label="Open ALIA assistant" style={{
-      position:"fixed", right:18, bottom:"calc(150px + env(safe-area-inset-bottom,0px))", zIndex:80,
-      display:"flex", alignItems:"center", gap:8, minHeight:44, padding:"0 15px", border:"1px solid #e6c894",
-      borderRadius:999, background:"linear-gradient(135deg,#315443,#1a3c34)", boxShadow:"0 12px 28px #1a3c3447",
-      color:"white", fontSize:13, fontWeight:700, cursor:"pointer"
-    }}><Sparkles size={16} color="#f4ce7c"/>Talk to {config.displayName || "ALIA"}</button>}
-    {loaded && <Suspense fallback={null}><Panel open={open} onClose={close} config={config}/></Suspense>}
+    {!open && (homepage ? <aside className="alia-launcher-card" aria-label={`${name} chat assistant`}>
+      <header className="alia-launcher-head">
+        <span className="alia-launcher-mark"><Bot size={18}/></span>
+        <span><strong>{name}</strong><small>Savitri Livings AI</small></span>
+        <i aria-label="Available" title="Available"/>
+      </header>
+      <p className="alia-launcher-greeting">Hi, I’m {name}. What can I help you explore?</p>
+      <button type="button" className="alia-launcher-voice" onClick={() => openAlia("", { voice:true })}>
+        <Mic size={15}/> Speak with {name}
+      </button>
+      <form className="alia-launcher-compose" onSubmit={submit}>
+        <input value={draft} onChange={event => setDraft(event.target.value)} maxLength={1800} placeholder={`Ask ${name} a question`} aria-label={`Ask ${name} a question`}/>
+        <button type="submit" disabled={!draft.trim()} aria-label="Send question to ALIA"><ArrowRight size={18}/></button>
+      </form>
+      <small className="alia-launcher-note">Text and voice chat. The 3D avatar loads when you open ALIA.</small>
+    </aside> : <button type="button" className="alia-launcher-pill" onClick={() => openAlia()} aria-label="Open ALIA assistant">
+      <Sparkles size={16}/> Ask {name}
+    </button>)}
+    {loaded && <Suspense fallback={<div className="alia-panel-loading" role="status">Opening {name}…</div>}>
+      <Panel open={open} onClose={close} config={config} initialMessage={initialMessage} initialVoice={initialVoice} initialSubmit={initialSubmit}/>
+    </Suspense>}
   </>;
 }

@@ -1,7 +1,7 @@
 import { Component, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Home, Gamepad2 } from "lucide-react";
-import ALIAAgent from "../ui/ALIAAgent.jsx";
+import ALIAHomeEntry from "../ui/ALIAHomeEntry.jsx";
 import { useCity } from "../../context/CityContext.jsx";
 import { productAPI } from "../../services/api.js";
 import { getProductImage } from "../../utils/productImage.js";
@@ -70,7 +70,7 @@ export default function HomeExperience() {
     const maxWidth = Number(settings.maxWidth) || 1320;
     const widthMode = settings.widthMode || "contained";
     const sectionStyle = { ...(settings.background ? { background: settings.background } : {}), ...(settings.textColor ? { color: settings.textColor } : {}), width: widthMode === "full" ? "100%" : `min(100% - 32px, ${widthMode === "wide" ? Math.min(maxWidth + 200, 1920) : maxWidth}px)`, ...(settings.alignment ? { textAlign: settings.alignment } : {}), ...(settings.gap !== undefined ? { "--sl-home-gap": `${Math.min(240, Math.max(0, Number(settings.gap) || 0))}px` } : {}), ...(["marginTop", "marginRight", "marginBottom", "marginLeft", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft"].reduce((style, key) => { if (settings[key] !== undefined) style[key] = `${Math.min(240, Math.max(0, Number(settings[key]) || 0))}px`; return style; }, {})), ...(settings.radius !== undefined ? { borderRadius: `${Math.min(240, Math.max(0, Number(settings.radius) || 0))}px` } : {}), ...(Number(settings.minHeight) > 0 ? { minHeight: `${Math.min(1200, Number(settings.minHeight))}px` } : {}) };
-    if (section.key === "livings-ai") return <ALIAAgent key={section.key} section={section} settings={settings} sectionStyle={sectionStyle} />;
+    if (section.key === "livings-ai") return <ALIAHomeEntry key={section.key} section={section} settings={settings} sectionStyle={sectionStyle} />;
     if (section.key === "categories") return <section key={section.key} className="sl-home-section sl-home-categories" style={sectionStyle}><SectionHeading section={section} /><div className="sl-home-category-groups">{(settings.groups?.length ? settings.groups : placeholderGroups).map((group, groupIndex) => <article className="sl-home-category-group" key={`${group.title}-${groupIndex}`}><h3>{group.title}</h3>{renderLinks(group.items || [], "is-category")}</article>)}</div></section>;
     if (section.key === "digital-products" || section.key === "popular-2") return <section key={section.key} className={`sl-home-section ${section.key === "digital-products" ? "sl-home-digital" : "sl-home-popular-links"}`} style={sectionStyle}><SectionHeading section={section}>{section.settings?.ctaLabel && <button className="sl-v2-text-link" type="button" onClick={() => open(settings.ctaUrl || "/development")}>{settings.ctaLabel} <ArrowRight size={15} /></button>}</SectionHeading>{renderLinks(settings.items || [], "is-feature")}</section>;
     if (section.key === "popular") {

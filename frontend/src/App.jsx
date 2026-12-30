@@ -170,7 +170,7 @@ function AppShell() {
       </Routes>
       </Suspense>
 
-      <ALIALauncher visible={showLivingsAILauncher && !hiddenElements.includes("ai-launcher")}/>
+      <ALIALauncher visible={showLivingsAILauncher && !hiddenElements.includes("ai-launcher")} homepage={pathname === "/"}/>
 
       {privacyLauncherVisible && !isImmersiveGame && !isDeveloperWorkspace && !isArchanaPortfolio && !hiddenElements.includes("privacy-launcher") && (
         <div style={{ position: "fixed", right: 18, bottom: "calc(88px + env(safe-area-inset-bottom,0px))", zIndex: 1000 }}>

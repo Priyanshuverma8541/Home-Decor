@@ -1,5 +1,5 @@
 {
-  "name": "home-decor",
+  "name": "savitri-livings-api-gateway",
   "account_id": "846c8b60260c9da58cc52415ff9ea178",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-30",
