@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, Bot, Mic, Sparkles } from "lucide-react";
+import { ArrowRight, Bot, Expand, Maximize2, Mic, Minus, Sparkles, X } from "lucide-react";
 import { livingsAIAPI } from "../../services/api.js";
 import "./ALIALauncher.css";
 
@@ -13,6 +13,8 @@ export default function ALIALauncher({ visible = true, homepage = false }) {
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [draft, setDraft] = useState("");
+  const [minimized, setMinimized] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const [initialMessage, setInitialMessage] = useState("");
   const [initialVoice, setInitialVoice] = useState(false);
   const [initialSubmit, setInitialSubmit] = useState(false);
@@ -29,6 +31,8 @@ export default function ALIALauncher({ visible = true, homepage = false }) {
     const show = (event) => {
       if (!visible || config.enabled === false) return;
       const message = String(event.detail?.message || "").trim();
+      setDismissed(false);
+      setMinimized(false);
       setInitialMessage(message);
       setInitialVoice(Boolean(event.detail?.voice));
       setInitialSubmit(Boolean(event.detail?.submit));
@@ -61,11 +65,19 @@ export default function ALIALauncher({ visible = true, homepage = false }) {
   };
 
   return <>
-    {!open && (homepage ? <aside className="alia-launcher-card" aria-label={`${name} chat assistant`}>
+    {!open && (homepage ? !dismissed && (minimized ? <aside className="alia-launcher-mini" aria-label={`${name} chat assistant minimized`}>
+      <button type="button" className="alia-launcher-mini-open" onClick={() => setMinimized(false)}><span className="alia-launcher-mark"><Bot size={17}/></span><strong>{name}</strong><Expand size={15}/></button>
+      <button type="button" className="alia-launcher-control" onClick={() => setDismissed(true)} aria-label="Close ALIA assistant" title="Close"><X size={17}/></button>
+    </aside> : <aside className="alia-launcher-card" aria-label={`${name} chat assistant`}>
       <header className="alia-launcher-head">
         <span className="alia-launcher-mark"><Bot size={18}/></span>
         <span><strong>{name}</strong><small>Savitri Livings AI</small></span>
         <i aria-label="Available" title="Available"/>
+        <div className="alia-launcher-controls" aria-label="ALIA window controls">
+          <button type="button" onClick={() => setMinimized(true)} aria-label="Minimize ALIA" title="Minimize"><Minus size={16}/></button>
+          <button type="button" onClick={() => openAlia()} aria-label="Maximize ALIA" title="Maximize"><Maximize2 size={15}/></button>
+          <button type="button" onClick={() => setDismissed(true)} aria-label="Close ALIA" title="Close"><X size={17}/></button>
+        </div>
       </header>
       <p className="alia-launcher-greeting">Hi, I’m {name}. What can I help you explore?</p>
       <button type="button" className="alia-launcher-voice" onClick={() => openAlia("", { voice:true })}>
@@ -76,7 +88,7 @@ export default function ALIALauncher({ visible = true, homepage = false }) {
         <button type="submit" disabled={!draft.trim()} aria-label="Send question to ALIA"><ArrowRight size={18}/></button>
       </form>
       <small className="alia-launcher-note">Text and voice chat. The 3D avatar loads when you open ALIA.</small>
-    </aside> : <button type="button" className="alia-launcher-pill" onClick={() => openAlia()} aria-label="Open ALIA assistant">
+    </aside>) : <button type="button" className="alia-launcher-pill" onClick={() => openAlia()} aria-label="Open ALIA assistant">
       <Sparkles size={16}/> Ask {name}
     </button>)}
     {loaded && <Suspense fallback={<div className="alia-panel-loading" role="status">Opening {name}…</div>}>
