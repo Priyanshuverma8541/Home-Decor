@@ -1,13 +1,25 @@
 import { useRef } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { ShoppingBag } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useCart } from '../../context/CartContext.jsx';
+import toast from 'react-hot-toast';
+import { productAPI } from '../../services/api.js';
 import { getProductImage } from '../../utils/productImage.js';
 
 export default function ProductCard3D({ product, index }) {
-  const { addToCart } = useCart();
   const cardRef = useRef(null);
+
+  const inquire = async () => {
+    const popup = window.open('about:blank', '_blank');
+    try {
+      const { data } = await productAPI.whatsappIntent({ productId: product._id, quantity: 1 });
+      if (popup) { popup.opener = null; popup.location.href = data.url; }
+      else window.location.assign(data.url);
+    } catch (error) {
+      popup?.close();
+      toast.error(error.response?.data?.message || 'WhatsApp ordering is unavailable right now.');
+    }
+  };
   
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -208,10 +220,11 @@ export default function ProductCard3D({ product, index }) {
             </div>
 
             <motion.button
-              whileHover={{ scale: 1.1, rotate: 90 }}
+              whileHover={{ scale: 1.08 }}
               whileTap={{ scale: 0.9 }}
-              onClick={() => addToCart(product)}
-              disabled={product.stock === 0}
+              onClick={inquire}
+              aria-label={product.listingType === 'thikana_resale' ? 'Inquire on WhatsApp' : 'Order on WhatsApp'}
+              disabled={product.stock === 0 || product.inStock === false}
               style={{
                 width: 45,
                 height: 45,
@@ -231,7 +244,7 @@ export default function ProductCard3D({ product, index }) {
                 opacity: product.stock === 0 ? 0.5 : 1
               }}
             >
-              <ShoppingBag size={20} />
+              <MessageCircle size={19} />
             </motion.button>
           </div>
         </div>

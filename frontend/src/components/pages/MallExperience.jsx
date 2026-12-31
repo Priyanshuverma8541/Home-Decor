@@ -1,9 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowDown, ArrowRight, ArrowUpRight, Gem, Search, ShoppingBag, X } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Gem, Search, MessageCircle, X } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import { productAPI } from "../../services/api.js";
-import { useCart } from "../../context/CartContext.jsx";
 import { getProductImage } from "../../utils/productImage.js";
 const MallShowroom = lazy(() => import("../ui/MallShowroom.jsx"));
 
@@ -22,7 +21,6 @@ function ProductCard({ product, onPick }) {
 export default function MallExperience() {
   const sectionRef = useRef(null);
   const navigate = useNavigate();
-  const { addToCart } = useCart();
   const reduceMotion = useReducedMotion();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -107,6 +105,19 @@ export default function MallExperience() {
     navigate(term ? `/shop?search=${encodeURIComponent(term)}` : "/shop");
   };
 
+  const orderOnWhatsApp = async (product) => {
+    const popup = window.open("about:blank", "_blank");
+    if (popup) popup.opener = null;
+    try {
+      const { data } = await productAPI.whatsappIntent({ productId: product._id, quantity: 1 });
+      if (popup) { popup.opener = null; popup.location.href = data.url; }
+      else window.location.assign(data.url);
+    } catch {
+      popup?.close();
+      window.alert("WhatsApp order details could not be prepared. Please try again.");
+    }
+  };
+
   return <main className="mall-home">
     <section className="mall-journey" ref={sectionRef} aria-label="Savitri Livings virtual showroom">
       <div className="mall-sticky-stage">
@@ -150,7 +161,7 @@ export default function MallExperience() {
       <section className="mall-product-drawer" role="dialog" aria-modal="true" aria-labelledby="mall-product-title">
         <button className="mall-drawer-close" type="button" aria-label="Close product details" onClick={() => setSelected(null)}><X size={19} /></button>
         <img className="mall-drawer-image" src={getProductImage(selected)} alt={selected.name} />
-        <div className="mall-drawer-body"><span className="mall-eyebrow mall-eyebrow-dark">{selected.category || "Savitri collection"}</span><h2 id="mall-product-title">{selected.name}</h2><strong className="mall-drawer-price">₹{Number(selected.price || 0).toLocaleString("en-IN")}</strong><p>{selected.description || "A considered piece from the Savitri Livings collection."}</p><p className="mall-stock">{selected.stock > 0 ? `${selected.stock} available` : "Currently unavailable"}</p>{(selected.purchaseMode || (selected.meeshoEnabled ? "meesho" : "direct")) !== "meesho" && <><button className="mall-add-button" disabled={selected.stock <= 0} type="button" onClick={() => addToCart(selected)}><ShoppingBag size={17} />{selected.stock > 0 ? "Add to bag" : "Sold out"}</button><button className="mall-view-button" disabled={selected.stock <= 0} type="button" onClick={() => { addToCart(selected); navigate("/cart"); }}>Buy now <ArrowRight size={15} /></button></>}{selected.meeshoEnabled && selected.meeshoUrl && <a className="mall-view-button" href={selected.meeshoUrl} target="_blank" rel="noopener noreferrer">Buy through Meesho <ArrowUpRight size={15} /></a>}<button className="mall-view-button" type="button" onClick={() => navigate(`/product/${selected._id}`)}>View product details <ArrowRight size={15} /></button></div>
+        <div className="mall-drawer-body"><span className="mall-eyebrow mall-eyebrow-dark">{selected.category || "Savitri collection"}</span><h2 id="mall-product-title">{selected.name}</h2><strong className="mall-drawer-price">₹{Number(selected.price || 0).toLocaleString("en-IN")}</strong><p>{selected.description || "A considered piece from the Savitri Livings collection."}</p><p className="mall-stock">{selected.inStock === false || selected.stock === 0 ? "Availability confirmed on inquiry" : selected.stock > 0 ? `${selected.stock} available` : "Available on inquiry"}</p><button className="mall-add-button" type="button" onClick={() => orderOnWhatsApp(selected)}><MessageCircle size={17} />Order on WhatsApp</button><button className="mall-view-button" type="button" onClick={() => navigate(`/product/${selected._id}`)}>View product details <ArrowRight size={15} /></button></div>
       </section>
     </div>}
 

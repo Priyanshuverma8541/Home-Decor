@@ -1,6 +1,6 @@
 const SECTION_BY_PATH = {
   "/": "dashboard", "/team-access": "settings",
-  "/orders": "commerce", "/products": "commerce", "/marketplace": "commerce",
+  "/orders": "commerce", "/products": "commerce", "/shops": "commerce", "/marketplace": "commerce",
   "/users-data": "customers", "/crm": "customers", "/audience": "customers", "/partners": "customers",
   "/campaigns": "marketing", "/marketing": "marketing", "/push-notifications": "marketing",
   "/explorer": "growth", "/explorer/hr-crm": "growth", "/career-growth": "growth", "/skillup-earn": "growth", "/growth-livings": "growth", "/buildhub": "growth", "/business-opportunities": "growth",

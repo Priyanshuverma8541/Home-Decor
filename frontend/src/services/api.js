@@ -39,6 +39,14 @@ export const authAPI = {
 export const productAPI = {
   getAll: (p) => api.get("/api/products", { params: p }),
   getOne: (id) => api.get(`/api/products/${id}`),
+  submitThikana: (data) => api.post("/api/products/thikana-submit", data),
+  uploadThikanaImages: (data) => api.post("/api/products/thikana-images", data, { headers: { "Content-Type": "multipart/form-data" } }),
+  whatsappIntent: (data) => api.post("/api/orders/whatsapp-intent", data),
+};
+
+export const shopAPI = {
+  getAll: (params) => api.get("/api/shops", { params }),
+  getOne: (slug) => api.get(`/api/shops/${encodeURIComponent(slug)}`),
 };
 
 export const orderAPI = {

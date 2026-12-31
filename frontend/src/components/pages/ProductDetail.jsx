@@ -1,16 +1,13 @@
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, ShoppingCart, MessageCircle, Minus, Plus, Share2, Truck, Leaf, RotateCcw, ExternalLink } from "lucide-react";
+import { ArrowLeft, MessageCircle, Minus, Plus, Share2, Truck, Leaf, RotateCcw, ExternalLink, Store, MapPin } from "lucide-react";
 import { productAPI } from "../../services/api.js";
-import { useCart } from "../../context/CartContext.jsx";
 import { PageLoader } from "../ui/Shared.jsx";
 import { shareProduct } from "../../utils/productShare.js";
 import { getProductImages } from "../../utils/productImage.js";
 import toast from "react-hot-toast";
 import ContentEngagement from "../ui/ContentEngagement.jsx";
-
-const WA = import.meta.env.VITE_WHATSAPP || "6207855397";
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -18,7 +15,6 @@ export default function ProductDetail() {
   const [loading,    setLoading]    = useState(true);
   const [qty,        setQty]        = useState(1);
   const [activeImg,  setActiveImg]  = useState(0);
-  const { addToCart } = useCart();
 
   useEffect(() => {
     productAPI.getOne(id)
@@ -51,11 +47,13 @@ export default function ProductDetail() {
   );
 
   const images = getProductImages(product);
-  const waMsg  = product.whatsappOrderMsg?.replace("{productName}", product.name).replace("{qty}", qty)
-    || `Hi! I want to order: ${product.name} x${qty}. Please confirm Pan-India delivery availability.`;
-
-  const purchaseMode = product?.purchaseMode || (product?.meeshoEnabled ? "meesho" : "direct");
-  const hasMeesho = !!product?.meeshoEnabled && !!product?.meeshoUrl && ["meesho", "both"].includes(purchaseMode);
+  async function orderOnWhatsApp() {
+    const popup = window.open("about:blank", "_blank");
+    try { const { data } = await productAPI.whatsappIntent({ productId: product._id, quantity: qty }); if (popup) { popup.opener = null; popup.location.href = data.url; } else window.location.assign(data.url); }
+    catch (error) { popup?.close(); toast.error(error.response?.data?.message || "WhatsApp ordering is unavailable right now."); }
+  }
+  const listingType = product.listingType || "official_product";
+  const seller = listingType === "thikana_resale" ? `Local Resale · ${product.area || "New Town"}` : listingType === "shop_product" ? product.shopId?.name || "Partner shop" : "Savitri Official";
 
   return (
     <div style={{ minHeight:"100vh", background:"#fdf6ee", padding:"1.5rem 1rem" }}>
@@ -94,6 +92,7 @@ export default function ProductDetail() {
           <div>
             <p className="section-tag" style={{ textTransform:"capitalize" }}>{product.category}</p>
             <h1 style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"clamp(1.75rem,4vw,2.25rem)", color:"#1c1409", marginBottom:"0.75rem" }}>{product.name}</h1>
+            <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginBottom:".8rem" }}><span className="badge badge-sand" style={{ display:"inline-flex", gap:4, alignItems:"center" }}>{listingType === "shop_product" ? <Store size={12}/> : listingType === "thikana_resale" ? <MapPin size={12}/> : null}{seller}</span>{listingType === "thikana_resale" && <span className="badge badge-gray">{({ new:"New", like_new:"Like New", used:"Used" }[product.condition] || "Used")}</span>}</div>
 
             <div style={{ display:"flex", alignItems:"baseline", gap:10, marginBottom:"0.875rem" }}>
               <span style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:"2rem", color:"#1c1409" }}>Rs.{product.price?.toLocaleString("en-IN")}</span>
@@ -133,25 +132,10 @@ export default function ProductDetail() {
 
             {/* CTAs */}
             <div style={{ display:"flex", gap:10, flexWrap:"wrap", marginBottom:"1.25rem" }}>
-              {(purchaseMode === "direct" || purchaseMode === "both") && (
-                <button onClick={() => addToCart(product, qty)} disabled={product.stock===0}
-                  className="btn-outline" style={{ flex:1, minWidth:140, justifyContent:"center" }}>
-                  <ShoppingCart style={{ width:15, height:15 }}/>Add to Cart
-                </button>
-              )}
-              {hasMeesho && (
-                <a href={product.meeshoUrl} target="_blank" rel="noopener noreferrer"
-                  className="btn-wa" style={{ flex:1, minWidth:140, justifyContent:"center" }}>
-                  <ExternalLink style={{ width:15, height:15 }}/> {product.meeshoButtonText || "Buy on Meesho"}
-                </a>
-              )}
-              {(purchaseMode === "direct" || purchaseMode === "both") && (
-                <a href={`https://wa.me/91${WA}?text=${encodeURIComponent(waMsg)}`}
-                  target="_blank" rel="noopener noreferrer"
-                  className="btn-wa" style={{ flex:1, minWidth:140, justifyContent:"center" }}>
-                  <MessageCircle style={{ width:15, height:15 }}/>Order on WhatsApp
-                </a>
-              )}
+              <button onClick={orderOnWhatsApp} disabled={product.stock===0 || product.inStock === false}
+                className="btn-wa" style={{ flex:1, minWidth:180, justifyContent:"center" }}>
+                <MessageCircle style={{ width:15, height:15 }}/>{listingType === "thikana_resale" ? "Inquire on WhatsApp" : "Order on WhatsApp"}
+              </button>
             </div>
 
             <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:"1.25rem" }}>

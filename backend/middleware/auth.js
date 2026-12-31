@@ -82,7 +82,7 @@ exports.adminOnly = (req, res, next) => {
   if (prefix === "platform" && /\/keys(?:\/|$)/.test(fullPath))
     return res.status(403).json({ success: false, message: "Only a super admin can manage platform API keys" });
   const scopeByRoute = {
-    overview: "dashboard", orders: "commerce", products: "commerce", marketplace: "commerce", thikana: "commerce",
+    overview: "dashboard", admin: "commerce", shops: "commerce", orders: "commerce", products: "commerce", marketplace: "commerce", thikana: "commerce",
     users: "customers", leads: "customers", audience: "customers", "audience-experience": "customers", "my-crm": "customers", "partner-businesses": "customers",
     campaigns: "marketing", marketing: "marketing", push: "marketing",
     explorer: "growth", "career-growth": "growth", "growth-livings": "growth", skillup: "growth", earn: "growth", wallet: "growth", ecosystem: "growth", buildhub: "growth",

@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Search, Edit2, Trash2, ToggleLeft, ToggleRight, ImageIcon } from "lucide-react";
-import { productAPI } from "../../services/api.js";
+import { productAPI, shopCommerceAPI } from "../../services/api.js";
 import { PageLoader, EmptyState, Modal, Button } from "../ui/index.jsx";
 import toast from "react-hot-toast";
 
@@ -9,7 +9,8 @@ const CATS    = ["rings","necklaces","earrings","bangles","bridal","silver","dec
 const CITIES  = ["Buxar","Varanasi","Kolkata"];
 
 function ProductForm({ initial, onSave, onClose }) {
-  const [form, setForm] = useState(initial || {
+  const [shops, setShops] = useState([]);
+  const [form, setForm] = useState(initial ? { ...initial, shopId: initial.shopId?._id || initial.shopId || "", listingType: initial.listingType || "official_product" } : {
     name:"",
     description:"",
     category:"earrings",
@@ -30,11 +31,15 @@ function ProductForm({ initial, onSave, onClose }) {
     shareEnabled:true,
     referralEnabled:false,
     referralUrl:"",
+    listingType:"official_product",
+    shopId:new URLSearchParams(window.location.search).get("shopId") || "",
   });
   const [files, setFiles] = useState([]);
   const [previews, setPreviews] = useState(initial?.images || []);
   const [saving, setSaving] = useState(false);
   const fileRef = useRef();
+
+  useEffect(() => { shopCommerceAPI.shops().then(({ data }) => { const available = (data.shops || []).filter((shop) => shop.isActive); setShops(available); setForm((current) => { if (current.listingType === "thikana_resale") return { ...current, shopId: "" }; if (current.shopId) { const selected = available.find((shop) => shop._id === current.shopId); return selected ? { ...current, listingType: selected.type === "official" ? "official_product" : "shop_product" } : current; } const defaultShop = available.find((shop) => shop.type === "official"); return defaultShop ? { ...current, shopId: defaultShop._id, listingType: "official_product" } : current; }); }).catch(() => {}); }, []);
 
   const toggle = (k) => setForm(f=>({...f,[k]:!f[k]}));
   const toggleCity = (c) => setForm(f=>({ ...f, availableCities: f.availableCities.includes(c) ? f.availableCities.filter(x=>x!==c) : [...f.availableCities,c] }));
@@ -80,6 +85,18 @@ function ProductForm({ initial, onSave, onClose }) {
           <label className="label">Material</label>
           <input className="input" placeholder="e.g. 22K gold-plated brass" value={form.material||""} onChange={e=>setForm(f=>({...f,material:e.target.value}))}/>
         </div>
+        <div>
+          <label className="label">Listing type *</label>
+          <select required className="input" value={form.listingType || "official_product"} onChange={e=>setForm(f=>({ ...f, listingType:e.target.value, shopId:e.target.value==="thikana_resale"?"":e.target.value==="official_product"?(shops.find(s=>s.type==="official")?._id||""):f.shopId }))}>
+            <option value="official_product">Savitri Livings Official</option><option value="shop_product">Partner shop</option><option value="thikana_resale">Thikana resale</option>
+          </select>
+        </div>
+        {form.listingType !== "thikana_resale" && <div>
+          <label className="label">Select shop *</label>
+          <select required className="input" value={form.shopId || ""} onChange={e=>{const selected=shops.find(s=>s._id===e.target.value);setForm(f=>({...f,shopId:e.target.value,listingType:selected?.type==="official"?"official_product":"shop_product"}));}}>
+            <option value="">Choose a shop</option>{shops.map(s=><option key={s._id} value={s._id}>{s.name}{s.type==="official"?" · Official":""}</option>)}
+          </select>
+        </div>}
         <div>
           <label className="label">Price (Rs.) *</label>
           <input required type="number" min={0} className="input" placeholder="499" value={form.price} onChange={e=>setForm(f=>({...f,price:e.target.value}))}/>

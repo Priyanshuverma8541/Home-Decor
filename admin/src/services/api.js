@@ -40,6 +40,26 @@ export const productAPI = {
   remove:  (id)=> api.delete(`/api/products/${id}`),
   toggle:  (id)=> api.patch(`/api/products/${id}/toggle`),
 };
+export const shopCommerceAPI = {
+  shops: (params) => api.get("/api/admin/shops", { params }),
+  createShop: (data) => api.post("/api/admin/shops", data),
+  updateShop: (id, data) => api.put(`/api/admin/shops/${id}`, data),
+  deleteShop: (id) => api.delete(`/api/admin/shops/${id}`),
+  setShopActive: (id, isActive) => api.patch(`/api/admin/shops/${id}/active`, { isActive }),
+  products: (params) => api.get("/api/admin/products", { params }),
+  updateProduct: (id, data) => api.put(`/api/admin/products/${id}`, data),
+  approveProduct: (id, status) => api.patch(`/api/admin/products/${id}/approval`, { status }),
+  shopAnalytics: () => api.get("/api/admin/analytics/shops"),
+  leads: (params) => api.get("/api/admin/marketing/leads", { params }),
+  createLead: (data) => api.post("/api/admin/marketing/leads", data),
+  updateLead: (id, data) => api.put(`/api/admin/marketing/leads/${id}`, data),
+  deleteLead: (id) => api.delete(`/api/admin/marketing/leads/${id}`),
+  templates: () => api.get("/api/admin/marketing/templates"),
+  createTemplate: (data) => api.post("/api/admin/marketing/templates", data),
+  updateTemplate: (id, data) => api.put(`/api/admin/marketing/templates/${id}`, data),
+  deleteTemplate: (id) => api.delete(`/api/admin/marketing/templates/${id}`),
+  logSend: (data) => api.post("/api/admin/marketing/log-send", data),
+};
 export const orderAPI = {
   getAll:      (p) => api.get("/api/orders", { params: p }),
   analytics:   ()  => api.get("/api/orders/analytics"),

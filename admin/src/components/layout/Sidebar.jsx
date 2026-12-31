@@ -9,6 +9,7 @@ const GROUPS = [
     { to: "/", Icon: LayoutDashboard, label: "Dashboard", end: true },
     { to: "/orders", Icon: ShoppingBag, label: "Orders" },
     { to: "/products", Icon: Package, label: "Products" },
+    { to: "/shops", Icon: Building2, label: "Shops & Thikana" },
     { to: "/marketplace", Icon: Store, label: "Marketplace" },
   ] },
   { title: "SaviNexa", hint: "Talent & site", Icon: BriefcaseBusiness, links: [

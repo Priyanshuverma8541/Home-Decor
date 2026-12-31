@@ -97,6 +97,8 @@ app.get("/health", (req, res) => res.json({ status: "ok", brand: "Savitri Living
 // ── ROUTES ────────────────────────────────────────────────────────────────────
 app.use("/api/auth",      require("./routes/auth"));
 app.use("/api/products",  require("./routes/products"));
+app.use("/api/shops", require("./routes/shops").router);
+app.use("/api/admin", require("./routes/shopAdmin"));
 app.use("/api/orders",    require("./routes/orders"));
 app.use("/api/leads",     require("./routes/leads"));
 app.use("/api/users",     require("./routes/users"));

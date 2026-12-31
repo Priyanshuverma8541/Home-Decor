@@ -14,6 +14,7 @@ import Layout from "./components/layout/Layout.jsx";
 // ── Pages ─────────────────────────────────────────────────────────
 import Home from "./components/pages/HomeExperience.jsx";
 import Shop from "./components/pages/Shop.jsx";
+import ShopStorefront from "./components/pages/ShopStorefront.jsx";
 import ProductDetail from "./components/pages/ProductDetail.jsx";
 import Cart from "./components/pages/Cart.jsx";
 import { Login, Register } from "./components/pages/AuthPages.jsx";
@@ -121,6 +122,7 @@ function AppShell() {
           <Route path="living" element={<LivingProperties />} />
           <Route path="savitri-savinexa" element={<SavitriSavinexa />} />
           <Route path="shop" element={<Shop />} />
+          <Route path="shop/:slug" element={<ShopStorefront />} />
           <Route path="product/:id" element={<ProductDetail />} />
           <Route path="cart" element={<Cart />} />
           <Route path="about" element={<About />} />

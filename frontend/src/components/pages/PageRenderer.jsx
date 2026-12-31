@@ -3,7 +3,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowRight, ExternalLink, ImageOff } from "lucide-react";
 import { pagesAPI, productAPI } from "../../services/api.js";
-import { useCart } from "../../context/CartContext.jsx";
 import { getProductImage } from "../../utils/productImage.js";
 
 const getSessionId = () => {
@@ -93,7 +92,18 @@ export default function PageRenderer({ Navbar, Footer }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const sessionId = getSessionId();
-  const { addToCart } = useCart();
+  const addToCart = async (product, quantity = 1) => {
+    const popup = window.open("about:blank", "_blank");
+    if (popup) popup.opener = null;
+    try {
+      const { data } = await productAPI.whatsappIntent({ productId: product._id, quantity });
+      if (popup) { popup.opener = null; popup.location.href = data.url; }
+      else window.location.assign(data.url);
+    } catch {
+      popup?.close();
+      window.alert("WhatsApp order details could not be prepared. Please try again.");
+    }
+  };
 
   useLayoutEffect(() => {
     if (!previewToken) return;
@@ -254,7 +264,7 @@ function PageSection({ section, slug, sessionId, addToCart, primaryColor, second
   if (section.type === "button") return <section style={{ margin:"1.5rem 0" }}><Cta section={section} product={products.find((product) => product._id === section.productId)} slug={slug} sessionId={sessionId} addToCart={addToCart} primaryColor={primaryColor}/></section>;
   if (section.type === "skillCloud") return <section style={{ margin:"2rem 0" }}><h2 style={{ fontSize:"1.8rem", marginBottom:16 }}>{title || "Skills & tools"}</h2><div style={{ display:"flex", flexWrap:"wrap", gap:9 }}>{(section.items || []).map((skill, index) => <span key={`${skill}-${index}`} style={{ padding:".55rem .8rem", border:`1px solid ${primaryColor}66`, borderRadius:999, color:secondaryColor, background:"white", fontSize:13 }}>{skill}</span>)}</div></section>;
   if (section.type === "portfolioGrid") return <section style={{ margin:"2rem 0" }}><h2 style={{ fontSize:"1.8rem", marginBottom:16 }}>{title || "Selected work"}</h2>{section.text && <p style={{ color:"#6b5040", lineHeight:1.7 }}>{section.text}</p>}<div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,230px),1fr))", gap:14, marginTop:14 }}>{(section.items || []).map((entry, index) => { const item = typeof entry === "string" ? { title:entry } : entry || {}; const href = safeHref(item.url); return <article key={`${item.title || "work"}-${index}`} style={{ minHeight:125, padding:"1.1rem", border:"1px solid #e6dfd4", borderRadius:10, background:"white", boxShadow:"0 8px 20px rgba(46,38,28,.05)" }}><span style={{ color:primaryColor, fontSize:12, letterSpacing:".12em" }}>{String(index + 1).padStart(2,"0")}</span><h3 style={{ margin:".5rem 0", fontSize:17 }}>{item.title || "Project"}</h3>{item.description && <p style={{ margin:0, color:"#6b6b66", lineHeight:1.65, fontSize:14 }}>{item.description}</p>}{item.url && <a href={href} target="_blank" rel="noopener noreferrer" style={{ display:"inline-block", marginTop:12, color:primaryColor, fontSize:13, fontWeight:600 }}>Explore project ↗</a>}</article>; })}</div></section>;
-  if (section.type === "products") return <section style={{ margin:"2rem 0" }}><h2 style={{ fontSize:"1.8rem", marginBottom:16 }}>{title || "Shop the collection"}</h2>{productsLoading ? <p>Loading products…</p> : products.length ? <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,210px),1fr))", gap:14 }}>{products.map((product) => <article key={product._id} style={{ border:"1px solid #eadbc6", borderRadius:8, overflow:"hidden", background:"white" }}><Link to={`/product/${product._id}`} onClick={() => trackEvent(slug, "product_click", sessionId, section.id)} style={{ color:"inherit" }}><img src={getProductImage(product)} alt={product.name} style={{ width:"100%", aspectRatio:"1", objectFit:"cover" }}/><div style={{ padding:".8rem" }}><strong>{product.name}</strong><div style={{ marginTop:5 }}>₹{Number(product.price || 0).toLocaleString("en-IN")}</div></div></Link><button type="button" onClick={() => { addToCart(product); trackEvent(slug, "add_to_cart", sessionId, section.id); }} style={{ margin:"0 .8rem .8rem", padding:".55rem .8rem", border:0, borderRadius:6, background:primaryColor, color:"white", cursor:"pointer" }}>Add to cart</button></article>)}</div> : <p style={{ color:"#8c7060" }}>No products are available for this selection.</p>}</section>;
+  if (section.type === "products") return <section style={{ margin:"2rem 0" }}><h2 style={{ fontSize:"1.8rem", marginBottom:16 }}>{title || "Shop the collection"}</h2>{productsLoading ? <p>Loading products…</p> : products.length ? <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,210px),1fr))", gap:14 }}>{products.map((product) => <article key={product._id} style={{ border:"1px solid #eadbc6", borderRadius:8, overflow:"hidden", background:"white" }}><Link to={`/product/${product._id}`} onClick={() => trackEvent(slug, "product_click", sessionId, section.id)} style={{ color:"inherit" }}><img src={getProductImage(product)} alt={product.name} style={{ width:"100%", aspectRatio:"1", objectFit:"cover" }}/><div style={{ padding:".8rem" }}><strong>{product.name}</strong><div style={{ marginTop:5 }}>₹{Number(product.price || 0).toLocaleString("en-IN")}</div></div></Link><button type="button" onClick={() => { addToCart(product); trackEvent(slug, "whatsapp_order", sessionId, section.id); }} style={{ margin:"0 .8rem .8rem", padding:".55rem .8rem", border:0, borderRadius:6, background:primaryColor, color:"white", cursor:"pointer" }}>Order on WhatsApp</button></article>)}</div> : <p style={{ color:"#8c7060" }}>No products are available for this selection.</p>}</section>;
   if (section.type === "faq") return <section style={{ margin:"2rem 0" }}><h2 style={{ fontSize:"1.8rem" }}>{title || "Frequently asked questions"}</h2>{String(section.text || "").split("\n").filter(Boolean).map((row, index) => { const [question, answer] = row.split("|"); return <details key={`${question}-${index}`} style={{ padding:".8rem 0", borderBottom:"1px solid #eadbc6" }}><summary style={{ cursor:"pointer", fontWeight:600 }}>{question}</summary><p style={{ lineHeight:1.7, color:"#6b5040" }}>{answer || ""}</p></details>; })}</section>;
   if (section.type === "form") return <PageForm section={section} slug={slug} sessionId={sessionId} primaryColor={primaryColor}/>;
   if (["productCarousel", "collection"].includes(section.type)) return <section style={{ margin:"2rem 0" }}><h2 style={{ fontSize:"1.8rem" }}>{title || "Featured collection"}</h2><div style={{ display:"flex", gap:12, overflowX:"auto", padding:".5rem 0" }}>{products.map((product) => <Link key={product._id} to={`/product/${product._id}`} onClick={() => trackEvent(slug, "product_click", sessionId, section.id)} style={{ flex:"0 0 210px", padding:12, border:"1px solid #eadbc6", borderRadius:8, background:"white", color:"inherit" }}><img src={getProductImage(product)} alt={product.name} style={{ width:"100%", aspectRatio:"1", objectFit:"cover" }}/><strong>{product.name}</strong><div>₹{Number(product.price || 0).toLocaleString("en-IN")}</div></Link>)}</div></section>;
@@ -276,10 +286,10 @@ function Cta({ section, product, slug, sessionId, addToCart, primaryColor }) {
     trackEvent(slug, "cta_click", sessionId, section.id);
     if (action === "add_to_cart") {
       event.preventDefault();
-      if (product) { addToCart(product); trackEvent(slug, "add_to_cart", sessionId, section.id); }
+      if (product) { addToCart(product); trackEvent(slug, "whatsapp_order", sessionId, section.id); }
     }
   };
-  if (action === "add_to_cart") return <button type="button" onClick={onClick} disabled={!product} style={{ display:"inline-flex", alignItems:"center", gap:8, marginTop:12, padding:".75rem 1.1rem", border:0, borderRadius:6, background:primaryColor, color:"white", fontWeight:600, cursor:product?"pointer":"not-allowed", opacity:product?1:.6 }}>{section.ctaText}<ArrowRight size={16}/></button>;
+  if (action === "add_to_cart") return <button type="button" onClick={onClick} disabled={!product} style={{ display:"inline-flex", alignItems:"center", gap:8, marginTop:12, padding:".75rem 1.1rem", border:0, borderRadius:6, background:primaryColor, color:"white", fontWeight:600, cursor:product?"pointer":"not-allowed", opacity:product?1:.6 }}>{/cart|bag|buy/i.test(section.ctaText) ? "Order on WhatsApp" : section.ctaText}<ArrowRight size={16}/></button>;
   return <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" onClick={onClick} style={{ display:"inline-flex", alignItems:"center", gap:8, marginTop:12, padding:".75rem 1.1rem", borderRadius:6, background:primaryColor, color:"white", fontWeight:600 }}>{section.ctaText}<ArrowRight size={16}/></a>;
 }
 
