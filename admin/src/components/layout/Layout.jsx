@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Outlet, Navigate, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Menu, X } from "lucide-react";
+import { Menu, Smartphone, X } from "lucide-react";
 import Sidebar from "./Sidebar.jsx";
+import DeviceIntelligenceHub from "../ui/DeviceIntelligenceHub.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { hasAdminPathAccess } from "../../auth/access.js";
 import "./Layout.css";
@@ -11,6 +12,7 @@ const PAGE_TITLES = { "/": "Storefront dashboard", "/orders": "Orders", "/produc
 
 export function Layout() {
   const [open, setOpen] = useState(false);
+  const [deviceHubOpen, setDeviceHubOpen] = useState(false);
   const { pathname } = useLocation();
   const pageTitle = PAGE_TITLES[pathname] || pathname.split("/").filter(Boolean).at(-1)?.replaceAll("-", " ") || "Admin";
   return (
@@ -51,10 +53,11 @@ export function Layout() {
           </button>
         </div>
         <main className="admin-main">
-          <header className="admin-topbar"><div><span>ADMIN / SAVITRI LIVINGS</span><strong>{pageTitle}</strong></div><div className="admin-topbar-status"><i/>Operations online</div></header>
+          <header className="admin-topbar"><div><span>ADMIN / SAVITRI LIVINGS</span><strong>{pageTitle}</strong></div><div style={{ display:"flex", alignItems:"center", gap:10 }}><button className="device-intelligence-trigger" type="button" onClick={() => setDeviceHubOpen(true)} aria-haspopup="dialog" aria-expanded={deviceHubOpen}><Smartphone size={15}/><span>Enable Device Intelligence</span></button><div className="admin-topbar-status"><i/>Operations online</div></div></header>
           <div className="admin-content"><Outlet /></div>
         </main>
       </div>
+      <DeviceIntelligenceHub open={deviceHubOpen} onClose={() => setDeviceHubOpen(false)} />
       <style>{`@media(min-width:768px){.hidden.md\\:block{display:block!important}}.hidden{display:none}`}</style>
     </div>
   );

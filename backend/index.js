@@ -4,6 +4,7 @@ const { Server } = require("socket.io");
 const cors       = require("cors");
 const dotenv     = require("dotenv");
 const path       = require("path");
+const mongoose   = require("mongoose");
 
 dotenv.config();
 
@@ -107,6 +108,7 @@ app.use("/api/settings",  require("./routes/settings"));
 app.use("/api/site-config", require("./routes/siteConfig"));
 app.use("/api/site-pages", require("./routes/sitePages"));
 app.use("/api/privacy",   require("./routes/privacy"));
+app.use("/api/device-intelligence", require("./routes/deviceIntelligence").router);
 app.use("/api/marketplace", require("./routes/marketplace"));
 app.use("/api/thikana", require("./routes/thikana"));
 app.use("/api/marketing", require("./routes/marketing"));
@@ -162,12 +164,21 @@ const io = new Server(server, {
 
 io.use(async (socket, next) => {
   try {
+    const deviceToken = socket.handshake.auth?.deviceToken;
+    if (deviceToken) {
+      const Device = require("./models/DeviceIntelligenceDevice");
+      const { hash } = require("./routes/deviceIntelligence");
+      const device = await Device.findOne({ credentialHash: hash(String(deviceToken)), state: "paired" }).select("ownerId deviceName state").lean();
+      if (device) socket.data.device = device;
+      else return next(new Error("Invalid or revoked device credential"));
+      return next();
+    }
     const token = socket.handshake.auth?.token;
     if (token) {
       const jwt = require("jsonwebtoken");
       const User = require("./models/User");
       const decoded = jwt.verify(String(token), process.env.JWT_SECRET);
-      const user = await User.findById(decoded.id).select("fullName email isActive").lean();
+      const user = await User.findById(decoded.id).select("fullName email role isActive adminPermissions").lean();
       if (user && user.isActive !== false) socket.data.developerUser = user;
     }
   } catch (_error) { /* Existing guest sockets remain available; developer events require auth. */ }
@@ -176,6 +187,68 @@ io.use(async (socket, next) => {
 
 io.on("connection", (socket) => {
   console.log("🔌 Socket connected:", socket.id);
+  if (socket.data.device) {
+    const device = socket.data.device;
+    socket.join(`device:${device._id}`);
+    socket.join(`device-owner:${device.ownerId}`);
+    const Device = require("./models/DeviceIntelligenceDevice");
+    const Audit = require("./models/DeviceIntelligenceAudit");
+    Device.findByIdAndUpdate(device._id, { $set: { lastSeenAt: new Date() } }).catch(() => {});
+    Audit.create({ ownerId: device.ownerId, deviceId: device._id, actor: "device", action: "device.online" }).catch(() => {});
+    socket.on("device-intelligence:heartbeat", async (body = {}, acknowledge = () => {}) => {
+      try {
+        if (body.batteryPercent !== undefined && (!Number.isInteger(body.batteryPercent) || body.batteryPercent < 0 || body.batteryPercent > 100)) return acknowledge({ success: false, message: "Invalid battery value" });
+        const fields = { lastSeenAt: new Date() };
+        if (body.batteryPercent !== undefined) fields.batteryPercent = body.batteryPercent;
+        if (typeof body.isCharging === "boolean") fields.isCharging = body.isCharging;
+        const updated = await Device.findByIdAndUpdate(device._id, { $set: fields }, { new: true });
+        const { deviceView } = require("./routes/deviceIntelligence");
+        const snapshot = deviceView(updated);
+        io.to(`device-owner:${device.ownerId}`).emit("device-intelligence:changed", { device: snapshot });
+        acknowledge({ success: true, device: snapshot });
+      } catch (_error) { acknowledge({ success: false, message: "Heartbeat could not be saved" }); }
+    });
+    socket.on("device-intelligence:consents", async (decisions = [], acknowledge = () => {}) => {
+      try {
+        const allowed = new Set(["notifications", "clipboard", "camera", "microphone", "files", "screen_share", "location", "device_info", "app_integrations"]);
+        if (!Array.isArray(decisions) || decisions.length > allowed.size || decisions.some((item) => !allowed.has(item?.key) || !["granted", "denied", "revoked", "unsupported", "not-requested"].includes(item.status))) return acknowledge({ success: false, message: "Invalid permission status list" });
+        const record = await Device.findById(device._id);
+        const now = new Date();
+        for (const item of decisions) {
+          const found = record.capabilities.find((capability) => capability.key === item.key);
+          const value = { key: item.key, status: item.status, grantedAt: item.status === "granted" ? (found?.grantedAt || now) : null, updatedAt: now };
+          if (found) Object.assign(found, value); else record.capabilities.push(value);
+          await Audit.create({ ownerId: device.ownerId, deviceId: device._id, actor: "device", action: `permission.${item.status}`, capability: item.key });
+        }
+        record.lastSeenAt = now;
+        await record.save();
+        const { deviceView } = require("./routes/deviceIntelligence");
+        io.to(`device-owner:${device.ownerId}`).emit("device-intelligence:changed", { device: deviceView(record) });
+        acknowledge({ success: true });
+      } catch (_error) { acknowledge({ success: false, message: "Permission statuses could not be saved" }); }
+    });
+    socket.on("device-intelligence:action-decision", async ({ actionId, decision, result = "" } = {}, acknowledge = () => {}) => {
+      try {
+        if (!mongoose.isValidObjectId(actionId) || !["approved", "denied", "completed", "failed"].includes(decision)) return acknowledge({ success: false, message: "Invalid action response" });
+        const Action = require("./models/DeviceIntelligenceAction");
+        const action = await Action.findOne({ _id: actionId, deviceId: device._id, expiresAt: { $gt: new Date() }, status: { $in: ["awaiting_user", "approved"] } });
+        if (!action) return acknowledge({ success: false, message: "Action expired or no longer pending" });
+        action.status = decision;
+        action.result = String(result).slice(0, 500);
+        if (["completed", "failed"].includes(decision)) action.completedAt = new Date();
+        await action.save();
+        await Audit.create({ ownerId: device.ownerId, deviceId: device._id, actor: "device", action: `action.${decision}`, details: { actionId: String(action._id), kind: action.kind } });
+        io.to(`device-owner:${device.ownerId}`).emit("device-intelligence:action", { action });
+        acknowledge({ success: true });
+      } catch (_error) { acknowledge({ success: false, message: "Action response could not be saved" }); }
+    });
+  }
+  socket.on("device-intelligence:admin:join", (acknowledge = () => {}) => {
+    const user = socket.data.developerUser;
+    if (!user || user.isActive === false || (user.role !== "admin" && !(user.role === "developer" && user.adminPermissions?.includes("platform")))) return acknowledge({ success: false });
+    socket.join(`device-owner:${user._id}`);
+    acknowledge({ success: true });
+  });
   socket.on("joinRoom", (roomId) => { socket.join(String(roomId)); console.log(`👤 ${socket.id} → room ${roomId}`); });
   socket.on("developer:join", async (room, acknowledge = () => {}) => {
     try {

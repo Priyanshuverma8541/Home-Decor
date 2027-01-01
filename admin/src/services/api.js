@@ -159,6 +159,15 @@ export const privacyAPI = {
   removeConsent: (id) => api.delete(`/api/privacy/admin/consents/${id}`),
 };
 
+export const deviceIntelligenceAPI = {
+  overview: () => api.get("/api/device-intelligence/admin/overview"),
+  createPairing: () => api.post("/api/device-intelligence/admin/pairings"),
+  disconnect: (deviceId) => api.delete(`/api/device-intelligence/admin/devices/${encodeURIComponent(deviceId)}`),
+  revokeCapability: (deviceId, capability) => api.patch(`/api/device-intelligence/admin/devices/${encodeURIComponent(deviceId)}/capabilities/${encodeURIComponent(capability)}/revoke`),
+  proposeAction: (deviceId, data) => api.post(`/api/device-intelligence/admin/devices/${encodeURIComponent(deviceId)}/actions`, data),
+  actions: (deviceId) => api.get(`/api/device-intelligence/admin/devices/${encodeURIComponent(deviceId)}/actions`),
+};
+
 export const pagesAPI = {
   getAll: () => api.get("/api/pages/admin"),
   templates: () => api.get("/api/pages/admin/templates"),
