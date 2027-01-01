@@ -35,6 +35,7 @@ const MallExperience = lazy(() => import("./components/pages/MallExperience.jsx"
 import EngagementPrompts from "./components/ui/EngagementPrompts.jsx";
 import AudienceTracker from "./components/ui/AudienceTracker.jsx";
 import PersonalizationExperience from "./components/ui/PersonalizationExperience.jsx";
+import SavitriLoadingEngine from "./components/ui/SavitriLoadingEngine.jsx";
 const DeveloperZone = lazy(() => import("./components/pages/DeveloperZone.jsx"));
 const ChecklistEditor = lazy(() => import("./components/pages/ChecklistEditor.jsx"));
 const GrowthLivings = lazy(() => import("./components/pages/GrowthLivings.jsx"));
@@ -113,11 +114,11 @@ function AppShell() {
       <RouteSeo />
       <Analytics />
       <WebMCPProvider />
-      <Suspense fallback={<div role="status" style={{ padding:24 }}>Loading Savitri Livings…</div>}>
+      <Suspense fallback={<SavitriLoadingEngine variant="cinematic" context="Savitri Livings"/>}>
       <Routes>
         <Route element={<Layout onOpenPermissions={() => setPermissionOpen(true)} />}>
           <Route index element={<HomeGuard><Home /></HomeGuard>} />
-          <Route path="portfolio/archana/*" element={<Suspense fallback={<p>Loading portfolio…</p>}><ArchanaPortfolio /></Suspense>} />
+          <Route path="portfolio/archana/*" element={<Suspense fallback={<SavitriLoadingEngine variant="page" context="Archana’s portfolio"/>}><ArchanaPortfolio /></Suspense>} />
           <Route path="mall" element={<MallExperience />} />
           <Route path="living" element={<LivingProperties />} />
           <Route path="savitri-savinexa" element={<SavitriSavinexa />} />
@@ -146,9 +147,9 @@ function AppShell() {
           <Route path="buildhub" element={<BuildHub />} />
           <Route path="games" element={<Games />} />
           <Route path="games/hit-machar" element={<HitMacharPage />} />
-          <Route path="games/modi-dash" element={<Suspense fallback={<main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", background: "#7bc7e7", color: "#fff", fontWeight: 800 }}>Loading Modi Dash…</main>}><ModiDash /></Suspense>} />
+          <Route path="games/modi-dash" element={<Suspense fallback={<SavitriLoadingEngine variant="page" context="Modi Dash" messages={["Setting up your game...","Getting the board ready...","Almost time to play..."]}/>}><ModiDash /></Suspense>} />
           <Route path="reels" element={<SavitriReels />} />
-          <Route path="media-downloader" element={<Suspense fallback={<main className="sl-check-app"><div className="sl-check-loading">Opening Media Downloader…</div></main>}><MediaDownloader /></Suspense>} />
+          <Route path="media-downloader" element={<Suspense fallback={<SavitriLoadingEngine variant="page" context="Media Downloader" messages={["Preparing your workspace...","Connecting your tools...","Almost ready..."]}/>}><MediaDownloader /></Suspense>} />
           <Route path="developer" element={<DeveloperDashboard />} />
           <Route path="livings-ai" element={<LivingsAI />} />
           <Route path="marketplace/listing/:id" element={<ListingDetail />} />

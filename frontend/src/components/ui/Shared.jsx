@@ -129,18 +129,12 @@
 
 
 import { motion, AnimatePresence } from "framer-motion";
-import { PackageOpen, Loader2, Leaf, X } from "lucide-react";
+import { PackageOpen, Leaf, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
+import SavitriLoadingEngine from "./SavitriLoadingEngine.jsx";
 
-export function PageLoader() {
-  return (
-    <div style={{ minHeight:"60vh", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:14 }}>
-      <div style={{ width:40, height:40, border:"2.5px solid #ede5d8", borderTopColor:"#1a3c34", borderRadius:"50%" }} className="spin"/>
-      <p style={{ fontSize:11, fontFamily:"'DM Sans',sans-serif", color:"#8c7258", textTransform:"uppercase", letterSpacing:"0.15em" }}>Loading…</p>
-    </div>
-  );
-}
+export function PageLoader({ context = "your Savitri Livings account" }) { return <SavitriLoadingEngine variant="page" context={context}/>; }
 
 export function SkeletonCard() {
   return (

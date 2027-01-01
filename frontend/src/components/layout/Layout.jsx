@@ -1,10 +1,12 @@
 import { Outlet, useLocation } from "react-router-dom";
+import { Suspense } from "react";
 import { useEffect } from "react";
 import Navbar from "./Navbar.jsx";
 import Footer from "./Footer.jsx";
 import BottomNavigation from "./BottomNavigation.jsx";
 import SitePageCanvas from "./SitePageCanvas.jsx";
 import { useSiteConfig } from "../../context/SiteConfigContext.jsx";
+import SavitriLoadingEngine from "../ui/SavitriLoadingEngine.jsx";
 
 export default function Layout({ onOpenPermissions }) {
   const { pathname, hash } = useLocation();
@@ -21,7 +23,7 @@ export default function Layout({ onOpenPermissions }) {
   return (
     <div style={{ minHeight:"100vh", display:"flex", flexDirection:"column" }}>
       {!isReels && !isImmersiveGame && <Navbar />}
-      <main style={{ flex:"0 0 auto", paddingTop:headerSpace }}><SitePageCanvas><Outlet /></SitePageCanvas></main>
+      <main style={{ flex:"0 0 auto", paddingTop:headerSpace }}><Suspense fallback={<SavitriLoadingEngine variant="cinematic" context="your next destination"/>}><SitePageCanvas><Outlet /></SitePageCanvas></Suspense></main>
       {!isReels && !isImmersiveGame && <Footer onOpenPermissions={onOpenPermissions} />}
       <BottomNavigation hidden={isReels || isImmersiveGame} />
     </div>

@@ -4,6 +4,7 @@ import { ArrowRight, Check, MapPin, Share2, Store } from "lucide-react";
 import toast from "react-hot-toast";
 import { productAPI, shopAPI } from "../../services/api.js";
 import { getProductImage } from "../../utils/productImage.js";
+import SavitriLoadingEngine from "../ui/SavitriLoadingEngine.jsx";
 import "./ShopCommerce.css";
 
 export default function ShopStorefront() {
@@ -18,7 +19,7 @@ export default function ShopStorefront() {
     catch (error) { popup?.close(); toast.error(error.response?.data?.message || "Could not open WhatsApp."); }
   }
   async function share() { try { await navigator.clipboard.writeText(window.location.href); toast.success("Shop link copied"); } catch { toast.error("Could not copy the shop link"); } }
-  if (loading) return <main className="sc-store-loading"><p className="sc-eyebrow">SAVITRI LIVINGS · SHOP</p><h1>Opening the shop…</h1><div className="sc-products-grid">{Array.from({ length: 4 }, (_, index) => <div key={index} className="sc-product-card" aria-hidden="true"><div className="sc-product-image"/><div className="sc-product-body"><div className="sc-product-category">Loading</div><div className="sc-product-title">Please wait</div></div></div>)}</div></main>;
+  if (loading) return <SavitriLoadingEngine variant="page" context="this partner shop" label="Savitri Intelligence · Partner shop" messages={["Opening the shop doors...","Finding this shop’s collection...","Connecting local possibilities...","Almost ready..."]}/>;
   if (!shop) return <main className="sc-store-loading"><h1>Shop not found</h1><p>This shop may be unavailable or its link may have changed.</p><Link className="sc-button-primary" to="/shop">Return to Shop</Link></main>;
   return <main className="sc-shop-main sc-storefront-page">
     <header className="sc-store-hero" style={shop.bannerUrl ? { backgroundImage: `linear-gradient(90deg,#14271dd9,#14271d52),url("${shop.bannerUrl}")` } : undefined}>
