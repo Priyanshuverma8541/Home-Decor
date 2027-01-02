@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Map as MapLibreMap, NavigationControl, AttributionControl } from "maplibre-gl";
+import { Map as MapLibreMap, NavigationControl, AttributionControl, setWorkerUrl } from "maplibre-gl";
+import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { ArrowDownToLine, ArrowUpFromLine, Crosshair, Layers3, MapPin, Plus, Radar, Search, Shield, Trash2, X } from "lucide-react";
 import { intelligenceAPI } from "../../services/api.js";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -7,6 +8,8 @@ import "./IntelligenceMap.css";
 
 const mapStyle = "https://tiles.openfreemap.org/styles/liberty";
 const wait = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
+
+setWorkerUrl(maplibreWorkerUrl);
 
 function featureCollection(markers) {
   return { type: "FeatureCollection", features: (markers || []).map((marker) => ({ type: "Feature", id: String(marker._id), geometry: { type: "Point", coordinates: [Number(marker.longitude), Number(marker.latitude)] }, properties: { id: String(marker._id), title: marker.title, color: marker.color || "#c77b3f", evidenceType: marker.evidenceType } })) };
