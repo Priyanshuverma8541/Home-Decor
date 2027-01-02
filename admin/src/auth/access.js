@@ -6,7 +6,7 @@ const SECTION_BY_PATH = {
   "/explorer": "growth", "/explorer/hr-crm": "growth", "/career-growth": "growth", "/skillup-earn": "growth", "/growth-livings": "growth", "/buildhub": "growth", "/business-opportunities": "growth",
   "/site-studio": "content", "/site-experience": "content", "/site-pages": "content", "/pages": "content", "/savinexa": "content", "/savinexa/website": "content", "/arcade": "content", "/arcade/modi-dash": "content",
   "/agent": "ai", "/livings-ai": "ai",
-  "/platform": "platform", "/modules": "platform", "/client-stores": "platform", "/developer-zone/checklists": "platform",
+  "/platform": "platform", "/modules": "platform", "/client-stores": "platform", "/developer-zone/checklists": "platform", "/intelligence": "platform",
   "/privacy": "privacy", "/settings": "settings", "/analytics": "analytics", "/development-desk": "development",
 };
 

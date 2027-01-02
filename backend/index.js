@@ -122,6 +122,7 @@ app.use("/api/audience-experience", require("./routes/audienceExperience"));
 app.use("/api/overview", require("./routes/overview"));
 app.use("/api/website-operations", require("./routes/websiteOperations"));
 app.use("/api/development-desk", require("./routes/developmentDesk"));
+app.use("/api/intelligence", require("./routes/intelligence"));
 app.use("/api/entertainment", require("./routes/entertainment"));
 app.use("/api/arcade", require("./routes/arcade"));
 app.use("/api/arcade", require("./routes/modiDash"));

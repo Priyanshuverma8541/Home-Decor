@@ -431,3 +431,13 @@ export const archanaPortfolioAPI = {
   publish: () => api.post("/api/archana-portfolio/admin/publish"),
   enquiry: (id, status) => api.patch(`/api/archana-portfolio/admin/enquiries/${id}`, { status }),
 };
+
+export const intelligenceAPI = {
+  workspaces: () => api.get("/api/intelligence/workspaces"),
+  createWorkspace: (data) => api.post("/api/intelligence/workspaces", data),
+  getWorkspace: (id) => api.get(`/api/intelligence/workspaces/${encodeURIComponent(id)}`),
+  updateWorkspace: (id, data) => api.patch(`/api/intelligence/workspaces/${encodeURIComponent(id)}`, data),
+  deleteWorkspace: (id) => api.delete(`/api/intelligence/workspaces/${encodeURIComponent(id)}`),
+  addMarker: (id, data) => api.post(`/api/intelligence/workspaces/${encodeURIComponent(id)}/markers`, data),
+  deleteMarker: (id, markerId) => api.delete(`/api/intelligence/workspaces/${encodeURIComponent(id)}/markers/${encodeURIComponent(markerId)}`),
+};

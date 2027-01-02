@@ -1,5 +1,5 @@
 import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
-import { Activity, BarChart2, Bot, Blocks, BookOpen, BriefcaseBusiness, ClipboardList, Compass, ContactRound, ExternalLink, FileSpreadsheet, FileText, Gamepad2, Hammer, KeyRound, LayoutDashboard, Leaf, LogOut, Package, Paintbrush, ShieldCheck, ShoppingBag, Store, TrendingUp, UserCheck, Users, WalletCards, Workflow, Settings, Search, Building2, UserCog } from "lucide-react";
+import { Activity, BarChart2, Bot, Blocks, BookOpen, BriefcaseBusiness, ClipboardList, Compass, ContactRound, ExternalLink, FileSpreadsheet, FileText, Gamepad2, Hammer, KeyRound, LayoutDashboard, Leaf, LogOut, Package, Paintbrush, ShieldCheck, ShoppingBag, Store, TrendingUp, UserCheck, Users, WalletCards, Workflow, Settings, Search, Building2, UserCog, Radar } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { hasAdminPathAccess } from "../../auth/access.js";
 import "./Sidebar.css";
@@ -28,6 +28,9 @@ const GROUPS = [
   { title: "ALIA", hint: "Agent control", Icon: Bot, links: [
     { to: "/agent", Icon: Bot, label: "AGENT · ALIA" },
     { to: "/alia-operations", Icon: Workflow, label: "ALIA Operations", adminOnly: true },
+  ] },
+  { title: "Savitri Intelligence", hint: "Maps & investigations", Icon: Radar, links: [
+    { to: "/intelligence", Icon: Radar, label: "Intelligence Map" },
   ] },
   { title: "Growth & community", hint: "People & discovery", Icon: TrendingUp, links: [
     { to: "/explorer", Icon: Compass, label: "Savitri Explorer" },
